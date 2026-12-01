@@ -247,9 +247,9 @@ public class WebController {
     @GetMapping("/vdi")
     public String viewVdi(Model model) {
         List<InstanciaVdi> instancias = vdiRepository.findAllByOrderByCriadaEmDesc();
-        // Reconcilia estado e porta RDP (3389) das instâncias ativas antes de renderizar
         instancias.forEach(vdiService::atualizarProntidao);
         model.addAttribute("instancias", instancias);
+        model.addAttribute("infraVdi", vdiService.obterStatusInfraestrutura());
         return "vdi";
     }
 
