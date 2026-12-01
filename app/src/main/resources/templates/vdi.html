@@ -2,72 +2,160 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Laboratório Virtual (VDI)</title>
+    <title>Laboratório Virtual Sob Demanda (VDI) - Console N2</title>
     <style>
-        body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; }
-        .card { background: #1e293b; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 10px; border-bottom: 1px solid #334155; text-align: left; }
-        button { padding: 8px 14px; cursor: pointer; border-radius: 4px; border: none; background: #2563eb; color: white; }
-        button.danger { background: #dc2626; }
-        .msg-ok { background: #065f46; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
-        .msg-err { background: #991b1b; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 24px; }
+        .container { max-width: 1180px; margin: 0 auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .topbar a { color: #38bdf8; text-decoration: none; font-weight: 600; margin-left: 16px; }
+        .grid-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 18px; }
+        .stat-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 22px; font-weight: 700; margin-top: 6px; color: #f1f5f9; }
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+        h2, h3 { margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { padding: 12px 10px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
+        th { color: #94a3b8; font-weight: 600; }
+        select { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 9px 12px; border-radius: 6px; margin: 0 10px; }
+        button { padding: 8px 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: 600; font-size: 13px; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #059669; color: white; }
+        .btn-warn { background: #d97706; color: white; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-copy { background: #334155; color: #e2e8f0; padding: 5px 10px; font-size: 12px; margin-left: 8px; }
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; }
+        .st-DISPONIVEL { background: #065f46; color: #6ee7b7; }
+        .st-INICIANDO, .st-EM_CRIACAO { background: #92400e; color: #fcd34d; }
+        .st-DESLIGADA { background: #334155; color: #cbd5e1; }
+        .st-EXCLUIDA, .st-FALHA { background: #7f1d1d; color: #fca5a5; }
+        .msg-ok { background: #065f46; border: 1px solid #10b981; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+        .msg-err { background: #7f1d1d; border: 1px solid #ef4444; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+        code { background: #0f172a; padding: 4px 8px; border-radius: 4px; color: #38bdf8; font-family: monospace; }
     </style>
 </head>
 <body>
-<h2>Laboratório Virtual Sob Demanda (VDI)</h2>
-<p><a href="/dashboard" style="color:#93c5fd;">← Voltar ao Dashboard</a> | <a href="/vdi" style="color:#93c5fd;">↻ Atualizar Status</a></p>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h2 style="margin-bottom:4px;">Laboratório Virtual Sob Demanda (VDI)</h2>
+            <span style="color:#94a3b8; font-size:13px;">Provisionamento dinâmico via VirtualBox + Kea DHCPv4 + XRDP (3389)</span>
+        </div>
+        <div>
+            <a href="/dashboard">← Dashboard</a>
+            <a href="/auditoria">Auditoria</a>
+            <a href="/vdi">↻ Atualizar Agora</a>
+        </div>
+    </div>
 
-<div th:if="${mensagemSucesso}" class="msg-ok" th:text="${mensagemSucesso}"></div>
-<div th:if="${mensagemErro}" class="msg-err" th:text="${mensagemErro}"></div>
+    <div th:if="${mensagemSucesso}" class="msg-ok" th:text="${mensagemSucesso}"></div>
+    <div th:if="${mensagemErro}" class="msg-err" th:text="${mensagemErro}"></div>
 
-<div class="card">
-    <h3>Solicitar Nova Máquina Virtual</h3>
-    <form th:action="@{/vdi/solicitar}" method="post">
-        <label>Perfil de Hardware:</label>
-        <select name="perfil">
-            <option value="BASICO">Básico (1 vCPU / 2 GiB RAM)</option>
-            <option value="AVANCADO">Avançado (2 vCPUs / 4 GiB RAM)</option>
-        </select>
-        <button type="submit">Provisionar Desktop</button>
-    </form>
+    <!-- Telemetria do Host Hipervisor -->
+    <div class="grid-stats">
+        <div class="stat-card">
+            <div class="stat-label">Agente Hipervisor (Windows)</div>
+            <div class="stat-value" th:style="${infraVdi.agenteOnline} ? 'color:#34d399;' : 'color:#f87171;'"
+                 th:text="${infraVdi.agenteOnline} ? 'ONLINE (8095)' : 'OFFLINE'"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Capacidade do Laboratório</div>
+            <div class="stat-value" th:text="${infraVdi.slotsUsados} + ' / ' + ${infraVdi.slotsMax} + ' VMs'"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">CPUs do Host / Cota Usuário</div>
+            <div class="stat-value" th:text="${infraVdi.cpusHost} + ' vCPUs / Máx ' + ${infraVdi.cotaUsuario}"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Armazenamento Livre Host</div>
+            <div class="stat-value" th:text="${infraVdi.discoLivreGb} + ' GB'"></div>
+        </div>
+    </div>
+
+    <!-- Solicitação de Nova Desktop Virtual -->
+    <div class="card">
+        <h3>Solicitar Nova Desktop Virtual</h3>
+        <form th:action="@{/vdi/solicitar}" method="post">
+            <label for="perfil">Perfil de Hardware Autorizado:</label>
+            <select id="perfil" name="perfil">
+                <option value="BASICO">Básico — 1 vCPU / 2048 MB RAM (Debian XFCE + XRDP)</option>
+                <option value="AVANCADO">Avançado — 2 vCPUs / 4096 MB RAM (Debian XFCE + XRDP)</option>
+            </select>
+            <button type="submit" class="btn-primary">Provisionar Desktop</button>
+        </form>
+    </div>
+
+    <!-- Tabela de Instâncias -->
+    <div class="card">
+        <h3>Instâncias Provisionadas</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Instância</th>
+                <th>Proprietário</th>
+                <th>Perfil Alocado</th>
+                <th>Estado</th>
+                <th>Acesso Remoto (RDP / IP DHCP)</th>
+                <th>Operações</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="vm : ${instancias}" th:data-estado="${vm.estado}">
+                <td>
+                    <strong th:text="${vm.nome}"></strong><br>
+                    <small style="color:#64748b;" th:text="${vm.uuidVirtualBox != null ? vm.uuidVirtualBox : ''}"></small>
+                </td>
+                <td th:text="${vm.proprietario}"></td>
+                <td th:text="${vm.perfil}"></td>
+                <td>
+                    <span class="badge" th:classappend="'st-' + ${vm.estado}" th:text="${vm.estado}"></span>
+                </td>
+                <td>
+                    <div th:if="${vm.ipAtribuido != null and !vm.ipAtribuido.isEmpty()}">
+                        <code th:text="'xfreerdp /v:' + ${vm.ipAtribuido} + ' /u:vboxuser'"></code>
+                        <button type="button" class="btn-copy"
+                                th:data-cmd="'xfreerdp /v:' + ${vm.ipAtribuido} + ' /u:vboxuser'"
+                                onclick="navigator.clipboard.writeText(this.getAttribute('data-cmd')); this.innerText='Copiado!';">
+                            Copiar
+                        </button>
+                    </div>
+                    <span th:if="${vm.ipAtribuido == null or vm.ipAtribuido.isEmpty()}" style="color:#94a3b8;">
+                            Aguardando concessão DHCP...
+                        </span>
+                </td>
+                <td>
+                    <div th:if="${vm.estado != 'EXCLUIDA'}">
+                        <form th:if="${vm.estado == 'DESLIGADA'}" th:action="@{/vdi/operar}" method="post" style="display:inline;">
+                            <input type="hidden" name="id" th:value="${vm.id}"/>
+                            <input type="hidden" name="acao" value="ligar"/>
+                            <button type="submit" class="btn-success">Ligar</button>
+                        </form>
+                        <form th:if="${vm.estado == 'DISPONIVEL' or vm.estado == 'INICIANDO'}" th:action="@{/vdi/operar}" method="post" style="display:inline;">
+                            <input type="hidden" name="id" th:value="${vm.id}"/>
+                            <input type="hidden" name="acao" value="desligar"/>
+                            <button type="submit" class="btn-warn">Desligar</button>
+                        </form>
+                        <form th:action="@{/vdi/operar}" method="post" style="display:inline;">
+                            <input type="hidden" name="id" th:value="${vm.id}"/>
+                            <input type="hidden" name="acao" value="excluir"/>
+                            <button type="submit" class="btn-danger" onclick="return confirm('Remover permanentemente esta VM do VirtualBox?')">Excluir</button>
+                        </form>
+                    </div>
+                    <span th:if="${vm.estado == 'EXCLUIDA'}" style="color:#64748b;">Removida</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </div>
 
-<div class="card">
-    <h3>Instâncias Provisionadas</h3>
-    <table>
-        <thead>
-        <tr>
-            <th>Nome</th>
-            <th>Proprietário</th>
-            <th>Perfil</th>
-            <th>Estado</th>
-            <th>IP / Acesso RDP</th>
-            <th>Ações</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="vm : ${instancias}">
-            <td th:text="${vm.nome}"></td>
-            <td th:text="${vm.proprietario}"></td>
-            <td th:text="${vm.perfil}"></td>
-            <td th:text="${vm.estado}"></td>
-            <td th:text="${vm.ipAtribuido != null ? vm.ipAtribuido + ':3389' : 'Aguardando DHCP...'}"></td>
-            <td>
-                <form th:action="@{/vdi/operar}" method="post" style="display:inline;">
-                    <input type="hidden" name="id" th:value="${vm.id}"/>
-                    <input type="hidden" name="acao" value="desligar"/>
-                    <button type="submit">Desligar</button>
-                </form>
-                <form th:action="@{/vdi/operar}" method="post" style="display:inline;">
-                    <input type="hidden" name="id" th:value="${vm.id}"/>
-                    <input type="hidden" name="acao" value="excluir"/>
-                    <button type="submit" class="danger" onclick="return confirm('Excluir permanentemente esta VM?')">Excluir</button>
-                </form>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</div>
+<script>
+    // Atualiza automaticamente a cada 5s enquanto houver VM em boot (INICIANDO ou EM_CRIACAO)
+    const emBoot = document.querySelector('tr[data-estado="INICIANDO"], tr[data-estado="EM_CRIACAO"]');
+    if (emBoot) {
+        setTimeout(() => window.location.reload(), 5000);
+    }
+</script>
 </body>
 </html>
