@@ -14,7 +14,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
@@ -23,7 +25,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -41,7 +45,7 @@ public class VdiService {
     @Value("${ssh.user:vboxuser}")
     private String debianUser;
 
-    @Value("${ssh.password:123}")
+    @Value("${ssh.password:123456}")
     private String debianPassword;
 
     @Autowired
@@ -52,11 +56,43 @@ public class VdiService {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
+            .connectTimeout(Duration.ofSeconds(4))
             .build();
 
     private static final int COTA_MAX_POR_USUARIO = 1;
     private static final int CAPACIDADE_MAX_HOST = 2;
+
+    public Map<String, Object> obterStatusInfraestrutura() {
+        Map<String, Object> info = new HashMap<>();
+        long ativas = vdiRepository.countByEstadoIn(List.of("SOLICITADA", "EM_CRIACAO", "INICIANDO", "DISPONIVEL"));
+        info.put("slotsUsados", ativas);
+        info.put("slotsMax", CAPACIDADE_MAX_HOST);
+        info.put("cotaUsuario", COTA_MAX_POR_USUARIO);
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(vdiAgentUrl + "/inventario"))
+                    .timeout(Duration.ofSeconds(3))
+                    .header("X-Vdi-Token", vdiToken)
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() == 200) {
+                JsonNode node = mapper.readTree(resp.body());
+                info.put("agenteOnline", true);
+                info.put("cpusHost", node.path("cpusHost").asInt());
+                info.put("discoLivreGb", node.path("discoLivreGb").asDouble());
+                info.put("vmsRodandoHost", node.path("vmsAtivas").asInt());
+                return info;
+            }
+        } catch (Exception e) {
+            info.put("erroAgente", e.getMessage());
+        }
+        info.put("agenteOnline", false);
+        info.put("cpusHost", "-");
+        info.put("discoLivreGb", "-");
+        info.put("vmsRodandoHost", "-");
+        return info;
+    }
 
     @Transactional
     public synchronized String solicitarNovaVm(String perfil) {
@@ -72,7 +108,7 @@ public class VdiService {
         long ativasGlobal = vdiRepository.countByEstadoIn(List.of("SOLICITADA", "EM_CRIACAO", "INICIANDO", "DISPONIVEL"));
         if (ativasGlobal >= CAPACIDADE_MAX_HOST) {
             auditoriaService.registrar("VDI:HOST", "SOLICITAR_VM", "RECUSADO", "Capacidade máxima do host atingida");
-            throw new IllegalStateException("Capacidade do host esgotada no momento. Aguarde a liberação de uma instância.");
+            throw new IllegalStateException("Capacidade do host esgotada (" + CAPACIDADE_MAX_HOST + " instâncias). Libere uma VM primeiro.");
         }
 
         int cpus = "AVANCADO".equalsIgnoreCase(perfil) ? 2 : 1;
@@ -106,18 +142,18 @@ public class VdiService {
                 vm.setEstado("INICIANDO");
                 vdiRepository.save(vm);
                 auditoriaService.registrar("VDI:" + nomeVm, "PROVISIONAR_VM", "SUCESSO", "UUID: " + vm.getUuidVirtualBox());
-                return "Instância " + nomeVm + " provisionada e iniciando! Atualize o status para obter o IP e acesso RDP.";
+                return "Instância " + nomeVm + " provisionada e iniciando! Aguarde ~15s para obtenção do IP DHCP e abertura do RDP.";
             } else {
                 vm.setEstado("FALHA");
                 vdiRepository.save(vm);
                 auditoriaService.registrar("VDI:" + nomeVm, "PROVISIONAR_VM", "FALHA", resp.body());
-                return "Falha no provisionamento pelo agente: " + resp.body();
+                throw new RuntimeException("Agente Windows recusou o provisionamento: " + resp.body());
             }
         } catch (Exception e) {
             vm.setEstado("FALHA");
             vdiRepository.save(vm);
             auditoriaService.registrar("VDI:" + nomeVm, "PROVISIONAR_VM", "FALHA", e.getMessage());
-            return "Erro de comunicação com o agente do host (reserva liberada): " + e.getMessage();
+            throw new RuntimeException("Falha ao provisionar VM (rollback concluído): " + e.getMessage());
         }
     }
 
@@ -127,13 +163,18 @@ public class VdiService {
             String json = String.format("{\"acao\":\"status\",\"nome\":\"%s\"}", vm.getNome());
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(vdiAgentUrl))
-                    .timeout(Duration.ofSeconds(10))
+                    .timeout(Duration.ofSeconds(5))
                     .header("Content-Type", "application/json")
                     .header("X-Vdi-Token", vdiToken)
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
 
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() == 404) {
+                vm.setEstado("EXCLUIDA");
+                vdiRepository.save(vm);
+                return;
+            }
             if (resp.statusCode() == 200) {
                 JsonNode node = mapper.readTree(resp.body());
                 String estadoVbox = node.path("estado").asText();
@@ -143,11 +184,14 @@ public class VdiService {
                 if (ip.isEmpty() && !mac.isEmpty()) {
                     ip = buscarIpNoKeaDhcp(mac);
                 }
+                if (ip.isEmpty() && !mac.isEmpty()) {
+                    ip = buscarIpNaTabelaArpLocal(mac);
+                }
                 if (!ip.isEmpty()) {
                     vm.setIpAtribuido(ip);
                 }
 
-                if ("poweroff".equals(estadoVbox) || "aborted".equals(estadoVbox)) {
+                if ("poweroff".equals(estadoVbox) || "aborted".equals(estadoVbox) || "saved".equals(estadoVbox)) {
                     vm.setEstado("DESLIGADA");
                 } else if ("running".equals(estadoVbox)) {
                     if (vm.getIpAtribuido() != null && !vm.getIpAtribuido().isEmpty() && testarPortaRdp(vm.getIpAtribuido(), 3389)) {
@@ -158,13 +202,20 @@ public class VdiService {
                 }
                 vdiRepository.save(vm);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            System.err.println("[VDI] Erro ao consultar status de " + vm.getNome() + ": " + e.getMessage());
+        }
+    }
+
+    private String formatarMac(String macSemPontos) {
+        String clean = macSemPontos.replaceAll("[^0-9a-fA-F]", "").toLowerCase();
+        if (clean.length() != 12) return "";
+        return String.join(":", clean.split("(?<=\\G.{2})"));
     }
 
     private String buscarIpNoKeaDhcp(String macSemPontos) {
-        String clean = macSemPontos.replaceAll("[^0-9a-fA-F]", "").toLowerCase();
-        if (clean.length() != 12) return "";
-        String macFormatado = String.join(":", clean.split("(?<=\\G.{2})"));
+        String macFormatado = formatarMac(macSemPontos);
+        if (macFormatado.isEmpty()) return "";
 
         Session session = null;
         ChannelExec channel = null;
@@ -175,15 +226,18 @@ public class VdiService {
             session.setConfig("StrictHostKeyChecking", "no");
             session.connect(3000);
 
-            String cmd = "echo " + debianPassword + " | sudo -S grep -i '" + macFormatado + "' /var/lib/kea/kea-leases4.csv | tail -n 1 | cut -d',' -f1";
+            String cmd = "echo '" + debianPassword + "' | sudo -S awk -F',' 'tolower($2)==\"" + macFormatado + "\" && $4!=\"0\" && $10==\"0\" {ip=$1} END{print ip}' /var/lib/kea/kea-leases4.csv 2>/dev/null";
             channel = (ChannelExec) session.openChannel("exec");
             channel.setCommand(cmd);
             InputStream in = channel.getInputStream();
             channel.connect(3000);
 
             String out = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
-            return out.matches("\\d+\\.\\d+\\.\\d+\\.\\d+") ? out : "";
+            String[] lines = out.split("\\R");
+            String lastLine = lines[lines.length - 1].trim();
+            return lastLine.matches("\\d+\\.\\d+\\.\\d+\\.\\d+") ? lastLine : "";
         } catch (Exception e) {
+            System.err.println("[VDI] Falha ao ler Kea DHCP via SSH: " + e.getMessage());
             return "";
         } finally {
             if (channel != null) channel.disconnect();
@@ -191,9 +245,27 @@ public class VdiService {
         }
     }
 
+    private String buscarIpNaTabelaArpLocal(String macSemPontos) {
+        String macFormatado = formatarMac(macSemPontos);
+        if (macFormatado.isEmpty()) return "";
+        try {
+            Process p = new ProcessBuilder("ip", "neigh", "show", "dev", "eth0").start();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (line.toLowerCase().contains(macFormatado)) {
+                        String ip = line.split("\\s+")[0];
+                        if (ip.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) return ip;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
     private boolean testarPortaRdp(String ip, int porta) {
         try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(ip, porta), 1000);
+            s.connect(new InetSocketAddress(ip, porta), 800);
             return true;
         } catch (Exception e) {
             return false;
@@ -223,15 +295,21 @@ public class VdiService {
                     .build();
 
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() == 200) {
-                vm.setEstado("excluir".equals(acao) ? "EXCLUIDA" : "DESLIGADA");
+            if (resp.statusCode() == 200 || ("excluir".equals(acao) && (resp.statusCode() == 404 || resp.body().contains("VBOX_E_OBJECT_NOT_FOUND")))) {
+                if ("excluir".equals(acao)) {
+                    vm.setEstado("EXCLUIDA");
+                } else if ("ligar".equals(acao)) {
+                    vm.setEstado("INICIANDO");
+                } else {
+                    vm.setEstado("DESLIGADA");
+                }
                 vdiRepository.save(vm);
-                auditoriaService.registrar("VDI:" + vm.getNome(), acao.toUpperCase(), "SUCESSO", "Operação concluída no host");
+                auditoriaService.registrar("VDI:" + vm.getNome(), acao.toUpperCase(), "SUCESSO", "Operação concluída");
                 return "Operação '" + acao + "' concluída na instância " + vm.getNome() + ".";
             }
-            return "Falha ao executar '" + acao + "': " + resp.body();
+            throw new RuntimeException("Falha no agente (" + resp.statusCode() + "): " + resp.body());
         } catch (Exception e) {
-            return "Erro de comunicação com o agente VDI: " + e.getMessage();
+            throw new RuntimeException("Erro ao executar '" + acao + "': " + e.getMessage());
         }
     }
 }
