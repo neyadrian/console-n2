@@ -99,6 +99,14 @@ public class WebController {
                 command = "echo '" + pass + "' | sudo -S journalctl -u ssh -n " + safeLines + " --no-pager";
                 break;
 
+            case "bind9":
+                command = "journalctl -u named -n " + safeLines + " --no-pager";
+                break;
+
+            case "kea-dhcp4-server":
+                command = "journalctl -u kea-dhcp4-server -n " + safeLines + " --no-pager";
+                break;
+
             default:
                 service = "geral";
                 command = "echo '" + pass + "' | sudo -S journalctl -n " + safeLines + " --no-pager";
@@ -176,6 +184,7 @@ public class WebController {
         model.addAttribute("dns", dnsService.obterEstadoZona());
         model.addAttribute("resultadoDig", dnsService.testarConsultaDig(consulta, tipoConsulta));
         model.addAttribute("consultaAtual", consulta);
+        model.addAttribute("tipoConsulta", tipoConsulta);
         return "dns";
     }
 
@@ -245,8 +254,10 @@ public class WebController {
     }
 
     @GetMapping("/vdi")
-    public String viewVdi(Model model) {
-        List<InstanciaVdi> instancias = vdiRepository.findAllByOrderByCriadaEmDesc();
+    public String viewVdi(Model model, Authentication authentication) {
+        List<InstanciaVdi> instancias = RoleCheck.isAdmin(authentication)
+                ? vdiRepository.findAllByOrderByCriadaEmDesc()
+                : vdiRepository.findByProprietarioOrderByCriadaEmDesc(authentication.getName());
         instancias.forEach(vdiService::atualizarProntidao);
         model.addAttribute("instancias", instancias);
         model.addAttribute("infraVdi", vdiService.obterStatusInfraestrutura());

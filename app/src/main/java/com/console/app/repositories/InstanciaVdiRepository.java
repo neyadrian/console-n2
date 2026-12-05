@@ -6,6 +6,7 @@ import java.util.List;
 
 public interface InstanciaVdiRepository extends JpaRepository<InstanciaVdi, Long> {
     List<InstanciaVdi> findAllByOrderByCriadaEmDesc();
+    List<InstanciaVdi> findByProprietarioOrderByCriadaEmDesc(String proprietario);
     long countByProprietarioAndEstadoNotIn(String proprietario, List<String> estadosFinais);
     long countByEstadoIn(List<String> estadosAtivos);
 }
