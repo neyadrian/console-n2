@@ -51,6 +51,70 @@ public class DhcpService {
         dados.put("faixaDinamica", "192.168.100.100 - 192.168.100.150");
         dados.put("dnsAnunciado", "192.168.100.10 (empresa.test)");
 
+        dados.put("concessoes", new ArrayList<>(lerConcessoes().values()));
+
+        String pythonReservas = """
+                import json
+
+                cfg = json.load(open('%s'))
+                reservas = cfg['Dhcp4']['subnet4'][0].get('reservations', [])
+
+                for r in reservas:
+                    print(
+                        r.get('hw-address', '') + '|' +
+                        r.get('ip-address', '') + '|' +
+                        r.get('hostname', '')
+                    )
+                """.formatted(KEA_CONF);
+
+        String resOut = executarPythonSudo(pythonReservas).trim();
+
+        List<Map<String, String>> reservas = new ArrayList<>();
+
+        if (!resOut.isEmpty()
+                && !resOut.contains("Erro SSH")
+                && !resOut.contains("Traceback")) {
+
+            for (String linha : resOut.split("\\R")) {
+
+                String[] p = linha.split("\\|", -1);
+
+                if (p.length >= 2) {
+
+                    Map<String, String> r = new HashMap<>();
+
+                    r.put("mac", p[0].trim());
+                    r.put("ip", p[1].trim());
+                    r.put("hostname",
+                            p.length >= 3 && !p[2].trim().isEmpty()
+                                    ? p[2].trim()
+                                    : "-");
+
+                    reservas.add(r);
+                }
+            }
+        }
+
+        dados.put("reservas", reservas);
+
+        return dados;
+    }
+
+    public String buscarIpVdi(String macVirtualBox) {
+        if (!macVirtualBox.matches("[0-9a-fA-F]{12}")) {
+            return null;
+        }
+        String mac = macVirtualBox.replaceAll("(..)(?!$)", "$1:");
+        return lerConcessoes().values().stream()
+                .filter(concessao -> "Ativa".equals(concessao.get("estado")))
+                .filter(concessao -> mac.equalsIgnoreCase(concessao.get("mac")))
+                .map(concessao -> concessao.get("ip"))
+                .filter(ip -> IP_SUBNET_PATTERN.matcher(ip).matches())
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Map<String, Map<String, String>> lerConcessoes() {
         Map<String, Map<String, String>> concessoes = new LinkedHashMap<>();
         String csvOut = executarScriptSudo("cat " + KEA_LEASES).trim();
 
@@ -106,54 +170,7 @@ public class DhcpService {
                 }
             }
         }
-
-        dados.put("concessoes", new ArrayList<>(concessoes.values()));
-
-        String pythonReservas = """
-                import json
-
-                cfg = json.load(open('%s'))
-                reservas = cfg['Dhcp4']['subnet4'][0].get('reservations', [])
-
-                for r in reservas:
-                    print(
-                        r.get('hw-address', '') + '|' +
-                        r.get('ip-address', '') + '|' +
-                        r.get('hostname', '')
-                    )
-                """.formatted(KEA_CONF);
-
-        String resOut = executarPythonSudo(pythonReservas).trim();
-
-        List<Map<String, String>> reservas = new ArrayList<>();
-
-        if (!resOut.isEmpty()
-                && !resOut.contains("Erro SSH")
-                && !resOut.contains("Traceback")) {
-
-            for (String linha : resOut.split("\\R")) {
-
-                String[] p = linha.split("\\|", -1);
-
-                if (p.length >= 2) {
-
-                    Map<String, String> r = new HashMap<>();
-
-                    r.put("mac", p[0].trim());
-                    r.put("ip", p[1].trim());
-                    r.put("hostname",
-                            p.length >= 3 && !p[2].trim().isEmpty()
-                                    ? p[2].trim()
-                                    : "-");
-
-                    reservas.add(r);
-                }
-            }
-        }
-
-        dados.put("reservas", reservas);
-
-        return dados;
+        return concessoes;
     }
 
     public String adicionarReserva(String mac, String ip, String hostname) {

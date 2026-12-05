@@ -13,6 +13,7 @@
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3"><div class="metric-box"><div class="metric-title">Agente Windows</div>
             <span class="status" th:classappend="${infraVdi.agenteOnline} ? 'active' : 'failed'" th:text="${infraVdi.agenteOnline} ? 'Online' : 'Indisponível'"></span>
+            <div th:if="${infraVdi.agenteOnline}" class="text-muted mt-1" th:text="|${infraVdi.ramLivreMb} MiB de RAM livre|"></div>
         </div></div>
         <div class="col-sm-6 col-xl-3"><div class="metric-box"><div class="metric-title">Instâncias em uso</div>
             <strong class="mono" th:text="|${infraVdi.slotsUsados} / ${infraVdi.slotsMax}|"></strong>
@@ -31,14 +32,15 @@
               data-confirm="Solicitar um desktop no VirtualBox? O perfil selecionado consumirá recursos do host.">
             <div class="col-sm">
                 <label class="form-label" for="perfil">Perfil</label>
-                <select class="form-select" id="perfil" name="perfil" th:disabled="${!infraVdi.agenteOnline}">
+                <select class="form-select" id="perfil" name="perfil" th:disabled="${!infraVdi.baseDisponivel}">
                     <option value="BASICO">Básico · 1 vCPU e 2 GiB de RAM</option>
                     <option value="AVANCADO">Avançado · 2 vCPUs e 4 GiB de RAM</option>
                 </select>
             </div>
-            <div class="col-sm-auto"><button class="btn btn-primary" type="submit" th:disabled="${!infraVdi.agenteOnline}">Solicitar</button></div>
+            <div class="col-sm-auto"><button class="btn btn-primary" type="submit" th:disabled="${!infraVdi.baseDisponivel}">Solicitar</button></div>
         </form>
         <p class="form-text mt-2 mb-0" th:unless="${infraVdi.agenteOnline}">Solicitações estão indisponíveis enquanto o agente estiver desconectado.</p>
+        <p class="form-text mt-2 mb-0" th:if="${infraVdi.agenteOnline and !infraVdi.baseDisponivel}">Desligue a imagem-base para liberar novas solicitações.</p>
     </section>
     <section class="content-card">
         <h2>Instâncias</h2>
@@ -68,7 +70,7 @@
                                 <input type="hidden" name="id" th:value="${vm.id}">
                                 <button class="btn btn-outline-secondary btn-sm" name="acao" value="desligar">Desligar</button>
                             </form>
-                            <form th:action="@{/vdi/operar}" method="post"
+                            <form th:if="${vm.estado == 'DESLIGADA' or vm.estado == 'INTERROMPIDA'}" th:action="@{/vdi/operar}" method="post"
                                   th:data-confirm="|Excluir ${vm.nome} do VirtualBox? A remoção é permanente.|">
                                 <input type="hidden" name="id" th:value="${vm.id}">
                                 <button class="btn btn-outline-danger btn-sm" name="acao" value="excluir">Excluir</button>
