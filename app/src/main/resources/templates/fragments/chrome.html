@@ -13,8 +13,7 @@
 <aside th:fragment="sidebar(active)" class="sidebar">
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <a class="sidebar-brand" th:href="@{/dashboard}">
-        <span class="brand-icon"><i class="bi bi-hdd-network" aria-hidden="true"></i></span>
-        <span><strong>Console N2</strong><small>Redes de Computadores II</small></span>
+        <strong>Console N2</strong><small>empresa.test</small>
     </a>
     <nav aria-label="Menu principal">
         <div class="nav-heading">Infraestrutura</div>
@@ -24,6 +23,7 @@
             <li th:replace="~{fragments/chrome :: item(${active}, 'dns', @{/dns}, 'diagram-3', 'DNS')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'dhcp', @{/dhcp}, 'ethernet', 'DHCP')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'vdi', @{/vdi}, 'pc-display', 'Laboratório virtual')}"></li>
+            <li th:replace="~{fragments/chrome :: item(${active}, 'pki', @{/pki}, 'patch-check', 'Certificados (PKI)')}"></li>
         </ul>
         <div class="nav-heading">Operação</div>
         <ul class="nav-list">
@@ -39,7 +39,7 @@
             </li>
         </ul>
     </nav>
-    <div class="sidebar-footer">Laboratório de redes <span class="mono">LAB</span></div>
+    <div class="sidebar-footer">IFCE · Redes de Computadores II</div>
 </aside>
 
 <li th:fragment="item(active, key, url, icon, label)">
@@ -52,7 +52,7 @@
 <header th:fragment="userbar" class="top-navbar">
     <div class="server-context">
         <i class="bi bi-hdd-rack" aria-hidden="true"></i>
-        <div><small>Servidor gerenciado</small><strong>Debian-Servidor <span class="mono" th:text="${servidorIp}">192.168.100.10</span></strong></div>
+        <div><small>Servidor</small> <strong>Debian-Servidor <span class="mono" th:text="${servidorIp}">192.168.100.10</span></strong></div>
     </div>
     <details class="user-menu">
         <summary class="user-chip">
@@ -71,8 +71,7 @@
 </header>
 
 <div th:fragment="heading(title, subtitle, icon)" class="page-heading">
-    <span class="page-icon"><i class="bi" th:classappend="'bi-' + ${icon}" aria-hidden="true"></i></span>
-    <div><h1 th:text="${title}">Título</h1><p th:text="${subtitle}">Descrição</p></div>
+    <h1 th:text="${title}">Título</h1><p th:text="${subtitle}">Descrição</p>
 </div>
 
 <th:block th:fragment="feedback">

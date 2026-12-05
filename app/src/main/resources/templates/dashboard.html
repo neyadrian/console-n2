@@ -6,133 +6,94 @@
 
 <main class="main-wrapper" id="conteudo">
     <div th:replace="~{fragments/chrome :: userbar}"></div>
-    
-    <div class="dashboard-hero">
-        <div>
-            <div th:replace="~{fragments/chrome :: heading('Visão geral', 'Recursos e serviços do servidor Debian.', 'grid-1x2')}"></div>
-            <div class="d-flex align-items-center flex-wrap gap-2">
-                <span class="status mono" id="srv-hostname">debian-servidor</span>
-                <small class="text-muted" id="last-update">Aguardando primeira coleta</small>
-            </div>
-        </div>
-        <button type="button" id="refresh-metrics" th:data-url="@{/api/monitor}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Atualizar agora
-        </button>
-    </div>
 
-    <!-- Banner de Alerta de Perda de Conexão -->
-    <div id="ssh-alerta" class="alert alert-danger py-2 mb-3 d-none">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-        <strong>Perda de comunicação SSH:</strong> Não foi possível obter métricas em tempo real do Debian. Os dados exibidos abaixo podem estar desatualizados.
-    </div>
+    <div th:if="${param.erro}" class="alert alert-danger py-2" role="alert">Seu perfil não tem permissão para essa ação. A tentativa foi registrada na auditoria.</div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-xl-3">
-            <div class="metric-box">
-                <div class="metric-title"><i class="bi bi-cpu"></i> CPU</div>
-                <div class="metric-value" id="val-cpu">—</div>
-                <small class="text-muted">Uso coletado por SSH</small>
-            </div>
+    <div class="overview-head">
+        <div class="page-heading">
+            <h1>Visão geral</h1>
+            <p>Recursos e serviços de <span class="mono" id="srv-hostname">debian-servidor</span></p>
         </div>
-        <div class="col-6 col-xl-3">
-            <div class="metric-box">
-                <div class="metric-title"><i class="bi bi-memory"></i> Memória RAM</div>
-                <div class="metric-value" id="val-ram">—</div>
-                <small class="text-muted" id="val-ram-detalhes">Usada / total</small>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="metric-box">
-                <div class="metric-title"><i class="bi bi-hdd"></i> Disco</div>
-                <div class="metric-value" id="val-disk">—</div>
-                <small class="text-muted">Ocupação da raiz /</small>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="metric-box">
-                <div class="metric-title"><i class="bi bi-clock"></i> Tempo ativo</div>
-                <div class="metric-value" id="val-uptime">—</div>
-                <small class="text-muted">Desde a inicialização</small>
-            </div>
+        <div class="live">
+            <span id="live-state" class="status" role="status">Aguardando coleta</span>
+            <span id="last-update">—</span>
+            <button type="button" id="refresh-metrics" th:data-url="@{/api/monitor}" class="btn btn-outline-secondary btn-sm">Atualizar</button>
         </div>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-lg-8">
-            <div class="content-card h-100 mb-0">
-                <h2>Histórico de CPU e memória</h2>
-                <div style="height: 250px; width: 100%;">
-                    <canvas id="recursosChart" role="img" aria-label="Histórico recente da porcentagem de CPU e memória"></canvas>
-                </div>
-            </div>
+    <div id="stale-banner" class="stale-banner d-none" role="alert"></div>
+
+    <section class="content-card resources" id="resources" aria-label="Recursos do servidor">
+        <div class="resource">
+            <div class="label">CPU</div>
+            <div class="value" id="val-cpu">—</div>
+            <div class="meter"><span id="bar-cpu"></span></div>
+            <div class="detail">média em janela de 500 ms</div>
         </div>
-        <div class="col-lg-4">
-            <div class="content-card h-100 mb-0">
-                <h2>Resposta do Apache</h2>
-                <div class="metric-value mb-2" id="http-latency">—</div>
-                <div class="mb-2 text-muted">Código HTTP <span id="http-status" class="status">—</span></div>
-                <small class="text-muted" th:text="|GET http://${servidorIp}/|"></small>
-                <div id="http-alerta" class="alert alert-danger p-2 mt-3 d-none" style="font-size: 0.85rem;">
-                    Falha na comunicação com o servidor HTTP Apache.
-                </div>
-                <div style="height: 140px; width: 100%; margin-top: 16px;">
-                    <canvas id="latenciaChart" role="img" aria-label="Histórico do tempo de resposta HTTP em milissegundos"></canvas>
-                </div>
-            </div>
+        <div class="resource">
+            <div class="label">Memória</div>
+            <div class="value" id="val-ram">—</div>
+            <div class="meter"><span id="bar-ram"></span></div>
+            <div class="detail" id="det-ram">usada / total</div>
         </div>
+        <div class="resource">
+            <div class="label">Disco (/)</div>
+            <div class="value" id="val-disk">—</div>
+            <div class="meter"><span id="bar-disk"></span></div>
+            <div class="detail" id="det-disk">usado / total</div>
+        </div>
+        <div class="resource">
+            <div class="label">Ligado há</div>
+            <div class="value" id="val-uptime">—</div>
+            <div class="detail" id="det-uptime">desde o último boot</div>
+        </div>
+        <div class="resources-foot" id="source">Fonte: —</div>
+    </section>
+
+    <div class="split">
+        <section class="content-card">
+            <div class="card-head">
+                <h2>CPU e memória</h2>
+                <div class="legend"><span><i style="background:#6ea8fe"></i>CPU %</span><span><i style="background:#c9a0ff"></i>Memória %</span></div>
+            </div>
+            <div class="chart-box"><canvas id="recursosChart" role="img" aria-label="Últimas leituras de CPU e memória, em porcentagem"></canvas></div>
+            <p class="note mb-0 mt-2">Últimas 30 leituras válidas (≈ 2 min).</p>
+        </section>
+        <section class="content-card">
+            <div class="card-head"><h2>Apache</h2><span id="http-when"></span></div>
+            <div class="probe-value" id="http-latency">—</div>
+            <dl class="facts">
+                <dt>Resposta</dt><dd><span id="http-status" class="status">—</span></dd>
+                <dt>Teste</dt><dd th:text="|GET http://${servidorIp}/|">GET /</dd>
+                <dt>Medida</dt><dd>conexão TCP + primeira resposta HTTP, a partir do backend</dd>
+            </dl>
+            <div class="chart-box small"><canvas id="latenciaChart" role="img" aria-label="Últimas medições de tempo de resposta do Apache, em milissegundos"></canvas></div>
+        </section>
     </div>
 
-    <!-- Tabela com Estado REAL dos 5 Serviços Integrados (N2) -->
-    <div class="content-card">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="mb-0">Estado dos serviços</h2>
-            <a th:href="@{/servicos}" class="btn btn-outline-secondary btn-sm">Gerenciar serviços</a>
+    <section class="content-card">
+        <div class="card-head">
+            <h2>Serviços</h2>
+            <a th:href="@{/servicos}" class="btn btn-outline-secondary btn-sm">Operar serviços</a>
         </div>
         <div class="table-responsive">
-        <table class="custom-table">
-            <thead>
-            <tr>
-                <th>Serviço</th>
-                <th>Porta / Protocolo</th>
-                <th>Estado Real</th>
-                <th class="text-end">Ação Rápida</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr>
-                <td><strong>Apache</strong> (Servidor Web)</td>
-                <td><span class="badge bg-dark border border-secondary text-light">80 / HTTP</span></td>
-                <td><span id="status-apache2" class="badge bg-secondary">Consultando...</span></td>
-                <td class="text-end"><a th:href="|http://${servidorIp}/|" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Abrir site</a></td>
-            </tr>
-            <tr>
-                <td><strong>vsftpd</strong> (Servidor FTP)</td>
-                <td><span class="badge bg-dark border border-secondary text-light">21 / FTP</span></td>
-                <td><span id="status-vsftpd" class="badge bg-secondary">Consultando...</span></td>
-                <td class="text-end"><a th:href="@{/arquivos}" class="btn btn-sm btn-outline-primary">Arquivos</a></td>
-            </tr>
-            <tr>
-                <td><strong>Postfix</strong> (Servidor SMTP)</td>
-                <td><span class="badge bg-dark border border-secondary text-light">25 / SMTP</span></td>
-                <td><span id="status-postfix" class="badge bg-secondary">Consultando...</span></td>
-                <td class="text-end"><a th:href="@{/email}" class="btn btn-sm btn-outline-primary">Enviar E-mail</a></td>
-            </tr>
-            <tr>
-                <td><strong>Dovecot</strong> (Servidor IMAP)</td>
-                <td><span class="badge bg-dark border border-secondary text-light">143 / IMAP</span></td>
-                <td><span id="status-dovecot" class="badge bg-secondary">Consultando...</span></td>
-                <td class="text-end"><a th:href="@{/email}" class="btn btn-sm btn-outline-primary">Ver Caixas</a></td>
-            </tr>
-            <tr>
-                <td><strong>OpenSSH</strong> (Acesso Remoto)</td>
-                <td><span class="badge bg-dark border border-secondary text-light">22 / SSH</span></td>
-                <td><span id="status-ssh" class="badge bg-secondary">Consultando...</span></td>
-                <td class="text-end"><a th:href="@{/ssh}" class="btn btn-sm btn-outline-primary">Configurar</a></td>
-            </tr>
-            </tbody>
-        </table>
+            <table class="custom-table">
+                <thead>
+                <tr><th>Serviço</th><th class="col-unit">Unidade</th><th>Porta</th><th>Estado</th><th class="text-end">Módulo</th></tr>
+                </thead>
+                <tbody>
+                <tr><td>Web</td><td class="col-unit"><code>apache2</code></td><td class="mono">80/tcp</td><td><span id="status-apache2" class="status">—</span></td><td class="text-end"><a th:href="|http://${servidorIp}/|" target="_blank" rel="noopener">Abrir site</a></td></tr>
+                <tr><td>FTP</td><td class="col-unit"><code>vsftpd</code></td><td class="mono">21/tcp</td><td><span id="status-vsftpd" class="status">—</span></td><td class="text-end"><a th:href="@{/arquivos}">Arquivos</a></td></tr>
+                <tr><td>SMTP</td><td class="col-unit"><code>postfix</code></td><td class="mono">25/tcp</td><td><span id="status-postfix" class="status">—</span></td><td class="text-end"><a th:href="@{/email}">E-mail</a></td></tr>
+                <tr><td>IMAP</td><td class="col-unit"><code>dovecot</code></td><td class="mono">143/tcp</td><td><span id="status-dovecot" class="status">—</span></td><td class="text-end"><a th:href="@{/email}">E-mail</a></td></tr>
+                <tr><td>SSH</td><td class="col-unit"><code>ssh</code></td><td class="mono">22/tcp</td><td><span id="status-ssh" class="status">—</span></td><td class="text-end"><a th:href="@{/ssh}">SSH</a></td></tr>
+                <tr><td>DNS</td><td class="col-unit"><code>bind9</code></td><td class="mono">53/udp+tcp</td><td><span id="status-bind9" class="status">—</span></td><td class="text-end"><a th:href="@{/dns}">DNS</a></td></tr>
+                <tr><td>DHCP</td><td class="col-unit"><code>kea-dhcp4-server</code></td><td class="mono">67/udp</td><td><span id="status-kea-dhcp4-server" class="status">—</span></td><td class="text-end"><a th:href="@{/dhcp}">DHCP</a></td></tr>
+                </tbody>
+            </table>
         </div>
-    </div>
+        <p class="note mb-0 mt-2">Estado lido com <code>systemctl is-active</code>. Sem comunicação com o servidor o estado fica “desconhecido”, o que não significa serviço parado.</p>
+    </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
