@@ -1,0 +1,14 @@
+[Unit]
+Description=Redirecionamento local para o Console N2 no Debian
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/console-n2/console-n2-redirect.py
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

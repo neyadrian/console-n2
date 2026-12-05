@@ -3,10 +3,10 @@
 ![Java](https://img.shields.io/badge/Java-17-orange.svg)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen.svg)
 ![Debian](https://img.shields.io/badge/Debian-13-blue.svg)
-![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20LTS-orange.svg)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-26.04%20LTS-orange.svg)
 ![License](https://img.shields.io/badge/License-Academic-lightgrey.svg)
 
-Sistema web centralizado desenvolvido para a disciplina de **Redes de Computadores II** (IFCE — Campus Fortaleza / Engenharia de Software) ministrada pelo **Prof. Matias**. O console permite gerenciar, visualizar métricas em tempo real e orquestrar serviços de rede hospedados em um servidor **Debian 13** a partir de uma interface web executada no cliente **Ubuntu**.
+Sistema web centralizado desenvolvido para a disciplina de **Redes de Computadores II** (IFCE — Campus Fortaleza / Engenharia de Software) ministrada pelo **Prof. Matias**. A aplicação Spring Boot executa no **Debian 13** e gerencia os serviços da rede do laboratório. O navegador do **Ubuntu** acessa o console pelo DNS interno.
 
 ---
 
@@ -27,25 +27,12 @@ Sistema web centralizado desenvolvido para a disciplina de **Redes de Computador
 A infraestrutura é composta por duas máquinas virtuais em rede interna isolada no VirtualBox (`lab`):
 
 ```
-+------------------------------------+           +------------------------------------+
-|         VM UBUNTU (Cliente)        |           |        VM DEBIAN (Servidor)        |
-|        IP: 192.168.100.20          |           |        IP: 192.168.100.10          |
-|                                    |           |                                    |
-| +--------------------------------+ |  SSH/SFTP | +--------------------------------+ |
-| |   Spring Boot Web Application  | | --------> | | OpenSSH Daemon (Porta 22)      | |
-| |   (Dashboard / Management)     | |   HTTP    | +--------------------------------+ |
-| |   Porta: 8080                  | | --------> | | Apache Web Server (Porta 80)    | |
-| +--------------------------------+ |   FTP     | +--------------------------------+ |
-|                                    | --------> | | vsftpd FTP Server (Porta 21)   | |
-| +--------------------------------+ |   SMTP    | +--------------------------------+ |
-| |   Navegador Web (Firefox)      | | --------> | | Postfix Mail Server (Porta 25) | |
-| +--------------------------------+ |   IMAP    | +--------------------------------+ |
-|                                    | --------> | | Dovecot IMAP Server (Porta 143) | |
-+------------------------------------+           +------------------------------------+
+Ubuntu-Cliente (192.168.100.20) -- lab / HTTP 8080 --> Debian-Servidor (192.168.100.10)
+Windows        (192.168.56.1) -- host-only / HTTP 8080 --> Debian-Servidor (192.168.56.10)
 ```
 
-* **Servidor Debian (`192.168.100.10`)**: Executa os serviços essenciais de infraestrutura (Apache, vsftpd, Postfix, Dovecot e OpenSSH).
-* **Cliente Ubuntu (`192.168.100.20`)**: Hospeda a aplicação Spring Boot e provê acesso visual aos operadores via navegador.
+* **Servidor Debian (`192.168.100.10`)**: Executa a aplicação Spring Boot, Apache, vsftpd, Postfix, Dovecot, OpenSSH, BIND e Kea.
+* **Cliente Ubuntu (`192.168.100.20`)**: Obtém endereço e DNS via Kea e acessa a interface pelo Firefox.
 
 ---
 
@@ -118,21 +105,19 @@ console-n2/
 ## 🚀 Instruções de Execução e Deploy
 
 ### 1. Compilação do Projeto
-No ambiente de desenvolvimento (Windows ou Ubuntu com Maven instalado):
+Na pasta `app`, execute o Maven Wrapper com um JDK compatível:
 ```bash
-mvn clean package -DskipTests
+./mvnw package
 ```
-Isso gerará o artefato executável em `target/console-app-1.0.0.jar`.
+Use `mvnw.cmd package` no Windows. O artefato fica em `app/target/app-0.0.1-SNAPSHOT.jar`.
 
-### 2. Implantação e Execução no Ubuntu (`192.168.100.20`)
-Copie o arquivo `.jar` para o diretório home do usuário `vboxuser` e inicie o serviço do sistema:
+### 2. Atualização do console no Debian (`192.168.100.10`)
+Copie o artefato para o Debian, mantenha o banco local e atualize o JAR usado pelo serviço:
 
 ```bash
-# Copiar o artefato executável
-cp console-app-1.0.0.jar ~/app.jar
-
-# Reiniciar o serviço systemd configurado
-sudo systemctl restart console-n2.service
+sudo systemctl stop console-n2.service
+install -m 600 app-0.0.1-SNAPSHOT.jar ~/console-n2-etapa/app.jar
+sudo systemctl start console-n2.service
 ```
 
 Para verificar o status da aplicação:
@@ -141,10 +126,9 @@ sudo journalctl -u console-n2.service -f
 ```
 
 ### 3. Acesso à Interface Web
-Abra o navegador Firefox no Ubuntu e acesse:
-```text
-http://localhost:8080/dashboard
-```
+* Ubuntu, na rede `lab` — `http://console.empresa.test:8080/dashboard`.
+* Windows, pela interface host-only — `http://192.168.56.10:8080/dashboard`.
+* O endereço antigo `http://localhost:8080/dashboard` redireciona para o Debian no Ubuntu configurado com o serviço [console-n2-redirect](infra/ubuntu/console-n2-redirect.service).
 
 ---
 
