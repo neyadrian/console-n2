@@ -23,13 +23,12 @@ public class DebianMetricsService {
 
     private volatile Map<String, Object> latestValidData = null;
 
-    @Scheduled(fixedDelay = 10000, initialDelay = 1000)
+    @Scheduled(fixedDelay = 3000, initialDelay = 1000)
     public void coletarMetricasPeriodicas() {
         executarColeta();
     }
 
     public Map<String, Object> getMetricsData() {
-        if (latestValidData == null) executarColeta();
         return latestValidData != null ? latestValidData : getFallbackData();
     }
 
@@ -38,7 +37,7 @@ public class DebianMetricsService {
         return getMetricsData();
     }
 
-    private void executarColeta() {
+    private synchronized void executarColeta() {
         Map<String, Object> data = new HashMap<>();
         Map<String, String> services = new HashMap<>();
         boolean sshOk = false;
@@ -46,7 +45,7 @@ public class DebianMetricsService {
         try {
             Map<String, String> sshMetrics = sshService.getMetrics();
 
-            if (!sshMetrics.containsKey("erro") && sshMetrics.containsKey("cpu")) {
+            if (!sshMetrics.containsKey("erro") && sshMetrics.containsKey("cpu") && sshMetrics.containsKey("ram")) {
                 sshOk = true;
                 data.put("cpu", sshMetrics.get("cpu"));
                 data.put("ram", sshMetrics.get("ram"));
@@ -60,6 +59,8 @@ public class DebianMetricsService {
                 services.put("postfix", sshMetrics.getOrDefault("svc_postfix", "unknown"));
                 services.put("dovecot", sshMetrics.getOrDefault("svc_dovecot", "unknown"));
                 services.put("ssh", sshMetrics.getOrDefault("svc_ssh", "unknown"));
+                services.put("bind9", sshMetrics.getOrDefault("svc_bind9", "unknown"));
+                services.put("kea-dhcp4-server", sshMetrics.getOrDefault("svc_kea-dhcp4-server", "unknown"));
             } else {
                 sshOk = false;
                 data.put("cpu", "Erro SSH");

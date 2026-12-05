@@ -48,7 +48,11 @@ public class SshService {
         try {
             // 1. CPU Real
             String cpuOut = executeCommand("export LC_ALL=C; top -bn1 | grep 'Cpu(s)' | awk '{print 100 - $8}'").trim();
-            metrics.put("cpu", cpuOut.isEmpty() ? "0%" : cpuOut + "%");
+            if (!cpuOut.matches("[0-9]+(?:\\.[0-9]+)?")) {
+                metrics.put("erro", "O Debian não retornou uma leitura válida de CPU.");
+                return metrics;
+            }
+            metrics.put("cpu", cpuOut + "%");
 
             // 2. RAM Real (Lê o comando free -m linha a linha)
             String freeOut = executeCommand("export LC_ALL=C; free -m").trim();
@@ -81,11 +85,13 @@ public class SshService {
             metrics.put("hostname", executeCommand("hostname").trim());
 
             // 5. Estado dos Serviços
-            metrics.put("svc_apache2", executeCommand("systemctl is-active apache2").trim());
-            metrics.put("svc_vsftpd", executeCommand("systemctl is-active vsftpd").trim());
-            metrics.put("svc_postfix", executeCommand("systemctl is-active postfix").trim());
-            metrics.put("svc_dovecot", executeCommand("systemctl is-active dovecot").trim());
-            metrics.put("svc_ssh", executeCommand("systemctl is-active ssh").trim());
+            String[] servicos = {"apache2", "vsftpd", "postfix", "dovecot", "ssh", "bind9", "kea-dhcp4-server"};
+            String[] estados = executeCommand("systemctl is-active " + String.join(" ", servicos)).split("\\R");
+            if (estados.length == servicos.length) {
+                for (int i = 0; i < servicos.length; i++) {
+                    metrics.put("svc_" + servicos[i], estados[i]);
+                }
+            }
 
         } catch (Exception e) {
             metrics.put("erro", "Falha ao processar métricas: " + e.getMessage());

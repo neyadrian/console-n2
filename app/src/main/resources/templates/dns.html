@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/chrome :: head('DNS')}"></head>
+<body>
+<aside th:replace="~{fragments/chrome :: sidebar('dns')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div th:replace="~{fragments/chrome :: heading('DNS', 'Registros da zona interna e consultas ao BIND.', 'diagram-3')}"></div>
+    <div th:replace="~{fragments/chrome :: feedback}"></div>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4"><div class="metric-box"><div class="metric-title">Zona direta</div><strong th:text="${dns.zona}"></strong></div></div>
+        <div class="col-sm-4"><div class="metric-box"><div class="metric-title">Bind9 · porta <span th:text="${dns.porta}"></span></div>
+            <span class="status" th:classappend="${dns.status == 'active' or dns.status == 'failed' or dns.status == 'inactive' ? dns.status : ''}"
+                  th:text="${dns.status == 'active' ? 'Ativo' : dns.status == 'inactive' ? 'Inativo' : dns.status == 'failed' ? 'Falha' : 'Desconhecido'}"></span>
+        </div></div>
+        <div class="col-sm-4"><div class="metric-box"><div class="metric-title">Serial da zona</div><strong th:text="${dns.serial}"></strong></div></div>
+    </div>
+    <section class="content-card">
+        <h2>Registros</h2>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>Nome</th><th>Tipo</th><th>Valor</th><th sec:authorize="hasAnyRole('ADMINISTRADOR','OPERADOR')">Ação</th></tr></thead>
+                <tbody>
+                <tr th:each="registro : ${dns.registros}">
+                    <td><code th:text="${registro.nome}"></code></td><td th:text="${registro.tipo}"></td><td th:text="${registro.valor}"></td>
+                    <td sec:authorize="hasAnyRole('ADMINISTRADOR','OPERADOR')">
+                        <span th:if="${#lists.contains({'ns1', 'mail', 'site'}, registro.nome)}" class="text-muted">Protegido</span>
+                        <form th:if="${#lists.contains({'A','CNAME','TXT'}, registro.tipo) and not #lists.contains({'ns1','mail','site'}, registro.nome)}"
+                              th:action="@{/dns/operar/remover}" method="post"
+                              th:data-confirm="|Remover ${registro.nome} da zona em Debian-Servidor? Consultas a esse nome podem falhar.|">
+                            <input type="hidden" name="nome" th:value="${registro.nome}">
+                            <button class="btn btn-outline-danger btn-sm">Remover</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${dns.registros.isEmpty()}"><td colspan="4" class="empty-state">Nenhum registro disponível.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="content-card" sec:authorize="hasAnyRole('ADMINISTRADOR','OPERADOR')">
+        <h2>Criar ou atualizar registro</h2>
+        <form class="row g-2 align-items-end" th:action="@{/dns/operar/salvar}" method="post"
+              data-confirm="Aplicar o registro DNS em Debian-Servidor? A resolução do nome pode mudar.">
+            <div class="col-sm"><label class="form-label" for="dnsNome">Nome na zona</label><input class="form-control" id="dnsNome" name="nome" placeholder="exemplo" required></div>
+            <div class="col-sm-2"><label class="form-label" for="dnsTipo">Tipo</label><select class="form-select" id="dnsTipo" name="tipo"><option>A</option><option>CNAME</option><option>TXT</option></select></div>
+            <div class="col-sm"><label class="form-label" for="dnsValor">Valor</label><input class="form-control" id="dnsValor" name="valor" required></div>
+            <div class="col-sm-auto"><button class="btn btn-primary">Aplicar registro</button></div>
+        </form>
+        <form class="mt-3" th:action="@{/dns/operar/restaurar}" method="post"
+              data-confirm="Restaurar o backup da zona DNS em Debian-Servidor? Os registros voltam à versão anterior.">
+            <button class="btn btn-outline-secondary btn-sm">Restaurar backup da zona</button>
+        </form>
+    </section>
+    <section class="content-card">
+        <h2>Consulta de resolução</h2>
+        <form class="row g-2 align-items-end mb-3" th:action="@{/dns}" method="get">
+            <div class="col-sm"><label class="form-label" for="consulta">Nome completo</label><input class="form-control" id="consulta" name="consulta" th:value="${consultaAtual}" required></div>
+            <div class="col-sm-3"><label class="form-label" for="tipoConsulta">Tipo</label>
+                <select class="form-select" id="tipoConsulta" name="tipoConsulta">
+                    <option th:each="tipo : ${ {'A','CNAME','TXT','SOA','NS','MX','PTR'} }" th:text="${tipo}" th:selected="${tipo == tipoConsulta}"></option>
+                </select>
+            </div>
+            <div class="col-sm-auto"><button class="btn btn-outline-primary">Consultar</button></div>
+        </form>
+        <pre class="console-output" th:text="${#strings.isEmpty(resultadoDig) ? 'Sem resposta disponível.' : resultadoDig}"></pre>
+        <a class="mt-3 d-inline-block" th:href="@{/logs(service='bind9')}">Ver logs de DNS</a>
+    </section>
+</main>
+</body>
+</html>

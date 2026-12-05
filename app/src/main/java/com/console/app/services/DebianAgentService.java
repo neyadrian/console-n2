@@ -51,16 +51,16 @@ public class DebianAgentService {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if (response.statusCode() == 200) {
-                auditoriaService.registrar("SERVICO:" + servico, acao.toUpperCase(), "SUCESSO", "Resposta agente: " + response.body());
-                return "Operação '" + acao + "' executada com sucesso em " + servico + ". Resposta: " + response.body();
-            } else {
+            if (response.statusCode() != 200) {
                 auditoriaService.registrar("SERVICO:" + servico, acao.toUpperCase(), "FALHA", "HTTP " + response.statusCode());
-                return "Falha ao executar '" + acao + "' em " + servico + " (HTTP " + response.statusCode() + ").";
+                throw new IllegalStateException("O agente recusou a operação em " + servico + " (HTTP " + response.statusCode() + ").");
             }
-        } catch (Exception e) {
+            auditoriaService.registrar("SERVICO:" + servico, acao.toUpperCase(), "SUCESSO", "Operação aceita pelo agente.");
+            return "O agente confirmou o comando em " + servico + ". Confira o estado do serviço.";
+        } catch (java.io.IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             auditoriaService.registrar("SERVICO:" + servico, acao.toUpperCase(), "RESULTADO_DESCONHECIDO", e.getMessage());
-            return "Timeout ou falha de comunicação com o agente (resultado desconhecido — verifique o estado antes de repetir).";
+            throw new IllegalStateException("A comunicação com o agente falhou. Confira o estado antes de repetir a operação.", e);
         }
     }
 }

@@ -49,11 +49,8 @@ public class DhcpService {
         dados.put("faixaDinamica", "192.168.100.100 - 192.168.100.150");
         dados.put("dnsAnunciado", "192.168.100.10 (empresa.test)");
 
-        List<Map<String, String>> concessoes = new ArrayList<>();
-
-        String csvOut = sshService.executeCommand(
-                "sudo cat " + KEA_LEASES + " 2>/dev/null"
-        ).trim();
+        Map<String, Map<String, String>> concessoes = new LinkedHashMap<>();
+        String csvOut = executarScriptSudo("cat " + KEA_LEASES).trim();
 
         if (!csvOut.isEmpty() && !csvOut.contains("Erro SSH")) {
 
@@ -70,11 +67,16 @@ public class DhcpService {
                 String[] cols = linha.split(",", -1);
 
                 try {
-                    if (cols.length >= 9) {
+                    if (cols.length >= 10) {
 
+                        String ip = cols[0].trim();
+                        if ("0".equals(cols[3].trim())) {
+                            concessoes.remove(ip);
+                            continue;
+                        }
                         long expireEpoch = Long.parseLong(cols[4].trim());
 
-                        boolean ativa = expireEpoch > Instant.now().getEpochSecond();
+                        boolean vigente = expireEpoch > Instant.now().getEpochSecond();
 
                         String validade = DateTimeFormatter
                                 .ofPattern("dd/MM/yyyy HH:mm:ss")
@@ -83,7 +85,7 @@ public class DhcpService {
 
                         Map<String, String> c = new HashMap<>();
 
-                        c.put("ip", cols[0].trim());
+                        c.put("ip", ip);
                         c.put("mac", cols[1].trim());
                         c.put("validade", validade);
                         c.put("hostname",
@@ -91,9 +93,10 @@ public class DhcpService {
                                         ? "-"
                                         : cols[8].trim());
 
-                        c.put("estado", ativa ? "Ativa" : "Expirada");
+                        String estado = "0".equals(cols[9].trim()) ? "Ativa" : "Inativa";
+                        c.put("estado", vigente ? estado : "Expirada");
 
-                        concessoes.add(c);
+                        concessoes.put(ip, c);
                     }
 
                 } catch (Exception e) {
@@ -102,7 +105,7 @@ public class DhcpService {
             }
         }
 
-        dados.put("concessoes", concessoes);
+        dados.put("concessoes", new ArrayList<>(concessoes.values()));
 
         String pythonReservas = """
                 import json

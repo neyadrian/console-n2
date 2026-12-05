@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/chrome :: head('Auditoria')}"></head>
+<body>
+<aside th:replace="~{fragments/chrome :: sidebar('auditoria')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div th:replace="~{fragments/chrome :: heading('Auditoria', 'Histórico persistente de acessos e operações do console.', 'shield-check')}"></div>
+    <section class="content-card">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+            <h2>Eventos recentes</h2>
+            <span sec:authorize="hasRole('ADMINISTRADOR')" class="status align-self-start">Todos os usuários</span>
+            <span sec:authorize="hasRole('OPERADOR')" class="status align-self-start">Minhas ações</span>
+        </div>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>Horário</th><th>Usuário</th><th>Recurso e ação</th><th>Resultado</th><th>Detalhes</th></tr></thead>
+                <tbody>
+                <tr th:each="evento : ${registros}">
+                    <td class="text-nowrap" th:text="${#temporals.format(evento.instante, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                    <td><strong th:text="${evento.usuario}"></strong><br><small class="text-muted" th:text="${evento.perfil}"></small></td>
+                    <td><strong th:text="${evento.recurso}"></strong><br><small class="text-muted" th:text="${evento.acao}"></small></td>
+                    <td><span class="status" th:classappend="${evento.resultado}" th:text="${#strings.replace(evento.resultado, '_', ' ')}"></span></td>
+                    <td><details><summary>Ver registro</summary>
+                        <p class="mt-2 mb-1" th:text="${evento.detalhesSanitizados}"></p>
+                        <small class="text-muted">Correlação <code th:text="${evento.correlationId}"></code></small>
+                    </details></td>
+                </tr>
+                <tr th:if="${registros.isEmpty()}"><td colspan="5" class="empty-state">Nenhum evento disponível para o seu perfil.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

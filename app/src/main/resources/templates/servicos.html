@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/chrome :: head('Serviços')}"></head>
+<body>
+<aside th:replace="~{fragments/chrome :: sidebar('servicos')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div th:replace="~{fragments/chrome :: heading('Serviços', 'Estado e operações dos serviços instalados no Debian.', 'hdd-stack')}"></div>
+    <div th:replace="~{fragments/chrome :: feedback}"></div>
+
+    <section class="content-card">
+        <h2>Serviços de rede</h2>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>Unidade</th><th>Estado</th><th>Operações</th><th>Eventos</th></tr></thead>
+                <tbody>
+                <tr th:each="nome : ${ {'apache2', 'vsftpd', 'postfix', 'dovecot', 'ssh', 'bind9', 'kea-dhcp4-server'} }"
+                    th:with="estado=${metricas.sshOk == true and metricas.services != null ? metricas.services[nome] : null}">
+                    <td><code th:text="${nome}">apache2</code></td>
+                    <td><span class="status" th:classappend="${estado}"
+                              th:text="${estado == 'active' ? 'Ativo' : estado == 'inactive' ? 'Inativo' : estado == 'failed' ? 'Falha' : 'Desconhecido'}">Desconhecido</span></td>
+                    <td>
+                        <form sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')" th:action="@{/servicos/operar}" method="post" class="d-flex flex-wrap gap-1">
+                            <input type="hidden" name="servico" th:value="${nome}">
+                            <button class="btn btn-outline-primary btn-sm" name="acao" value="start"
+                                    th:data-confirm="|Iniciar ${nome} em Debian-Servidor?|">Iniciar</button>
+                            <button class="btn btn-outline-secondary btn-sm" name="acao" value="restart"
+                                    th:data-confirm="|Reiniciar ${nome} em Debian-Servidor? Conexões ativas podem ser interrompidas.|">Reiniciar</button>
+                            <button class="btn btn-outline-danger btn-sm" name="acao" value="stop"
+                                    th:data-confirm="|Parar ${nome} em Debian-Servidor? O serviço ficará indisponível.|">Parar</button>
+                        </form>
+                        <span sec:authorize="hasRole('LEITOR')" class="text-muted">Somente consulta</span>
+                    </td>
+                    <td><a th:href="@{/logs(service=${nome})}">Ver logs</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <h2>Fila de mensagens do Postfix</h2>
+        <pre class="console-output" th:text="${configs.postfix_queue}">Fila vazia</pre>
+    </section>
+
+    <section sec:authorize="hasRole('ADMINISTRADOR')" class="content-card">
+        <h2>Configurações</h2>
+        <div class="row g-3">
+            <div th:replace="~{:: configForm('vsftpd', 'max_clients', 'Conexões FTP', ${configs.vsftpd_max_clients}, 1, 500)}"></div>
+            <div th:replace="~{:: configForm('postfix', 'message_size_limit', 'Tamanho SMTP (bytes)', ${configs.postfix_size_limit}, 1048576, 104857600)}"></div>
+            <div th:replace="~{:: configForm('dovecot', 'mail_max_userip_connections', 'Conexões IMAP', ${configs.dovecot_max_conn}, 1, 100)}"></div>
+            <div th:replace="~{:: configForm('ssh', 'MaxAuthTries', 'Tentativas SSH', ${configs.ssh_max_tries}, 1, 20)}"></div>
+        </div>
+        <h2 class="mt-4">Alterações recentes</h2>
+        <p th:if="${historicoConfigs.isEmpty()}" class="text-muted mb-0">Nenhuma alteração registrada.</p>
+        <div class="table-responsive" th:unless="${historicoConfigs.isEmpty()}">
+            <table class="custom-table">
+                <thead><tr><th>Serviço</th><th>Parâmetro</th><th>Anterior</th><th>Novo</th><th>Autor</th><th>Restauração</th></tr></thead>
+                <tbody><tr th:each="versao : ${historicoConfigs}">
+                    <td th:text="${versao.servico}"></td><td th:text="${versao.parametro}"></td>
+                    <td th:text="${versao.valorAnterior}"></td><td th:text="${versao.valorNovo}"></td>
+                    <td th:text="${versao.aplicadoPor}"></td>
+                    <td>
+                        <span th:if="${versao.revertida}" class="text-muted">Restaurada</span>
+                        <form th:unless="${versao.revertida}" th:action="@{/servicos/configurar/restaurar}" method="post"
+                              th:data-confirm="|Restaurar ${versao.parametro} de ${versao.servico} em Debian-Servidor? O serviço pode reiniciar.|">
+                            <input type="hidden" name="versaoId" th:value="${versao.id}">
+                            <button class="btn btn-outline-secondary btn-sm">Restaurar</button>
+                        </form>
+                    </td>
+                </tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:if="${false}">
+<div th:fragment="configForm(servico, parametro, titulo, atual, minimo, maximo)" class="col-sm-6 col-xl-3">
+    <form th:action="@{/servicos/configurar}" method="post"
+          th:data-confirm="|Alterar ${parametro} de ${servico} em Debian-Servidor? O serviço pode reiniciar.|">
+        <input type="hidden" name="servico" th:value="${servico}">
+        <input type="hidden" name="parametro" th:value="${parametro}">
+        <label class="form-label" th:for="${parametro}" th:text="${titulo}">Parâmetro</label>
+        <p class="text-muted small mb-2">Atual <strong th:text="${atual}"></strong></p>
+        <div class="input-group">
+            <input type="number" name="valor" th:id="${parametro}" class="form-control" th:min="${minimo}" th:max="${maximo}" required>
+            <button class="btn btn-outline-primary" type="submit">Aplicar</button>
+        </div>
+    </form>
+</div>
+</th:block>
+</body>
+</html>
