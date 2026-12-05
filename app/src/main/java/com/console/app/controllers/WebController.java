@@ -309,6 +309,16 @@ public class WebController {
         return "pki";
     }
 
+    @PostMapping("/pki/operar/inicializar")
+    public String inicializarCa(RedirectAttributes redirectAttributes) {
+        try {
+            redirectAttributes.addFlashAttribute("mensagemSucesso", pkiService.inicializarCa());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+        }
+        return "redirect:/pki";
+    }
+
     @PostMapping("/pki/emitir")
     public String emitirCertificado(@RequestParam String cn,
                                     @RequestParam(required = false) String sanDns,

@@ -49,7 +49,8 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/css/**", "/js/**", "/img/**").permitAll()
 
                         // 1. Apenas ADMINISTRADOR gerencia usuários e altera configurações críticas (Seção 7)
-                        .requestMatchers("/usuarios/**", "/config/**", "/servicos/configurar/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers("/usuarios/**", "/config/**", "/servicos/configurar/**",
+                                "/ssh/hostname/**", "/ssh/restore/**", "/pki/operar/inicializar/**").hasRole("ADMINISTRADOR")
 
                         // 2. LEITOR não pode consultar auditoria (Seção 7: Admin=Global, Operador=Próprias, Leitor=Não)
                         .requestMatchers("/auditoria/**").hasAnyRole("ADMINISTRADOR", "OPERADOR")
@@ -57,15 +58,17 @@ public class SecurityConfig {
                         // 3. Bloqueio de operações de escrita para o perfil LEITOR
                         .requestMatchers(
                                 "/arquivos/upload/**",
+                                "/ftp/upload/**",
                                 "/email/enviar/**",
-                                "/ssh/alterar/**",
-                                "/ssh/restaurar/**",
+                                "/enviar-email/**",
                                 "/servicos/operar/**",
                                 "/dns/operar/**",
                                 "/dhcp/operar/**",
                                 "/vdi/solicitar/**",
                                 "/vdi/operar/**",
-                                "/pki/operar/**"
+                                "/pki/operar/**",
+                                "/pki/emitir/**",
+                                "/pki/revogar/**"
                         ).hasAnyRole("ADMINISTRADOR", "OPERADOR")
 
                         // 4. Demais telas de visualização (Dashboard, Logs, Listagens) liberadas para todos os autenticados

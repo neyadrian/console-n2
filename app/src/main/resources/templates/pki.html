@@ -1,110 +1,87 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Autoridade Certificadora Interna (PKI) - Console N2</title>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 24px; }
-        .container { max-width: 1180px; margin: 0 auto; }
-        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .topbar a { color: #38bdf8; text-decoration: none; font-weight: 600; margin-left: 16px; }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-        .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
-        h2, h3 { margin-top: 0; }
-        input { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 9px 12px; border-radius: 6px; margin: 6px 8px 6px 0; }
-        button, .btn-link { padding: 9px 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: 600; font-size: 13px; text-decoration: none; display: inline-block; }
-        .btn-primary { background: #2563eb; color: white; }
-        .btn-success { background: #059669; color: white; }
-        .btn-danger { background: #dc2626; color: white; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { padding: 11px 10px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
-        th { color: #94a3b8; }
-        .badge-V { background: #065f46; color: #6ee7b7; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-        .badge-R { background: #7f1d1d; color: #fca5a5; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-        pre { background: #0f172a; padding: 12px; border-radius: 8px; color: #38bdf8; overflow-x: auto; font-size: 12px; }
-        .msg-ok { background: #065f46; border: 1px solid #10b981; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
-        .msg-err { background: #7f1d1d; border: 1px solid #ef4444; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
-    </style>
-</head>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/chrome :: head('Certificados (PKI)')}"></head>
 <body>
-<div class="container">
-    <div class="topbar">
-        <div>
-            <h2 style="margin-bottom:4px;">Autoridade Certificadora Interna (PKI / TLS)</h2>
-            <span style="color:#94a3b8; font-size:13px;">Emissão de certificados X.509, CRL e HTTPS Apache (443)</span>
-        </div>
-        <div>
-            <a href="/dashboard">← Dashboard</a>
-            <a href="/vdi">Laboratório VDI</a>
-            <a href="/auditoria">Auditoria</a>
-        </div>
-    </div>
+<aside th:replace="~{fragments/chrome :: sidebar('pki')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div th:replace="~{fragments/chrome :: heading('Certificados (PKI)', 'CA interna: emissão, revogação e HTTPS do Apache.', 'patch-check')}"></div>
+    <div th:replace="~{fragments/chrome :: feedback}"></div>
 
-    <div th:if="${mensagemSucesso}" class="msg-ok" th:text="${mensagemSucesso}"></div>
-    <div th:if="${mensagemErro}" class="msg-err" th:text="${mensagemErro}"></div>
-
-    <div class="grid-2">
-        <div class="card">
-            <h3>Status da CA Raiz Interna</h3>
-            <p>Apache HTTPS (Porta 443): <strong style="color:#34d399;" th:text="${pki.httpsApache}"></strong></p>
-            <pre th:text="${pki.infoCa}"></pre>
-            <a href="/pki/ca-root.crt" class="btn-link btn-success">⬇ Baixar Certificado Raiz (ca-root-n2.crt)</a>
-        </div>
-        <div class="card">
-            <h3>Validação de Cadeia TLS (openssl s_client)</h3>
-            <form th:action="@{/pki}" method="get">
-                <input type="text" name="testeHost" th:value="${testeHostAtual}" placeholder="site.empresa.test ou 192.168.100.10"/>
-                <button type="submit" class="btn-primary">Testar Handshake TLS</button>
-            </form>
-            <pre th:text="${resultadoTls}"></pre>
-        </div>
-    </div>
-
-    <div class="card">
-        <h3>Emitir Novo Certificado X.509 Assinado pela CA</h3>
-        <form th:action="@{/pki/emitir}" method="post">
-            <input type="text" name="cn" value="site.empresa.test" placeholder="Common Name (ex: site.empresa.test)" required/>
-            <input type="text" name="sanDns" value="console.empresa.test" placeholder="SAN DNS adicional"/>
-            <input type="text" name="sanIp" value="192.168.100.10" placeholder="SAN IP (ex: 192.168.100.10)"/>
-            <input type="number" name="dias" value="365" min="30" max="825" style="width:90px;"/>
-            <label style="margin:0 12px;">
-                <input type="checkbox" name="instalarApache" value="true" checked/> Ativar no Apache HTTPS (443)
-            </label>
-            <button type="submit" class="btn-primary">Emitir e Assinar Certificado</button>
+    <section class="content-card" th:unless="${pki.caAtiva}">
+        <h2>CA raiz não encontrada</h2>
+        <p class="text-muted">O Debian não tem <code>/etc/pki/ca-n2/certs/ca-root.crt</code>. Crie a CA para habilitar emissão e revogação.</p>
+        <form sec:authorize="hasRole('ADMINISTRADOR')" th:action="@{/pki/operar/inicializar}" method="post"
+              data-confirm="Criar a CA raiz em /etc/pki/ca-n2 no Debian-Servidor? A chave privada fica só no servidor.">
+            <button type="submit" class="btn btn-primary btn-sm">Criar CA raiz</button>
         </form>
+        <p sec:authorize="!hasRole('ADMINISTRADOR')" class="text-muted mb-0">Somente o administrador pode criar a CA.</p>
+    </section>
+
+    <div class="split" th:if="${pki.caAtiva}">
+        <section class="content-card">
+            <div class="card-head"><h2>CA raiz</h2>
+                <span class="status" th:classappend="${#strings.startsWith(pki.httpsApache, 'ATIVO')} ? 'active' : 'inactive'"
+                      th:text="|Apache HTTPS: ${pki.httpsApache}|"></span></div>
+            <pre class="console-output mb-2" th:text="${pki.infoCa}"></pre>
+            <a th:href="@{/pki/ca-root.crt}" class="btn btn-outline-secondary btn-sm">Baixar ca-root-n2.crt</a>
+        </section>
+        <section class="content-card">
+            <h2>Testar cadeia TLS</h2>
+            <form th:action="@{/pki}" method="get" class="d-flex gap-2 mb-2">
+                <label class="visually-hidden" for="testeHost">Host</label>
+                <input id="testeHost" class="form-control form-control-sm" type="text" name="testeHost" th:value="${testeHostAtual}" placeholder="site.empresa.test">
+                <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Testar :443</button>
+            </form>
+            <pre class="console-output" th:text="${resultadoTls}"></pre>
+            <p class="note mb-0 mt-2">Executado no Debian com <code>openssl s_client -CAfile ca-root.crt</code>.</p>
+        </section>
     </div>
 
-    <div class="card">
-        <h3>Certificados Emitidos e Lista de Revogação (CRL)</h3>
-        <table>
-            <thead>
-            <tr>
-                <th>Serial</th>
-                <th>Subject (DN)</th>
-                <th>Expiração (UTC)</th>
-                <th>Estado</th>
-                <th>Ação</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="c : ${pki.certificados}">
-                <td><strong th:text="${c.serial}"></strong></td>
-                <td th:text="${c.subject}"></td>
-                <td th:text="${c.expira}"></td>
-                <td>
-                    <span th:class="${c.status == 'VALIDO'} ? 'badge-V' : 'badge-R'" th:text="${c.status}"></span>
-                </td>
-                <td>
-                    <form th:if="${c.status == 'VALIDO'}" th:action="@{/pki/revogar}" method="post" style="display:inline;">
-                        <input type="hidden" name="serial" th:value="${c.serial}"/>
-                        <button type="submit" class="btn-danger" onclick="return confirm('Revogar este certificado na CRL?')">Revogar</button>
-                    </form>
-                    <span th:if="${c.status != 'VALIDO'}" style="color:#94a3b8;">Revogado na CRL</span>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
+    <section class="content-card" th:if="${pki.caAtiva}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')">
+        <h2>Emitir certificado</h2>
+        <form th:action="@{/pki/emitir}" method="post" class="row g-2 align-items-end"
+              data-confirm="Emitir o certificado? Se 'Ativar no Apache' estiver marcado, o Apache do Debian-Servidor será reiniciado.">
+            <div class="col-md-3"><label class="form-label" for="cn">Common Name</label>
+                <input id="cn" class="form-control form-control-sm" type="text" name="cn" value="site.empresa.test" required pattern="[a-zA-Z0-9.\-]{3,64}"></div>
+            <div class="col-md-3"><label class="form-label" for="sanDns">SAN DNS extra</label>
+                <input id="sanDns" class="form-control form-control-sm" type="text" name="sanDns" value="console.empresa.test"></div>
+            <div class="col-md-2"><label class="form-label" for="sanIp">SAN IP</label>
+                <input id="sanIp" class="form-control form-control-sm" type="text" name="sanIp" value="192.168.100.10"></div>
+            <div class="col-md-1"><label class="form-label" for="dias">Dias</label>
+                <input id="dias" class="form-control form-control-sm" type="number" name="dias" value="365" min="30" max="825"></div>
+            <div class="col-md-3 d-flex gap-3 align-items-center">
+                <label class="form-check-label small"><input class="form-check-input me-1" type="checkbox" name="instalarApache" value="true"> Ativar no Apache</label>
+                <button type="submit" class="btn btn-primary btn-sm">Emitir</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="content-card" th:if="${pki.caAtiva}">
+        <h2>Certificados emitidos</h2>
+        <p th:if="${pki.certificados.isEmpty()}" class="empty-state mb-0">Nenhum certificado emitido.</p>
+        <div class="table-responsive" th:unless="${pki.certificados.isEmpty()}">
+            <table class="custom-table">
+                <thead><tr><th>Serial</th><th>Subject</th><th>Expira (UTC)</th><th>Estado</th><th class="text-end">Ação</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${pki.certificados}">
+                    <td class="mono" th:text="${c.serial}"></td>
+                    <td><code th:text="${c.subject}"></code></td>
+                    <td class="mono" th:text="${c.expira}"></td>
+                    <td><span class="status" th:classappend="${c.status}" th:text="${c.status}"></span></td>
+                    <td class="text-end">
+                        <form th:if="${c.status == 'VALIDO'}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')"
+                              th:action="@{/pki/revogar}" method="post" class="d-inline"
+                              th:data-confirm="|Revogar o certificado ${c.serial}? Ele entra na CRL e deixa de ser aceito.|">
+                            <input type="hidden" name="serial" th:value="${c.serial}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Revogar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
 </body>
 </html>

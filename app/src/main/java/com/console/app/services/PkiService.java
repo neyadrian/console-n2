@@ -24,18 +24,18 @@ public class PkiService {
     private static final int TIMEOUT_PADRAO_MS = 15_000;
     private static final int TIMEOUT_EMISSAO_MS = 60_000;
 
-    // Mesmas propriedades do restante do projeto (debian.server.*); as antigas ssh.* ainda funcionam como reserva.
+    // Mesmas propriedades do restante do projeto (debian.server.*).
     // A senha não tem valor padrão no código: vem do application.properties (que não deve ir para o Git).
-    @Value("${debian.server.ip:${ssh.host:192.168.100.10}}")
+    @Value("${debian.server.ip:192.168.100.10}")
     private String debianHost;
 
     @Value("${debian.server.ssh.port:22}")
     private int debianPort;
 
-    @Value("${debian.server.ssh.user:${ssh.user:vboxuser}}")
+    @Value("${debian.server.ssh.user:vboxuser}")
     private String debianUser;
 
-    @Value("${debian.server.ssh.password:${ssh.password}}")
+    @Value("${debian.server.ssh.password}")
     private String debianPassword;
 
     @Autowired
@@ -163,6 +163,77 @@ public class PkiService {
         return codigo;
     }
 
+    /**
+     * Cria a CA raiz em /etc/pki/ca-n2 (somente se ainda não existir). Idempotente:
+     * repetir a operação não substitui a chave nem os certificados já emitidos.
+     */
+    public String inicializarCa() {
+        String script = String.join("\n",
+                "set -e",
+                "D=/etc/pki/ca-n2",
+                "if [ -f $D/certs/ca-root.crt ]; then echo EXISTENTE; exit 0; fi",
+                "mkdir -p $D/certs $D/private $D/newcerts $D/crl",
+                "chmod 700 $D/private",
+                "touch $D/index.txt; echo 1000 > $D/serial; echo 1000 > $D/crlnumber",
+                "cat > $D/openssl.cnf <<'CNF'",
+                "[ ca ]",
+                "default_ca = CA_N2",
+                "[ CA_N2 ]",
+                "dir = /etc/pki/ca-n2",
+                "certs = $dir/certs",
+                "crl_dir = $dir/crl",
+                "new_certs_dir = $dir/newcerts",
+                "database = $dir/index.txt",
+                "serial = $dir/serial",
+                "crlnumber = $dir/crlnumber",
+                "certificate = $dir/certs/ca-root.crt",
+                "private_key = $dir/private/ca-root.key",
+                "crl = $dir/crl/ca-n2.crl.pem",
+                "default_md = sha256",
+                "default_days = 365",
+                "default_crl_days = 30",
+                "policy = policy_any",
+                "copy_extensions = copy",
+                "x509_extensions = server_cert",
+                "unique_subject = no",
+                "[ policy_any ]",
+                "countryName = optional",
+                "stateOrProvinceName = optional",
+                "organizationName = optional",
+                "commonName = supplied",
+                "[ server_cert ]",
+                "basicConstraints = CA:FALSE",
+                "keyUsage = critical, digitalSignature, keyEncipherment",
+                "extendedKeyUsage = serverAuth",
+                "subjectKeyIdentifier = hash",
+                "authorityKeyIdentifier = keyid,issuer",
+                "[ v3_ca ]",
+                "basicConstraints = critical, CA:TRUE",
+                "keyUsage = critical, keyCertSign, cRLSign",
+                "subjectKeyIdentifier = hash",
+                "authorityKeyIdentifier = keyid:always,issuer",
+                "[ req ]",
+                "distinguished_name = req_dn",
+                "[ req_dn ]",
+                "CNF",
+                "openssl genrsa -out $D/private/ca-root.key 4096 2>/dev/null",
+                "chmod 600 $D/private/ca-root.key",
+                "openssl req -x509 -new -key $D/private/ca-root.key -sha256 -days 3650 "
+                        + "-subj '/C=BR/ST=CE/O=ConsoleN2/CN=CA Interna empresa.test' "
+                        + "-config $D/openssl.cnf -extensions v3_ca -out $D/certs/ca-root.crt",
+                "openssl ca -config $D/openssl.cnf -gencrl -out $D/crl/ca-n2.crl.pem 2>/dev/null",
+                "echo CRIADA");
+        try {
+            String r = execDebian(script, TIMEOUT_EMISSAO_MS);
+            boolean criada = r.contains("CRIADA");
+            auditoriaService.registrar("PKI:CA-RAIZ", "INICIALIZAR_CA", "SUCESSO", criada ? "CA criada" : "CA já existia");
+            return criada ? "CA raiz criada em /etc/pki/ca-n2 (validade de 10 anos)." : "A CA já existia; nada foi alterado.";
+        } catch (Exception e) {
+            auditoriaService.registrar("PKI:CA-RAIZ", "INICIALIZAR_CA", "FALHA", e.getMessage());
+            throw new RuntimeException("Falha ao criar a CA: " + e.getMessage());
+        }
+    }
+
     public String emitirCertificado(String cn, String sanDns, String sanIp, int dias, boolean instalarApache) {
         if (cn == null || !cn.matches("^[a-zA-Z0-9.-]{3,64}$")) {
             throw new IllegalArgumentException("Common Name (CN) inválido.");
@@ -248,8 +319,13 @@ public class PkiService {
         String hostAlvo = (alvo != null && alvo.matches("^[a-zA-Z0-9.-]+$")) ? alvo : "192.168.100.10";
         try {
             String script =
-                    "H=" + hostAlvo + "; " +
-                            "out=$(echo | openssl s_client -connect \"$H:443\" -CAfile /etc/pki/ca-n2/certs/ca-root.crt 2>&1); " +
+                    "H=" + hostAlvo + "; IP=$H; " +
+                            // Nomes são resolvidos pelo BIND interno, não pelo resolvedor da NAT do Debian.
+                            "if ! echo \"$H\" | grep -qE '^[0-9.]+$'; then " +
+                            "IP=$(dig +short @127.0.0.1 \"$H\" A | grep -E '^[0-9.]+$' | tail -n 1); " +
+                            "[ -n \"$IP\" ] || { echo \"$H não existe no DNS interno\"; exit 3; }; " +
+                            "echo \"$H -> $IP (DNS interno)\"; fi; " +
+                            "out=$(echo | openssl s_client -connect \"$IP:443\" -servername \"$H\" -CAfile /etc/pki/ca-n2/certs/ca-root.crt 2>&1); " +
                             "echo \"$out\" | openssl x509 -noout -subject -issuer -dates 2>/dev/null " +
                             "|| { echo \"Nenhum certificado recebido de $H:443\"; exit 3; }; " +
                             "echo \"$out\" | grep 'Verify return code' | tail -n 1";
