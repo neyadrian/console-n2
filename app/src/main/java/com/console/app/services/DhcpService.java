@@ -20,11 +20,13 @@ public class DhcpService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    @Autowired
+    private AlteracaoRedeService alteracaoRede;
+
     @Value("${debian.server.ssh.password:123456}")
     private String sudoPass;
 
     private static final String KEA_CONF = "/etc/kea/kea-dhcp4.conf";
-    private static final String KEA_BAK = "/etc/kea/kea-dhcp4.conf.bak";
     private static final String KEA_LEASES = "/var/lib/kea/kea-leases4.csv";
 
     private static final Pattern MAC_PATTERN =
@@ -207,281 +209,26 @@ public class DhcpService {
             );
         }
 
-        String pythonScript = """
-                import json
-                import os
-                import sys
-                import tempfile
-
-                config_path = '%s'
-
-                with open(config_path, 'r') as f:
-                    cfg = json.load(f)
-
-                subnet = cfg['Dhcp4']['subnet4'][0]
-                reservas = subnet.setdefault('reservations', [])
-
-                mac = '%s'
-                ip = '%s'
-                hostname = '%s'
-
-                conflito = any(
-                    r.get('hw-address', '').lower() == mac
-                    or r.get('ip-address') == ip
-                    for r in reservas
-                )
-
-                if conflito:
-                    print('CONFLITO')
-                    sys.exit(2)
-
-                reservas.append({
-                    'hw-address': mac,
-                    'ip-address': ip,
-                    'hostname': hostname
-                })
-
-                fd, temp_path = tempfile.mkstemp(
-                    dir=os.path.dirname(config_path),
-                    prefix='.kea-'
-                )
-
-                with os.fdopen(fd, 'w') as f:
-                    json.dump(cfg, f, indent=2)
-                    f.write('\\n')
-
-                os.replace(temp_path, config_path)
-
-                print('OK')
-                """.formatted(
-                KEA_CONF,
-                macLimpo,
-                ipLimpo,
-                hostLimpo
-        );
-
-        String script = """
-                set -e
-
-                cp %s %s
-
-                rollback() {
-                    cp %s %s
-                }
-
-                trap rollback ERR
-
-                %s
-
-                kea-dhcp4 -t %s
-
-                systemctl reload kea-dhcp4-server
-
-                trap - ERR
-
-                echo OK
-                """.formatted(
-                KEA_CONF,
-                KEA_BAK,
-                KEA_BAK,
-                KEA_CONF,
-                comandoPython(pythonScript),
-                KEA_CONF
-        );
-
-        String saida = executarScriptSudo(script);
-
-        if (saida.contains("Erro SSH")
-                || saida.contains("CONFLITO")
-                || !saida.contains("OK")) {
-
-            auditoriaService.registrar(
-                    "DHCP:kea",
-                    "ADICIONAR_RESERVA",
-                    "FALHA",
-                    "Falha ao adicionar reserva: " + saida
-            );
-
-            return "Reserva recusada ou falhou. Configuração anterior preservada: "
-                    + saida;
-        }
-
-        auditoriaService.registrar(
-                "DHCP:kea",
-                "ADICIONAR_RESERVA",
-                "SUCESSO",
-                String.format(
-                        "Reserva %s -> %s (%s)",
-                        macLimpo,
-                        ipLimpo,
-                        hostLimpo
-                )
-        );
-
-        return "Reserva DHCP criada com sucesso ("
-                + hostLimpo + ": "
-                + macLimpo + " -> "
-                + ipLimpo
-                + ") e serviço recarregado!";
+        alteracaoRede.executar("DHCP:kea", "SALVAR_RESERVA",
+                String.format("%s -> %s (%s)", macLimpo, ipLimpo, hostLimpo),
+                "dhcp", "salvar", macLimpo, ipLimpo, hostLimpo);
+        return "Reserva DHCP salva e configuração do Kea aplicada.";
     }
 
     public String removerReserva(String mac) {
-
-        String macLimpo = mac != null
-                ? mac.trim().toLowerCase()
-                : "";
-
+        String macLimpo = mac.trim().toLowerCase(Locale.ROOT);
         if (!MAC_PATTERN.matcher(macLimpo).matches()) {
-
-            throw new IllegalArgumentException(
-                    "MAC inválido."
-            );
+            auditoriaService.registrar("DHCP:kea", "REMOVER_RESERVA", "RECUSADO", "Endereço MAC inválido.");
+            throw new IllegalArgumentException("Endereço MAC inválido.");
         }
-
-        String pythonScript = """
-                import json
-                import os
-                import tempfile
-
-                config_path = '%s'
-                mac = '%s'
-
-                with open(config_path, 'r') as f:
-                    cfg = json.load(f)
-
-                subnet = cfg['Dhcp4']['subnet4'][0]
-
-                reservas = subnet.get('reservations', [])
-
-                subnet['reservations'] = [
-                    r for r in reservas
-                    if r.get('hw-address', '').lower() != mac
-                ]
-
-                fd, temp_path = tempfile.mkstemp(
-                    dir=os.path.dirname(config_path),
-                    prefix='.kea-'
-                )
-
-                with os.fdopen(fd, 'w') as f:
-                    json.dump(cfg, f, indent=2)
-                    f.write('\\n')
-
-                os.replace(temp_path, config_path)
-
-                print('OK')
-                """.formatted(
-                KEA_CONF,
-                macLimpo
-        );
-
-        String script = """
-                set -e
-
-                cp %s %s
-
-                rollback() {
-                    cp %s %s
-                }
-
-                trap rollback ERR
-
-                %s
-
-                kea-dhcp4 -t %s
-
-                systemctl reload kea-dhcp4-server
-
-                trap - ERR
-
-                echo OK
-                """.formatted(
-                KEA_CONF,
-                KEA_BAK,
-                KEA_BAK,
-                KEA_CONF,
-                comandoPython(pythonScript),
-                KEA_CONF
-        );
-
-        String saida = executarScriptSudo(script);
-
-        if (saida.contains("Erro SSH") || !saida.contains("OK")) {
-
-            auditoriaService.registrar(
-                    "DHCP:kea",
-                    "REMOVER_RESERVA",
-                    "FALHA",
-                    saida
-            );
-
-            return "Falha ao remover reserva DHCP: " + saida;
-        }
-
-        auditoriaService.registrar(
-                "DHCP:kea",
-                "REMOVER_RESERVA",
-                "SUCESSO",
-                "MAC removido: " + macLimpo
-        );
-
-        return "Reserva removida com sucesso! "
-                + "(Concessões ativas permanecem válidas até expiração/renovação).";
+        alteracaoRede.executar("DHCP:kea", "REMOVER_RESERVA", macLimpo, "dhcp", "remover", macLimpo);
+        return "Reserva removida. Concessões vigentes mantêm a validade.";
     }
 
     public String restaurarBackupDhcp() {
-
-        String script = """
-                set -e
-
-                test -f %s
-
-                cp %s %s
-
-                rollback() {
-                    cp %s %s
-                }
-
-                trap rollback ERR
-
-                kea-dhcp4 -t %s
-
-                systemctl reload kea-dhcp4-server
-
-                trap - ERR
-
-                echo OK
-                """.formatted(
-                KEA_BAK,
-                KEA_BAK,
-                KEA_CONF,
-                KEA_CONF,
-                KEA_BAK,
-                KEA_CONF
-        );
-
-        String saida = executarScriptSudo(script);
-
-        if (saida.contains("Erro SSH") || !saida.contains("OK")) {
-
-            auditoriaService.registrar(
-                    "DHCP:kea",
-                    "RESTAURAR_CONFIG",
-                    "FALHA",
-                    saida
-            );
-
-            return "Falha ao restaurar backup do DHCP: " + saida;
-        }
-
-        auditoriaService.registrar(
-                "DHCP:kea",
-                "RESTAURAR_CONFIG",
-                "SUCESSO",
-                "Restaurado " + KEA_BAK
-        );
-
-        return "Configuração anterior do Kea DHCPv4 restaurada com sucesso!";
+        alteracaoRede.executar("DHCP:kea", "RESTAURAR_CONFIG", "Versão anterior do Kea restaurada.",
+                "dhcp", "restaurar");
+        return "Versão anterior do Kea restaurada e aplicada.";
     }
 
     private String executarPythonSudo(String pythonScript) {

@@ -24,11 +24,12 @@
                 <tr th:each="registro : ${dns.registros}">
                     <td><code th:text="${registro.nome}"></code></td><td th:text="${registro.tipo}"></td><td th:text="${registro.valor}"></td>
                     <td sec:authorize="hasAnyRole('ADMINISTRADOR','OPERADOR')">
-                        <span th:if="${#lists.contains({'ns1', 'mail', 'site'}, registro.nome)}" class="text-muted">Protegido</span>
-                        <form th:if="${#lists.contains({'A','CNAME','TXT'}, registro.tipo) and not #lists.contains({'ns1','mail','site'}, registro.nome)}"
+                        <span th:if="${registro.protegido == 'true'}" class="text-muted">Protegido</span>
+                        <form th:if="${#lists.contains({'A','CNAME','TXT'}, registro.tipo) and registro.protegido != 'true'}"
                               th:action="@{/dns/operar/remover}" method="post"
                               th:data-confirm="|Remover ${registro.nome} da zona em Debian-Servidor? Consultas a esse nome podem falhar.|">
                             <input type="hidden" name="nome" th:value="${registro.nome}">
+                            <input type="hidden" name="tipo" th:value="${registro.tipo}">
                             <button class="btn btn-outline-danger btn-sm">Remover</button>
                         </form>
                     </td>

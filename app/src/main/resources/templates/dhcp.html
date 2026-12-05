@@ -55,11 +55,11 @@
         </div>
         <div sec:authorize="hasAnyRole('ADMINISTRADOR','OPERADOR')">
             <form class="row g-2 align-items-end" th:action="@{/dhcp/operar/reservar}" method="post"
-                  data-confirm="Criar a reserva no Kea em Debian-Servidor? Isso afeta futuras solicitações do cliente.">
+                  data-confirm="Salvar a reserva no Kea em Debian-Servidor? Isso afeta futuras solicitações do cliente.">
                 <div class="col-sm"><label class="form-label" for="mac">MAC</label><input class="form-control" id="mac" name="mac" maxlength="17" placeholder="08:00:27:12:34:56" required></div>
                 <div class="col-sm"><label class="form-label" for="ip">Endereço IPv4</label><input class="form-control" id="ip" name="ip" placeholder="192.168.100.20" required></div>
                 <div class="col-sm"><label class="form-label" for="hostname">Nome do cliente</label><input class="form-control" id="hostname" name="hostname" required></div>
-                <div class="col-sm-auto"><button class="btn btn-primary">Criar reserva</button></div>
+                <div class="col-sm-auto"><button class="btn btn-primary">Salvar reserva</button></div>
             </form>
             <form class="mt-3" th:action="@{/dhcp/operar/restaurar}" method="post"
                   data-confirm="Restaurar o backup do Kea em Debian-Servidor? As reservas voltarão à versão anterior.">

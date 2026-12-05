@@ -202,9 +202,11 @@ public class WebController {
     }
 
     @PostMapping("/dns/operar/remover")
-    public String removerRegistroDns(@RequestParam String nome, RedirectAttributes redirectAttributes) {
+    public String removerRegistroDns(@RequestParam String nome,
+                                    @RequestParam(defaultValue = "") String tipo,
+                                    RedirectAttributes redirectAttributes) {
         try {
-            redirectAttributes.addFlashAttribute("mensagemSucesso", dnsService.removerRegistro(nome));
+            redirectAttributes.addFlashAttribute("mensagemSucesso", dnsService.removerRegistro(nome, tipo));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
         }
@@ -213,7 +215,11 @@ public class WebController {
 
     @PostMapping("/dns/operar/restaurar")
     public String restaurarZonaDns(RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("mensagemSucesso", dnsService.restaurarBackupZona());
+        try {
+            redirectAttributes.addFlashAttribute("mensagemSucesso", dnsService.restaurarBackupZona());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+        }
         return "redirect:/dns";
     }
 
@@ -249,7 +255,11 @@ public class WebController {
 
     @PostMapping("/dhcp/operar/restaurar")
     public String restaurarConfigDhcp(RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("mensagemSucesso", dhcpService.restaurarBackupDhcp());
+        try {
+            redirectAttributes.addFlashAttribute("mensagemSucesso", dhcpService.restaurarBackupDhcp());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+        }
         return "redirect:/dhcp";
     }
 

@@ -1,10 +1,8 @@
 package com.console.app.services;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -17,11 +15,10 @@ public class DnsService {
     @Autowired
     private AuditoriaService auditoriaService;
 
-    @Value("${debian.server.ssh.password:123456}")
-    private String sudoPass;
+    @Autowired
+    private AlteracaoRedeService alteracaoRede;
 
     private static final String ZONE_FILE = "/etc/bind/db.empresa.test";
-    private static final String ZONE_BAK = "/etc/bind/db.empresa.test.bak";
     private static final String ZONE_NAME = "empresa.test";
 
     private static final Pattern HOST_PATTERN =
@@ -37,7 +34,9 @@ public class DnsService {
             Set.of("A", "CNAME", "TXT");
 
     private static final Set<String> REGISTROS_PROTEGIDOS =
-            Set.of("ns1", "mail", "site");
+            Set.of("@", "ns1", "mail", "site", "console");
+
+    private static final Set<String> TIPOS_CONSULTA = Set.of("A", "CNAME", "TXT", "SOA", "NS", "MX", "PTR");
 
     public Map<String, Object> obterEstadoZona() {
 
@@ -79,6 +78,7 @@ public class DnsService {
                 reg.put("nome", partes[0]);
                 reg.put("tipo", partes[2]);
                 reg.put("valor", partes[3]);
+                reg.put("protegido", String.valueOf(REGISTROS_PROTEGIDOS.contains(partes[0].toLowerCase(Locale.ROOT))));
 
                 registros.add(reg);
             }
@@ -191,211 +191,29 @@ public class DnsService {
             );
         }
 
-        String novaLinha = String.format(
-                "%-12s IN  %-6s %s",
-                nomeLimpo,
-                tipoLimpo,
-                valorLimpo
-        );
-
-        // Script executado remotamente
-        String script = String.format("""
-                set -e
-
-                cp %s %s
-
-                trap 'cp %s %s; named-checkzone %s %s >/dev/null 2>&1; systemctl reload bind9 >/dev/null 2>&1' ERR
-
-                sed -i '/^%s[[:space:]]\\+IN[[:space:]]/d' %s
-
-                printf '%%s\\\\n' '%s' >> %s
-
-                perl -i -pe 's/(\\\\d+)(\\\\s*;\\\\s*Serial)/($1+1).$2/e' %s
-
-                named-checkzone %s %s
-
-                systemctl reload bind9
-
-                trap - ERR
-
-                echo OK
-                """,
-                ZONE_FILE,
-                ZONE_BAK,
-                ZONE_BAK,
-                ZONE_FILE,
-                ZONE_NAME,
-                ZONE_FILE,
-                nomeLimpo,
-                ZONE_FILE,
-                novaLinha,
-                ZONE_FILE,
-                ZONE_FILE,
-                ZONE_NAME,
-                ZONE_FILE
-        );
-
-        String res = executarScriptSudo(script);
-
-        if (res.contains("Erro SSH") || !res.contains("OK")) {
-
-            auditoriaService.registrar(
-                    "DNS:" + ZONE_NAME,
-                    "SALVAR_REGISTRO",
-                    "FALHA",
-                    "Falha na validação/reload: " + res
-            );
-
-            return "Erro ao aplicar registro DNS: " + res;
-        }
-
-        auditoriaService.registrar(
-                "DNS:" + ZONE_NAME,
-                "SALVAR_REGISTRO",
-                "SUCESSO",
-                nomeLimpo + " " + tipoLimpo + " -> " + valorLimpo
-        );
-
-        return "Registro DNS '" + nomeLimpo + "." + ZONE_NAME
-                + "' (" + tipoLimpo + ") aplicado e zona recarregada!";
+        alteracaoRede.executar("DNS:" + ZONE_NAME, "SALVAR_REGISTRO",
+                nomeLimpo + " " + tipoLimpo + " -> " + valorLimpo,
+                "dns", "salvar", nomeLimpo, tipoLimpo, valorLimpo);
+        return "Registro DNS " + nomeLimpo + "." + ZONE_NAME + " aplicado e zona confirmada.";
     }
 
-    public String removerRegistro(String nome) {
-
-        String nomeLimpo = (nome != null)
-                ? nome.trim().toLowerCase()
-                : "";
-
-        if (!HOST_PATTERN.matcher(nomeLimpo).matches()
-                || REGISTROS_PROTEGIDOS.contains(nomeLimpo)) {
-
-            auditoriaService.registrar(
-                    "DNS:" + ZONE_NAME,
-                    "REMOVER_REGISTRO",
-                    "RECUSADO",
-                    "Registro protegido ou inválido: " + nomeLimpo
-            );
-
-            throw new IllegalArgumentException(
-                    "Registro inválido ou protegido contra exclusão."
-            );
+    public String removerRegistro(String nome, String tipo) {
+        String nomeLimpo = nome.trim().toLowerCase(Locale.ROOT);
+        String tipoLimpo = tipo.trim().toUpperCase(Locale.ROOT);
+        if (!HOST_PATTERN.matcher(nomeLimpo).matches() || REGISTROS_PROTEGIDOS.contains(nomeLimpo)
+                || (!tipoLimpo.isEmpty() && !TIPOS_PERMITIDOS.contains(tipoLimpo))) {
+            auditoriaService.registrar("DNS:" + ZONE_NAME, "REMOVER_REGISTRO", "RECUSADO", "Registro inválido ou protegido.");
+            throw new IllegalArgumentException("Registro inválido ou protegido contra exclusão.");
         }
-
-        String script = String.format("""
-                set -e
-
-                cp %s %s
-
-                trap 'cp %s %s; named-checkzone %s %s >/dev/null 2>&1; systemctl reload bind9 >/dev/null 2>&1' ERR
-
-                sed -i '/^%s[[:space:]]\\+IN[[:space:]]/d' %s
-
-                perl -i -pe 's/(\\\\d+)(\\\\s*;\\\\s*Serial)/($1+1).$2/e' %s
-
-                named-checkzone %s %s
-
-                systemctl reload bind9
-
-                trap - ERR
-
-                echo OK
-                """,
-                ZONE_FILE,
-                ZONE_BAK,
-                ZONE_BAK,
-                ZONE_FILE,
-                ZONE_NAME,
-                ZONE_FILE,
-                nomeLimpo,
-                ZONE_FILE,
-                ZONE_FILE,
-                ZONE_NAME,
-                ZONE_FILE
-        );
-
-        String res = executarScriptSudo(script);
-
-        if (res.contains("Erro SSH") || !res.contains("OK")) {
-
-            auditoriaService.registrar(
-                    "DNS:" + ZONE_NAME,
-                    "REMOVER_REGISTRO",
-                    "FALHA",
-                    res
-            );
-
-            return "Falha ao remover registro DNS: " + res;
-        }
-
-        auditoriaService.registrar(
-                "DNS:" + ZONE_NAME,
-                "REMOVER_REGISTRO",
-                "SUCESSO",
-                "Removido: " + nomeLimpo
-        );
-
-        return "Registro '" + nomeLimpo + "' removido com sucesso!";
+        alteracaoRede.executar("DNS:" + ZONE_NAME, "REMOVER_REGISTRO", nomeLimpo + " " + tipoLimpo,
+                "dns", "remover", nomeLimpo, tipoLimpo);
+        return "Registro DNS " + nomeLimpo + " removido e zona confirmada.";
     }
 
     public String restaurarBackupZona() {
-
-        String script = String.format("""
-                set -e
-
-                cp %s %s
-
-                trap 'cp %s %s; named-checkzone %s %s >/dev/null 2>&1; systemctl reload bind9 >/dev/null 2>&1' ERR
-
-                test -f %s
-
-                cp %s %s
-
-                perl -i -pe 's/(\\\\d+)(\\\\s*;\\\\s*Serial)/($1+1).$2/e' %s
-
-                named-checkzone %s %s
-
-                systemctl reload bind9
-
-                trap - ERR
-
-                echo OK
-                """,
-                ZONE_FILE,
-                ZONE_FILE + ".rollback",
-                ZONE_FILE + ".rollback",
-                ZONE_FILE,
-                ZONE_NAME,
-                ZONE_FILE,
-                ZONE_BAK,
-                ZONE_BAK,
-                ZONE_FILE,
-                ZONE_FILE,
-                ZONE_NAME,
-                ZONE_FILE
-        );
-
-        String res = executarScriptSudo(script);
-
-        if (res.contains("Erro SSH") || !res.contains("OK")) {
-
-            auditoriaService.registrar(
-                    "DNS:" + ZONE_NAME,
-                    "RESTAURAR_ZONA",
-                    "FALHA",
-                    res
-            );
-
-            return "Não foi possível restaurar o backup da zona: " + res;
-        }
-
-        auditoriaService.registrar(
-                "DNS:" + ZONE_NAME,
-                "RESTAURAR_ZONA",
-                "SUCESSO",
-                "Zona restaurada a partir de " + ZONE_BAK
-        );
-
-        return "Versão anterior da zona DNS restaurada e recarregada com sucesso!";
+        alteracaoRede.executar("DNS:" + ZONE_NAME, "RESTAURAR_ZONA", "Versão anterior da zona restaurada.",
+                "dns", "restaurar");
+        return "Versão anterior da zona DNS restaurada e confirmada.";
     }
 
     public String testarConsultaDig(String fqdn, String tipo) {
@@ -409,8 +227,8 @@ public class DnsService {
         }
 
         String tipoConsulta = (tipo != null
-                && TIPOS_PERMITIDOS.contains(tipo.toUpperCase()))
-                ? tipo.toUpperCase()
+                && TIPOS_CONSULTA.contains(tipo.toUpperCase(Locale.ROOT)))
+                ? tipo.toUpperCase(Locale.ROOT)
                 : "A";
 
         return sshService.executeCommand(
@@ -422,27 +240,4 @@ public class DnsService {
         );
     }
 
-    private String executarScriptSudo(String script) {
-
-        String base64 = Base64.getEncoder().encodeToString(
-                script.getBytes(StandardCharsets.UTF_8)
-        );
-
-        String comando = "printf '%s\\n' "
-                + shellQuote(sudoPass)
-                + " | sudo -S bash -c "
-                + shellQuote("printf '%s' '" + base64
-                + "' | base64 -d | bash");
-
-        return sshService.executeCommand(comando);
-    }
-
-    private String shellQuote(String texto) {
-
-        if (texto == null) {
-            return "''";
-        }
-
-        return "'" + texto.replace("'", "'\\''") + "'";
-    }
 }
