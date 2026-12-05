@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Autoridade Certificadora Interna (PKI) - Console N2</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 24px; }
+        .container { max-width: 1180px; margin: 0 auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .topbar a { color: #38bdf8; text-decoration: none; font-weight: 600; margin-left: 16px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+        h2, h3 { margin-top: 0; }
+        input { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 9px 12px; border-radius: 6px; margin: 6px 8px 6px 0; }
+        button, .btn-link { padding: 9px 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: 600; font-size: 13px; text-decoration: none; display: inline-block; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-success { background: #059669; color: white; }
+        .btn-danger { background: #dc2626; color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { padding: 11px 10px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
+        th { color: #94a3b8; }
+        .badge-V { background: #065f46; color: #6ee7b7; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .badge-R { background: #7f1d1d; color: #fca5a5; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        pre { background: #0f172a; padding: 12px; border-radius: 8px; color: #38bdf8; overflow-x: auto; font-size: 12px; }
+        .msg-ok { background: #065f46; border: 1px solid #10b981; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+        .msg-err { background: #7f1d1d; border: 1px solid #ef4444; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h2 style="margin-bottom:4px;">Autoridade Certificadora Interna (PKI / TLS)</h2>
+            <span style="color:#94a3b8; font-size:13px;">Emissão de certificados X.509, CRL e HTTPS Apache (443)</span>
+        </div>
+        <div>
+            <a href="/dashboard">← Dashboard</a>
+            <a href="/vdi">Laboratório VDI</a>
+            <a href="/auditoria">Auditoria</a>
+        </div>
+    </div>
+
+    <div th:if="${mensagemSucesso}" class="msg-ok" th:text="${mensagemSucesso}"></div>
+    <div th:if="${mensagemErro}" class="msg-err" th:text="${mensagemErro}"></div>
+
+    <div class="grid-2">
+        <div class="card">
+            <h3>Status da CA Raiz Interna</h3>
+            <p>Apache HTTPS (Porta 443): <strong style="color:#34d399;" th:text="${pki.httpsApache}"></strong></p>
+            <pre th:text="${pki.infoCa}"></pre>
+            <a href="/pki/ca-root.crt" class="btn-link btn-success">⬇ Baixar Certificado Raiz (ca-root-n2.crt)</a>
+        </div>
+        <div class="card">
+            <h3>Validação de Cadeia TLS (openssl s_client)</h3>
+            <form th:action="@{/pki}" method="get">
+                <input type="text" name="testeHost" th:value="${testeHostAtual}" placeholder="site.empresa.test ou 192.168.100.10"/>
+                <button type="submit" class="btn-primary">Testar Handshake TLS</button>
+            </form>
+            <pre th:text="${resultadoTls}"></pre>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Emitir Novo Certificado X.509 Assinado pela CA</h3>
+        <form th:action="@{/pki/emitir}" method="post">
+            <input type="text" name="cn" value="site.empresa.test" placeholder="Common Name (ex: site.empresa.test)" required/>
+            <input type="text" name="sanDns" value="console.empresa.test" placeholder="SAN DNS adicional"/>
+            <input type="text" name="sanIp" value="192.168.100.10" placeholder="SAN IP (ex: 192.168.100.10)"/>
+            <input type="number" name="dias" value="365" min="30" max="825" style="width:90px;"/>
+            <label style="margin:0 12px;">
+                <input type="checkbox" name="instalarApache" value="true" checked/> Ativar no Apache HTTPS (443)
+            </label>
+            <button type="submit" class="btn-primary">Emitir e Assinar Certificado</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Certificados Emitidos e Lista de Revogação (CRL)</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Serial</th>
+                <th>Subject (DN)</th>
+                <th>Expiração (UTC)</th>
+                <th>Estado</th>
+                <th>Ação</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${pki.certificados}">
+                <td><strong th:text="${c.serial}"></strong></td>
+                <td th:text="${c.subject}"></td>
+                <td th:text="${c.expira}"></td>
+                <td>
+                    <span th:class="${c.status == 'VALIDO'} ? 'badge-V' : 'badge-R'" th:text="${c.status}"></span>
+                </td>
+                <td>
+                    <form th:if="${c.status == 'VALIDO'}" th:action="@{/pki/revogar}" method="post" style="display:inline;">
+                        <input type="hidden" name="serial" th:value="${c.serial}"/>
+                        <button type="submit" class="btn-danger" onclick="return confirm('Revogar este certificado na CRL?')">Revogar</button>
+                    </form>
+                    <span th:if="${c.status != 'VALIDO'}" style="color:#94a3b8;">Revogado na CRL</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

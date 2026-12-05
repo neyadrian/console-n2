@@ -52,6 +52,9 @@ public class WebController {
     @Autowired
     private InstanciaVdiRepository vdiRepository;
 
+    @Autowired
+    private PkiService pkiService;
+
     @GetMapping("/login")
     public String login() {
         return "login";
@@ -295,5 +298,53 @@ public class WebController {
             redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
         }
         return "redirect:/vdi";
+    }
+
+    @GetMapping("/pki")
+    public String viewPki(@RequestParam(value = "testeHost", required = false, defaultValue = "192.168.100.10") String testeHost,
+                          Model model) {
+        model.addAttribute("pki", pkiService.obterEstadoPki());
+        model.addAttribute("resultadoTls", pkiService.testarHandshakeTls(testeHost));
+        model.addAttribute("testeHostAtual", testeHost);
+        return "pki";
+    }
+
+    @PostMapping("/pki/emitir")
+    public String emitirCertificado(@RequestParam String cn,
+                                    @RequestParam(required = false) String sanDns,
+                                    @RequestParam(required = false) String sanIp,
+                                    @RequestParam(defaultValue = "365") int dias,
+                                    @RequestParam(defaultValue = "false") boolean instalarApache,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            redirectAttributes.addFlashAttribute("mensagemSucesso", pkiService.emitirCertificado(cn, sanDns, sanIp, dias, instalarApache));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+        }
+        return "redirect:/pki";
+    }
+
+    @PostMapping("/pki/revogar")
+    public String revogarCertificado(@RequestParam String serial, RedirectAttributes redirectAttributes) {
+        try {
+            redirectAttributes.addFlashAttribute("mensagemSucesso", pkiService.revogarCertificado(serial));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+        }
+        return "redirect:/pki";
+    }
+
+    @GetMapping("/pki/ca-root.crt")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public org.springframework.http.ResponseEntity<String> baixarCaRaiz() {
+        try {
+            String pem = pkiService.obterCertificadoRaizPem();
+            return org.springframework.http.ResponseEntity.ok()
+                    .header("Content-Disposition", "attachment; filename=ca-root-n2.crt")
+                    .header("Content-Type", "application/x-x509-ca-cert")
+                    .body(pem);
+        } catch (Exception e) {
+            return org.springframework.http.ResponseEntity.internalServerError().body("Erro: " + e.getMessage());
+        }
     }
 }
