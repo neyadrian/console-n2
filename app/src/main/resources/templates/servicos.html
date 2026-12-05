@@ -15,10 +15,10 @@
                 <thead><tr><th>Unidade</th><th>Estado</th><th>Operações</th><th>Eventos</th></tr></thead>
                 <tbody>
                 <tr th:each="nome : ${ {'apache2', 'vsftpd', 'postfix', 'dovecot', 'ssh', 'bind9', 'kea-dhcp4-server'} }"
-                    th:with="estado=${metricas.sshOk == true and metricas.services != null ? metricas.services[nome] : null}">
+                    th:with="estado=${metricas.sshOk == true and metricas.services != null ? metricas.services.get(nome) : null}">
                     <td><code th:text="${nome}">apache2</code></td>
                     <td><span class="status" th:classappend="${estado}"
-                              th:text="${estado == 'active' ? 'Ativo' : estado == 'inactive' ? 'Inativo' : estado == 'failed' ? 'Falha' : 'Desconhecido'}">Desconhecido</span></td>
+                              th:text="${estado == 'active' ? 'Ativo' : estado == 'inactive' ? 'Inativo' : estado == 'failed' ? 'Falha' : estado == 'transition' ? 'Em transição' : 'Desconhecido'}">Desconhecido</span></td>
                     <td>
                         <form sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')" th:action="@{/servicos/operar}" method="post" class="d-flex flex-wrap gap-1">
                             <input type="hidden" name="servico" th:value="${nome}">
