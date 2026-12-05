@@ -65,13 +65,12 @@ public class DnsService {
             if (l.isEmpty()
                     || l.startsWith(";")
                     || l.startsWith("$")
-                    || l.startsWith("@")
                     || l.contains("SOA")
                     || l.startsWith(")")) {
                 continue;
             }
 
-            String[] partes = l.split("\\s+");
+            String[] partes = l.split("\\s+", 4);
 
             if (partes.length >= 4 && "IN".equals(partes[1])) {
 
@@ -401,10 +400,13 @@ public class DnsService {
 
     public String testarConsultaDig(String fqdn, String tipo) {
 
-        String hostConsulta = (fqdn != null
-                && FQDN_PATTERN.matcher(fqdn).matches())
-                ? fqdn
-                : "site.empresa.test.";
+        String hostConsulta = fqdn == null ? "" : fqdn.trim();
+        if (!hostConsulta.endsWith(".")) {
+            hostConsulta += ".";
+        }
+        if (!FQDN_PATTERN.matcher(hostConsulta).matches()) {
+            return "Informe um nome completo, como site.empresa.test.";
+        }
 
         String tipoConsulta = (tipo != null
                 && TIPOS_PERMITIDOS.contains(tipo.toUpperCase()))
