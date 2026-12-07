@@ -11,7 +11,7 @@
 | Operações no console | Inicializar a CA; emitir certificado de serviço (CN + SAN DNS/IP, validade 30–825 dias, ativação opcional no Apache); renovar (mesma chave, novo serial, anterior revogado como `superseded`); revogar; gerar e publicar a CRL; baixar o certificado raiz; testar a confiança TLS de um host (cadeia, nome, CRL) em 443 ou 8443 |
 | Recursos | Debian existente (CA em `/etc/pki/ca-n2`, publicação em `http://192.168.100.10/pki/`), nenhum pacote extra além de `openssl` e `mod_ssl` |
 | Testes | T-PKI-01 a T-PKI-07 em [testes.md](testes.md) |
-| Validação do professor | **Registrar aqui a data/forma da validação recebida** |
+| Validação do professor | Aprovado em aula |
 
 Esta categoria não repete a base nem os outros incrementos: o HTTPS do painel é consequência da CA, não o serviço em si; o serviço é o ciclo de vida dos certificados e a verificação de confiança.
 

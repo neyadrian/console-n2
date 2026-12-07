@@ -26,4 +26,4 @@ Alternativa 2.
 
 - Sem OCSP nem ACME; revogação depende da CRL publicada (30 dias de validade, renovada a cada revogação).
 - A chave da CA fica no mesmo servidor, protegida por permissão de arquivo; não há HSM nem CA intermediária.
-- A categoria precisa da validação do professor registrada em [servico-exclusivo-pki.md](../servico-exclusivo-pki.md).
+- A categoria foi validada pelo professor (aprovado em aula), registro em [servico-exclusivo-pki.md](../servico-exclusivo-pki.md).
