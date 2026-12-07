@@ -1,0 +1,19 @@
+T-PKI-07 - Confianca na CA interna a partir do Ubuntu-Cliente (07/12/2026)
+
+$ wget http://192.168.100.10/pki/ca-root.crt
+HTTP request sent, awaiting response... 200 OK
+Length: 1992 (1.9K) [application/x-x509-ca-cert]
+'ca-root.crt' saved [1992/1992]
+
+$ sudo cp ca-root.crt /usr/local/share/ca-certificates/ca-n2.crt
+$ sudo update-ca-certificates
+Updating certificates in /etc/ssl/certs...
+1 added, 0 removed; done.
+Processing triggers for ca-certificates-java ...
+Adding debian:ca-n2.pem
+done.
+
+Firefox: Configuracoes > Certificados > Autoridades > Importar ca-root.crt,
+"Confiar nesta CA para identificar sites".
+Uma excecao antiga (aceita manualmente antes da importacao) fazia a barra mostrar
+"Not Secure"; removida a excecao, https://console.empresa.test:8443 abre sem alerta.

@@ -238,7 +238,7 @@ infra/
 
 | Item | Valor |
 | --- | --- |
-| Imagem | `BASE-LINUX-v1` (Debian 13 + XFCE + XRDP), snapshot `base-snap` |
+| Imagem | `BASE-LINUX-v1` (Debian 13 + GNOME + XRDP; XFCE também instalado), snapshot `base-snap` |
 | Perfis | BASICO 1 vCPU / 2048 MiB; AVANCADO 2 vCPU / 4096 MiB (validados no backend e no agente) |
 | Cota | 1 instância não excluída por usuário |
 | Capacidade | 2 instâncias reservadas no host (EM_CRIACAO, INICIANDO, DISPONIVEL, INTERROMPIDA); desligada não ocupa vaga; ligar reconfere |

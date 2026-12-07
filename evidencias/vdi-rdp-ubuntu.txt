@@ -1,0 +1,22 @@
+T-VDI-06 - Sessao RDP a partir do Ubuntu-Cliente (07/12/2026)
+
+Instancia: LAB-OPERADOR (perfil BASICO), solicitada pelo operador no painel, estado DISPONIVEL
+IP do clone (Kea): 192.168.100.101  |  Cliente: Ubuntu-Cliente 192.168.100.20
+Comando no Ubuntu: xfreerdp3 /v:192.168.100.101 /u:vboxuser /p:<senha> /cert:ignore
+Resultado: area de trabalho aberta no Ubuntu; aplicativo aberto na sessao remota.
+
+/var/log/xrdp-sesman.log no clone:
+[2026-12-07T15:11:52] Received system login request from xrdp for user: vboxuser IP: ::ffff:192.168.100.20
+[2026-12-07T15:11:54] AUTHFAIL: user=vboxuser ip=::ffff:192.168.100.20   (senha digitada na caixa do XRDP)
+[2026-12-07T15:13:47] Received system login request from xrdp for user: vboxuser IP: ::ffff:192.168.100.20
+[2026-12-07T15:13:48] Starting X server on display 10: /usr/lib/xorg/Xorg :10 ...
+[2026-12-07T15:13:49] Starting window manager for display :10
+[2026-12-07T15:13:49] Using the default window manager on display 10: /etc/xrdp/startwm.sh
+[2026-12-07T15:13:49] Session in progress on display :10.
+
+Processos da sessao (usuario vboxuser): Xorg :10, xrdp-chansrv, gnome-session-binary, gnome-shell
+
+Observacoes:
+- As tentativas pela caixa de login do XRDP falharam com "password check failed" no PAM
+  (a senha chegou diferente da digitada); com a senha passada em /p: a sessao abriu.
+- O XRDP abre a sessao padrao da imagem (GNOME); o XFCE tambem esta instalado na base.

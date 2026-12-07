@@ -16,4 +16,6 @@ Resultados sanitizados dos testes de [docs/testes.md](../docs/testes.md). Captur
 | `pki/falha-2-revogado.txt` | Certificado revogado detectado pela CRL | 07/12/2026 |
 | `pki/falha-3-reemissao.txt`, `pki-reemitido.png` | Reemissão | 07/12/2026 |
 | `pki/renovacao.txt`, `pki-renovado.png` | Renovação com recarga do Apache | 07/12/2026 |
+| `vdi-rdp-ubuntu.txt`, `vdi-rdp-ubuntu.png` | Sessão RDP do Ubuntu numa instância VDI | 07/12/2026 |
+| `pki/ubuntu-confianca.txt`, `pki-ubuntu-confianca.png` | CA importada no Ubuntu e no Firefox | 07/12/2026 |
 | `pki/ca-root.crt` | Certificado público da CA (não é segredo) | 07/12/2026 |

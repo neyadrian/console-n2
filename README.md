@@ -16,7 +16,7 @@ Os serviços da empresa do cenário eram operados por comandos manuais que pouca
 | Serviços | Iniciar, reiniciar e parar como tarefas com identificador, chave contra envio duplo, recusa de operações concorrentes, verificação posterior e resultado desconhecido; parâmetros de vsftpd, Postfix, Dovecot e SSH com validação, versão e restauração |
 | DNS (BIND 9) | Registros A/CNAME/TXT da zona `empresa.test`, serial, validação e restauração |
 | DHCP (Kea) | Concessões reais e reservas com validação de conflito |
-| Laboratório virtual | Desktops Debian/XFCE criados por clone vinculado no VirtualBox do host, dois perfis, cota, capacidade, prontidão RDP verificada, ligar/desligar/excluir, reconciliação |
+| Laboratório virtual | Desktops Debian (GNOME via XRDP) criados por clone vinculado no VirtualBox do host, dois perfis, cota, capacidade, prontidão RDP verificada, ligar/desligar/excluir, reconciliação |
 | PKI (serviço exclusivo) | CA interna: emitir, renovar, revogar, CRL publicada, teste de confiança TLS; experimento HTTP × HTTPS |
 | Arquivos, e-mail, SSH | FTP com SHA-256; e-mail com três evidências (SMTP, Enviados, entrega) e caixas por usuário; SSH por chave com host verificado e recuperação pelo agente |
 | Logs, auditoria, usuários | Logs com filtros e paginação; auditoria com correlação, filtros e CSV; gestão de contas e perfis |
@@ -82,5 +82,4 @@ evidencias/             resultados sanitizados
 
 - As operações de configuração (DNS, DHCP, PKI, parâmetros de serviços) usam `sudo` da conta `vboxuser`, que não é restrito; o ciclo de vida dos serviços já usa um agente sem root. Ver [docs/seguranca.md](docs/seguranca.md#limitações).
 - Um único host de virtualização e um servidor gerenciado; capacidade VDI configurada em 2 instâncias.
-- Senhas do laboratório apareceram em versões antigas do repositório e devem ser trocadas nas VMs.
-- A sessão RDP a partir do Ubuntu e a importação da CA no Firefox do Ubuntu são passos manuais da demonstração.
+- Senhas do laboratório apareceram em versões antigas do repositório; foram trocadas no Debian e no painel em 07/12/2026.

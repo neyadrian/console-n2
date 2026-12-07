@@ -61,9 +61,11 @@ Executados em 05/12/2026 pelo painel e pelo Ubuntu (registro em `AUDITORIA-PROJE
 | T-VDI-03 | RF-VDI-03 | Admin (já com 1 VM) solicita outra | Recusa por cota | OK | Auditoria `VDI:COTA` |
 | T-VDI-04 | RF-VDI-05 | Desligar, ligar (reconfere capacidade), desligar, excluir | Transições confirmadas pelo VirtualBox; clone removido | OK após correção (ver abaixo): ligar 5,1 s, desligar 12 s, excluir 0,8 s | `VBoxManage list vms` sem o clone |
 | T-VDI-05 | RF-VDI-06 | Reiniciar o backend com VM registrada | Evento RECONCILIAR com o estado confirmado | OK: `LAB-ADMIN-F755A5` INICIANDO → DESLIGADA | Auditoria 07/12 13:36:21 |
-| T-VDI-06 | RF-VDI-07 | Ubuntu: `xfreerdp /v:<ip> /u:vboxuser`, abrir um aplicativo, sair | Desktop XFCE | **Manual, pendente de registro nesta versão** | — |
+| T-VDI-06 | RF-VDI-07 | Ubuntu: `xfreerdp3 /v:<ip> /u:vboxuser /p:<senha> /cert:ignore`, abrir um aplicativo, sair | Desktop gráfico | OK (manual, 07/12): `LAB-OPERADOR` em `192.168.100.101`, sessão GNOME no display :10 | `vdi-rdp-ubuntu.txt`, `vdi-rdp-ubuntu.png` |
 
 Desvios encontrados e corrigidos em T-VDI-04: o desligamento devolvia 503 porque `showvminfo` falha por instantes durante o ACPI; a exclusão era recusada porque o snapshot da base passou a ter a ISO do Guest Additions anexada e os clones a herdavam. O agente agora tolera a falha transitória (até 30 s) e ejeta ISOs na criação e antes de excluir.
+
+Desvios encontrados em T-VDI-06: (1) a primeira solicitação ficou em EM_CRIACAO com "Agente respondeu HTTP 503" porque `VBoxManage snapshot ... list` falhou uma vez (VBoxSVC ocupado com a GUI do VirtualBox aberta); o painel marcou FALHA após 4 min, como previsto. O agente passou a repetir até 3 vezes os comandos só de leitura (`showvminfo`, `snapshot list`, `list`, `guestproperty`) e a registrar o erro do VirtualBox; a nova solicitação ficou DISPONIVEL. (2) A senha digitada na caixa de login do XRDP chegou diferente ao PAM (`password check failed`); passando a senha no comando (`/p:`) a sessão abriu. (3) O XRDP abre a sessão padrão da imagem (GNOME), não o XFCE.
 
 ## Serviço exclusivo (PKI)
 
@@ -75,7 +77,7 @@ Desvios encontrados e corrigidos em T-VDI-04: o desligamento devolvia 503 porque
 | T-PKI-04 | RF-PKI-02 | Teste TLS `site.empresa.test:8443` (nome errado) | `62 (hostname mismatch)` | OK | `tls-nome-errado.png` |
 | T-PKI-05 | RF-PKI-02 | Servidor temporário com certificado revogado 1001, com e sem CRL | Sem CRL: 0; com CRL: `23 (certificate revoked)` | OK | `pki/falha-2-revogado.txt` |
 | T-PKI-06 | RF-PKI-03 | `tls_bench.py`, 3 rodadas × 12 cenários × 320 requisições | Sem erros; diferença mensurável | OK | `pki/tls_bench.csv`, [servico-exclusivo-pki.md](servico-exclusivo-pki.md) |
-| T-PKI-07 | RF-PKI-02 | Cliente Ubuntu importa `ca-root.crt` e abre `https://site.empresa.test` | Sem alerta | **Manual, pendente de registro** | — |
+| T-PKI-07 | RF-PKI-02 | Cliente Ubuntu importa `ca-root.crt` no sistema (`update-ca-certificates`) e no Firefox e abre `https://console.empresa.test:8443` | Sem alerta | OK (manual, 07/12): `1 added`, Firefox sem alerta após remover exceção antiga | `pki/ubuntu-confianca.txt`, `pki-ubuntu-confianca.png` |
 
 ## Implantação e recuperação
 
@@ -87,6 +89,5 @@ Desvios encontrados e corrigidos em T-VDI-04: o desligamento devolvia 503 porque
 
 ## Não testado nesta versão
 
-- Sessão RDP gráfica iniciada no Ubuntu (T-VDI-06) e importação da CA no Firefox do Ubuntu (T-PKI-07): o Ubuntu não tem SSH habilitado, então esses passos são feitos no console da VM durante a demonstração.
 - Duas instâncias VDI simultâneas (capacidade 2 configurada, não medida).
 - Expiração absoluta de 8 h (verificada por leitura de código; a de inatividade usa o mecanismo padrão do Tomcat).

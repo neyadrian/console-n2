@@ -83,7 +83,7 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 | RF-VDI-04 | Prontidão verificada antes de liberar acesso | A | Comando RDP só aparece após IP via Kea e porta 3389 respondendo | Atendido |
 | RF-VDI-05 | Ligar, desligar e excluir com autorização por proprietário | A | Outro usuário recebe recusa; excluir só desligada; ligar reconfere capacidade | Atendido |
 | RF-VDI-06 | Reconciliação após reinício | A | Ao iniciar, o backend consulta o agente para todas as instâncias ativas | Atendido |
-| RF-VDI-07 | Acesso RDP a partir do Ubuntu | A | `xfreerdp` do Ubuntu abre o desktop | Parcial: porta 3389 verificada pelo painel; sessão gráfica a partir do Ubuntu depende de teste manual |
+| RF-VDI-07 | Acesso RDP a partir do Ubuntu | A | `xfreerdp` do Ubuntu abre o desktop | Atendido (T-VDI-06, teste manual em 07/12/2026) |
 | RF-PKI-01 | Inicializar CA, emitir, renovar e revogar | A | Operações pelo painel com registro em `index.txt` e CRL publicada | Atendido |
 | RF-PKI-02 | Teste de confiança do cliente | A | Teste TLS verifica cadeia, nome e CRL; nome errado e certificado revogado são detectados | Atendido |
 | RF-PKI-03 | Experimento de desempenho | A | Hipótese, carga controlada, métricas e comparação HTTP × HTTPS | Atendido |
@@ -112,7 +112,6 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 ## Pendências e limitações conhecidas
 
 - **Sudo da conta técnica (RNF-SEG-05).** Explicado em [seguranca.md](seguranca.md#limitações).
-- **RDP a partir do Ubuntu (RF-VDI-07).** O painel confirma a porta 3389; a sessão gráfica no Ubuntu é teste manual descrito em [testes.md](testes.md).
-- **Segredos no histórico do Git.** Senhas do laboratório estiveram em versões anteriores; precisam ser trocadas (ver [seguranca.md](seguranca.md#segredos)).
+- **Segredos no histórico do Git.** Senhas do laboratório estiveram em versões anteriores; foram trocadas em 07/12/2026 (ver [seguranca.md](seguranca.md#segredos)).
 - **Limitador de login em memória.** Reiniciar o backend zera os contadores.
 - **Uma única sessão VDI testada por vez.** Capacidade configurada para 2; o host aguenta mais, mas não foi medido.

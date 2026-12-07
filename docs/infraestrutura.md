@@ -19,7 +19,7 @@ Inventário conferido em 07/12/2026 com `VBoxManage showvminfo`, `ip`, `ss` e os
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Debian-Servidor | Debian 13.7 (trixie) | 1 | 2 GiB | VDI 19 GiB | Rede interna `lab`, MAC `08:00:27:C5:C0:34` | NAT, MAC `08:00:27:8C:E9:4D` | Host-only, MAC `08:00:27:1A:80:A6` |
 | Ubuntu-Cliente | Ubuntu 26.04 LTS (o cadastro do VirtualBox ainda diz 25.04) | 2 | 4 GiB | VDI | `lab`, MAC `08:00:27:77:F8:86` | NAT, MAC `08:00:27:68:9B:34` | Host-only, MAC `08:00:27:C8:20:44` |
-| BASE-LINUX-v1 | Debian 13 + XFCE + XRDP | 1 | 2 GiB | VDI + snapshot `base-snap` | `lab`, MAC `08:00:27:10:25:AC` | — | — |
+| BASE-LINUX-v1 | Debian 13 + GNOME + XRDP | 1 | 2 GiB | VDI + snapshot `base-snap` | `lab`, MAC `08:00:27:10:25:AC` | — | — |
 | LAB-*-xxxxxx | Clones vinculados da base | 1 ou 2 | 2 ou 4 GiB | Disco de diferenças na pasta da instância | `lab`, MAC gerado no clone | — | — |
 
 Snapshots de referência: `tudo funcionando` (Debian e Ubuntu), `base-snap` (base). A imagem-base permanece desligada; o agente recusa clonar se ela estiver ligada.
@@ -131,7 +131,7 @@ Reversão: `sudo cp /var/backups/console-n2-netplan-before-dhcp.yaml /etc/netpla
 
 1. **Debian-Servidor:** importar o snapshot `tudo funcionando` ou instalar Debian 13 com 1 vCPU/2 GiB, adaptadores `lab`, NAT e host-only nesta ordem. Pacotes: `apache2 vsftpd postfix dovecot-imapd openssh-server bind9 kea-dhcp4-server openjdk-21-jre-headless python3 openssl curl dnsutils`. Copiar zonas, `named.conf.*`, `kea-dhcp4.conf`; configurar `enp0s3` `192.168.100.10/24` e `enp0s9` `192.168.56.10/24` estáticos. Depois seguir [implantacao.md](implantacao.md).
 2. **Ubuntu-Cliente:** Ubuntu Desktop, adaptador `lab` com MAC `08:00:27:77:F8:86` (ou atualizar a reserva no painel), Netplan com DHCP em `enp0s3`. Instalar `freerdp3-x11`, `dnsutils`.
-3. **BASE-LINUX-v1:** Debian 13 com XFCE e XRDP, usuário `vboxuser`, adaptador `lab`, sem dados pessoais. Desligar, criar o snapshot `base-snap`, registrar UUID da VM e do snapshot em `config.json` do agente. Remover ISOs dos drives antes do snapshot (o agente ejeta ISO herdada nos clones, mas a base deve ficar limpa).
+3. **BASE-LINUX-v1:** Debian 13 com GNOME e XRDP (o XRDP abre a sessão padrão, GNOME; o XFCE também está instalado), usuário `vboxuser`, adaptador `lab`, sem dados pessoais. Desligar, criar o snapshot `base-snap`, registrar UUID da VM e do snapshot em `config.json` do agente. Remover ISOs dos drives antes do snapshot (o agente ejeta ISO herdada nos clones, mas a base deve ficar limpa).
 4. **Agente VDI:** conforme [infra/windows/README.md](../infra/windows/README.md).
 
 Discos de VM não vão para o Git. Para reconstruir a base, a receita é o item 3; o checksum do VDI deve ser registrado a cada nova versão da base (`certutil -hashfile <disco>.vdi SHA256`).

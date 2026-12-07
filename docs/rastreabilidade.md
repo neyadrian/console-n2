@@ -28,7 +28,7 @@ Versão de todas as linhas: tag `n2-entrega` (ver [implantacao.md](implantacao.m
 | RF-VDI-04 | `VdiService.atualizarProntidao` | T-VDI-02 | `vdi-disponivel.png` |
 | RF-VDI-05 | `VdiService.operarInstancia`, `vdi_agent.py operar` | T-VDI-04, T-PERM-04 | `sessao-propriedade.txt` |
 | RF-VDI-06 | `VdiService.reconciliarAoIniciar` | T-VDI-05 | auditoria RECONCILIAR |
-| RF-VDI-07 | XRDP na base, Kea | T-VDI-06 | Pendente (manual) |
+| RF-VDI-07 | XRDP na base, Kea | T-VDI-06 | `vdi-rdp-ubuntu.txt` |
 | RF-PKI-01 | `PkiService` (inicializar/emitir/renovar/revogar) | T-PKI-01, T-PKI-02 | `pki/renovacao.txt`, `pki-renovado.png` |
 | RF-PKI-02 | `PkiService.testarHandshakeTls` | T-PKI-03..05 | `pki/falha-*.txt`, `tls-*.png` |
 | RF-PKI-03 | `infra/experimentos/tls_bench.py` | T-PKI-06 | `pki/tls_bench.csv`, `cpu_durante_carga.txt` |

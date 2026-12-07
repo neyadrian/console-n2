@@ -54,13 +54,27 @@ class AgenteVdi:
         self.pasta_estado.mkdir(exist_ok=True)
         self.mutacao = threading.Lock()
 
+    # Comandos só de leitura: o VBoxSVC às vezes recusa uma chamada enquanto
+    # está ocupado (ex.: GUI do VirtualBox aberta); repetir é seguro.
+    LEITURA = {"showvminfo", "snapshot", "list", "guestproperty"}
+
     def vboxmanage(self, *argumentos, timeout=12):
-        resultado = subprocess.run(
-            [str(self.vbox), *argumentos], timeout=timeout, check=True,
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
-        return resultado.stdout
+        leitura = argumentos[0] in self.LEITURA and "take" not in argumentos
+        tentativas = 3 if leitura else 1
+        for tentativa in range(1, tentativas + 1):
+            try:
+                resultado = subprocess.run(
+                    [str(self.vbox), *argumentos], timeout=timeout, check=True,
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                )
+                return resultado.stdout
+            except subprocess.CalledProcessError as erro:
+                logging.warning("VBoxManage %s falhou (tentativa %d/%d): %s", argumentos[0],
+                                tentativa, tentativas, (erro.stderr or "").strip()[:300])
+                if tentativa == tentativas:
+                    raise
+                time.sleep(2)
 
     def informacoes(self, uuid):
         saida = self.vboxmanage("showvminfo", uuid, "--machinereadable")

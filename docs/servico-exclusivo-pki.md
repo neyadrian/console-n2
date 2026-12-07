@@ -78,4 +78,4 @@ O passo "revogado" mostra por que o teste do painel usa `-crl_check`: sem consul
 ## Confiança do cliente
 
 - Windows: o experimento valida a cadeia com `ca-root.crt` baixado de `http://192.168.56.10/pki/ca-root.crt`.
-- Ubuntu: importar a CA no sistema (`update-ca-certificates`) e no Firefox; então `https://site.empresa.test` e `https://console.empresa.test:8443` abrem sem alerta. Passo manual registrado em T-PKI-07.
+- Ubuntu: importar a CA no sistema (`update-ca-certificates`) e no Firefox; então `https://site.empresa.test` e `https://console.empresa.test:8443` abrem sem alerta. Passo manual executado em 07/12/2026 (T-PKI-07, `evidencias/pki/ubuntu-confianca.txt`).

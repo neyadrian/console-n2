@@ -27,7 +27,7 @@
     </div>
     <section class="content-card" sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')">
         <h2>Solicitar desktop</h2>
-        <p class="text-muted">Imagem de referência <code>BASE-LINUX-v1</code> · Debian com XFCE e XRDP</p>
+        <p class="text-muted">Imagem de referência <code>BASE-LINUX-v1</code> · Debian com GNOME e XRDP</p>
         <form class="row align-items-end g-2" th:action="@{/vdi/solicitar}" method="post"
               data-confirm="Solicitar um desktop no VirtualBox? O perfil selecionado consumirá recursos do host.">
             <input type="hidden" name="chave" value="">
