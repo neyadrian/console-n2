@@ -1,7 +1,6 @@
 package com.console.app.services;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -23,8 +22,6 @@ public class DhcpService {
     @Autowired
     private AlteracaoRedeService alteracaoRede;
 
-    @Value("${debian.server.ssh.password:123456}")
-    private String sudoPass;
 
     private static final String KEA_CONF = "/etc/kea/kea-dhcp4.conf";
     private static final String KEA_LEASES = "/var/lib/kea/kea-leases4.csv";
@@ -270,21 +267,8 @@ public class DhcpService {
     }
 
     private String executarScriptSudo(String script) {
-
-        String base64 = Base64.getEncoder().encodeToString(
-                script.getBytes(StandardCharsets.UTF_8)
-        );
-
-        String comando = "printf '%s\\n' "
-                + shellQuote(sudoPass)
-                + " | sudo -S bash -c "
-                + shellQuote(
-                "printf '%s' '"
-                        + base64
-                        + "' | base64 -d | bash"
-        );
-
-        return sshService.executeCommand(comando);
+        SshService.Resultado r = sshService.sudo(script);
+        return r.codigo() == -1 ? r.erro() : r.saida();
     }
 
     private String shellQuote(String texto) {

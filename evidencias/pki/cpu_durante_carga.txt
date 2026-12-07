@@ -1,0 +1,3 @@
+HTTPS nova c=16: 148.2 req/s; CPU ociosa no Debian por segundo: [42, 0, 0, 0, 0, 0, 0, 0]
+HTTP nova c=16: 390.5 req/s; CPU ociosa no Debian por segundo: [39, 0, 0, 32, 100, 86, 87, 100]
+HTTPS keep-alive c=16: 1137.2 req/s; CPU ociosa no Debian por segundo: [48, 0, 32, 89, 91, 100, 100, 85]

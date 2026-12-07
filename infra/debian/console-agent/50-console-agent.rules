@@ -1,0 +1,14 @@
+// Permite ao usuário console-agent iniciar, parar e reiniciar somente os serviços do laboratório.
+// Qualquer outra unidade ou verbo continua exigindo administrador.
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units" || subject.user !== "console-agent") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var unidades = ["ssh.service", "apache2.service", "vsftpd.service", "postfix.service",
+                    "dovecot.service", "bind9.service", "named.service", "kea-dhcp4-server.service"];
+    var verbos = ["start", "stop", "restart"];
+    if (unidades.indexOf(action.lookup("unit")) >= 0 && verbos.indexOf(action.lookup("verb")) >= 0) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NO;
+});

@@ -112,6 +112,18 @@ class AgenteVdi:
             raise ErroAgente(409, "A instância não corresponde ao cadastro do agente.")
         return info
 
+    def ejetar_isos(self, uuid, info):
+        """Esvazia drives de DVD com ISO (ex.: Guest Additions herdado do snapshot da base).
+        Uma ISO nunca pertence à instância; deixá-la anexada impede a exclusão segura."""
+        controladores = [valor for chave, valor in info.items() if chave.startswith("storagecontrollername")]
+        for chave, valor in info.items():
+            for ctl in controladores:
+                m = re.fullmatch(re.escape(ctl) + r"-(\d+)-(\d+)", chave)
+                if m and valor.lower().endswith(".iso"):
+                    self.vboxmanage("storageattach", uuid, "--storagectl", ctl, "--port", m.group(1),
+                                    "--device", m.group(2), "--type", "dvddrive", "--medium", "emptydrive")
+                    logging.info("ISO %s removida de %s (%s)", Path(valor).name, uuid, chave)
+
     def capacidade(self, ram, nova=False):
         if memoria_disponivel() < ram + 2048:
             raise ErroAgente(409, "Memória livre insuficiente no Windows para este perfil.")
@@ -141,6 +153,7 @@ class AgenteVdi:
             self.vm_do_agente(registro)
             self.vboxmanage("modifyvm", uuid, f"--cpus={cpus}", f"--memory={ram}",
                             "--nic1=intnet", "--intnet1=lab", "--cable-connected1=on")
+            self.ejetar_isos(uuid, self.vm_do_agente(registro))
             info = self.vm_do_agente(registro)
             if not info.get("macaddress1") or info["macaddress1"] == base.get("macaddress1"):
                 raise ErroAgente(409, "O clone não recebeu um MAC próprio.")
@@ -187,16 +200,22 @@ class AgenteVdi:
                 if estado != "running":
                     raise ErroAgente(409, "O estado atual não permite desligamento via ACPI.")
                 self.vboxmanage("controlvm", uuid, "acpipowerbutton")
-                for _ in range(12):
-                    if self.vm_do_agente(registro).get("VMState") in VM_PARADA:
-                        break
+                for _ in range(30):
                     time.sleep(1)
+                    try:
+                        if self.vm_do_agente(registro).get("VMState") in VM_PARADA:
+                            break
+                    except subprocess.CalledProcessError:
+                        # durante o desligamento o VirtualBox pode recusar showvminfo por instantes
+                        continue
                 else:
                     raise ErroAgente(409, "Desligamento solicitado. Atualize o estado antes de tentar novamente.")
             return {"uuid": uuid, "estado": "poweroff"}
         if estado not in VM_PARADA:
             raise ErroAgente(409, "Desligue a instância antes de excluí-la.")
         pasta = (self.pasta_vms / nome).resolve()
+        self.ejetar_isos(uuid, info)
+        info = self.vm_do_agente(registro)
         controladores = [valor for chave, valor in info.items() if chave.startswith("storagecontrollername")]
         for chave, valor in info.items():
             if any(re.fullmatch(re.escape(nome) + r"-\d+-\d+", chave) for nome in controladores):

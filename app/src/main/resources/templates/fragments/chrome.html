@@ -30,11 +30,18 @@
             <li th:replace="~{fragments/chrome :: item(${active}, 'arquivos', @{/arquivos}, 'folder2', 'Arquivos FTP')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'email', @{/email}, 'envelope', 'E-mail')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'ssh', @{/ssh}, 'terminal', 'Acesso SSH')}"></li>
+            <li th:replace="~{fragments/chrome :: item(${active}, 'tarefas', @{/tarefas}, 'list-check', 'Tarefas')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'logs', @{/logs}, 'journal-text', 'Logs técnicos')}"></li>
             <li sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')">
                 <a class="nav-item-link" th:classappend="${active == 'auditoria'} ? 'active'"
                    th:attr="aria-current=${active == 'auditoria'} ? 'page' : null" th:href="@{/auditoria}">
                     <i class="bi bi-shield-check" aria-hidden="true"></i> Auditoria
+                </a>
+            </li>
+            <li sec:authorize="hasRole('ADMINISTRADOR')">
+                <a class="nav-item-link" th:classappend="${active == 'usuarios'} ? 'active'"
+                   th:attr="aria-current=${active == 'usuarios'} ? 'page' : null" th:href="@{/usuarios}">
+                    <i class="bi bi-people" aria-hidden="true"></i> Usuários
                 </a>
             </li>
         </ul>
@@ -72,6 +79,25 @@
 
 <div th:fragment="heading(title, subtitle, icon)" class="page-heading">
     <h1 th:text="${title}">Título</h1><p th:text="${subtitle}">Descrição</p>
+</div>
+
+<div th:fragment="tabelaTarefas(lista)" class="table-responsive">
+    <p th:if="${#lists.isEmpty(lista)}" class="empty-state mb-0">Nenhuma tarefa registrada.</p>
+    <table class="custom-table" th:unless="${#lists.isEmpty(lista)}">
+        <thead><tr><th>#</th><th>Solicitada</th><th>Operação</th><th>Usuário</th><th>Estado</th><th>Antes → depois</th><th>Duração</th></tr></thead>
+        <tbody>
+        <tr th:each="t : ${lista}">
+            <td><a th:href="@{/tarefas/{id}(id=${t.id})}" th:text="${t.id}"></a></td>
+            <td class="mono text-nowrap" th:text="${#temporals.format(t.criadaEm, 'dd/MM HH:mm:ss')}"></td>
+            <td><code th:text="|${t.acao} ${t.alvo}|"></code></td>
+            <td th:text="${t.solicitadoPor}"></td>
+            <td><span class="status" th:classappend="${t.status == 'CONCLUIDA'} ? 'active' : (${t.status == 'FALHA'} ? 'failed' : (${t.status == 'RESULTADO_DESCONHECIDO'} ? 'inactive' : 'transition'))"
+                      th:text="${#strings.replace(t.status, '_', ' ')}"></span></td>
+            <td class="mono" th:text="|${t.estadoAntes ?: '—'} → ${t.estadoDepois ?: '—'}|"></td>
+            <td class="mono" th:text="${t.duracaoMs != null} ? |${t.duracaoMs} ms| : '—'"></td>
+        </tr>
+        </tbody>
+    </table>
 </div>
 
 <th:block th:fragment="feedback">

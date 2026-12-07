@@ -21,17 +21,12 @@ Copie `vdi_agent.py` para `%LOCALAPPDATA%\ConsoleN2\VdiAgent` e crie `config.jso
 
 Crie a tarefa `ConsoleN2-VdiAgent` no Agendador de Tarefas, com gatilho no logon da conta responsável pelas VMs. Use o executável `pythonw.exe` dessa conta e os argumentos `"<caminho completo de vdi_agent.py>" --config "<caminho completo de config.json>"`. Configure execução com a sessão aberta, sem elevação, sem limite de duração e com uma única instância. Inicie a tarefa.
 
-No Debian, grave o mesmo token como `VDI_AGENT_TOKEN` em `/etc/console-n2/vdi.env`, com permissões `0600` e propriedade de root. Defina `VDI_AGENT_URL=http://192.168.56.1:8095` nesse arquivo. Inclua no drop-in `/etc/systemd/system/console-n2.service.d/vdi.conf`:
+No Debian, o mesmo token vai em `VDI_AGENT_TOKEN` (e o endereço em `VDI_AGENT_URL=http://192.168.56.1:8095`) no arquivo `/etc/console-n2/console.env`, criado por `infra/debian/instalar.sh`. Depois de editar, `sudo systemctl restart console-n2`. Na aba Laboratório virtual, o agente deve aparecer online. O log do Windows fica em `%LOCALAPPDATA%\ConsoleN2\VdiAgent\agente.log`.
 
-```ini
-[Service]
-EnvironmentFile=/etc/console-n2/vdi.env
-```
-
-Execute `sudo systemctl daemon-reload` e `sudo systemctl restart console-n2`. Na aba Laboratório virtual, o agente deve aparecer online. O log do Windows fica em `%LOCALAPPDATA%\ConsoleN2\VdiAgent\agente.log`.
+Para atualizar o agente: copiar o novo `vdi_agent.py` sobre o instalado, `Stop-ScheduledTask ConsoleN2-VdiAgent`, encerrar o `pythonw.exe` que ainda estiver com `vdi_agent` na linha de comando e `Start-ScheduledTask ConsoleN2-VdiAgent`.
 
 ## Operação e recuperação
 
 - O agente cria clones vinculados ao snapshot da base desligada, com UUID, MAC e discos de alterações próprios. Preserve a imagem-base, o snapshot e o cadastro em `instancias\` dentro da pasta do agente. O limite é de duas instâncias cadastradas, com perfis de 1 vCPU/2 GiB e 2 vCPUs/4 GiB. A admissão confere memória livre e espaço na unidade.
-- O desligamento usa ACPI. A exclusão requer que o clone esteja desligado e que sua configuração e suas mídias estejam na pasta exclusiva da instância. A base e as demais VMs estão fora desse cadastro.
-- Em caso de provisionamento interrompido, confira o UUID do registro, o VirtualBox e o log antes de tentar novamente. Um cadastro parcial ocupa uma vaga até ser reconciliado. O painel usa uma requisição síncrona para criação e indica resultado desconhecido quando o agente deixa de responder.
+- O desligamento usa ACPI e espera até 30 s (falhas momentâneas do `showvminfo` durante o desligamento são toleradas). A exclusão requer que o clone esteja desligado e que sua configuração e seus discos estejam na pasta exclusiva da instância; ISOs (por exemplo, Guest Additions herdado do snapshot) são ejetadas na criação e antes da exclusão. A base e as demais VMs estão fora desse cadastro.
+- Em caso de provisionamento interrompido, confira o UUID do registro, o VirtualBox e o log antes de tentar novamente. Um cadastro parcial ocupa uma vaga até ser reconciliado. O painel responde à solicitação na hora e cria o clone em segundo plano; se o agente não confirmar, a instância fica EM_CRIACAO com o erro registrado e a consulta de estado reconcilia (vira FALHA se a VM não existir após 4 min). Ao reiniciar, o painel consulta o agente para todas as instâncias ativas.

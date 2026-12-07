@@ -1,0 +1,8 @@
+Teste de retorno de versão com o banco já migrado (Flyway V2) - 07/12/2026, Debian, usuário vboxuser
+JAR anterior: /home/vboxuser/console-n2-etapa/app.jar.20261207133538 (fase 1, sem Flyway, ddl-auto=update)
+Banco: cópia de console_n2.db após V1+V2, porta 9091 (painel em produção seguiu ativo)
+
+versão anterior com banco migrado: HTTP 200
+login admin: 302 -> http://127.0.0.1:9091/dashboard
+auditoria: 200
+Nenhum ERROR/Exception no log de partida.

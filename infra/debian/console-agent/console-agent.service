@@ -1,0 +1,27 @@
+[Unit]
+Description=Agente de servicos do Console N2
+After=network-online.target polkit.service
+Wants=network-online.target
+
+[Service]
+User=console-agent
+Group=console-agent
+EnvironmentFile=/etc/console-agent/agent.env
+ExecStart=/usr/bin/python3 /opt/console-agent/agent.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

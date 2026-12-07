@@ -3,80 +3,53 @@
 <head th:replace="~{fragments/chrome :: head('Acesso SSH')}"></head>
 <body>
 <div th:replace="~{fragments/chrome :: sidebar('ssh')}"></div>
-
 <main class="main-wrapper" id="conteudo">
     <div th:replace="~{fragments/chrome :: userbar}"></div>
-    <div th:replace="~{fragments/chrome :: heading('Acesso SSH', 'Consulte a conexão e gerencie o hostname do servidor.', 'terminal')}"></div>
+    <div th:replace="~{fragments/chrome :: heading('Acesso SSH', 'Canal de administração do backend com o Debian (OpenSSH).', 'terminal')}"></div>
+    <div th:replace="~{fragments/chrome :: feedback}"></div>
 
-
-    <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="bi bi-check-circle me-2"></i><span th:text="${message}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="split">
+        <section class="content-card">
+            <div class="card-head"><h2>Teste de conexão</h2>
+                <span class="status" th:classappend="${teste.ok == 'true'} ? 'active' : 'failed'" th:text="${teste.ok == 'true'} ? 'conectado' : 'falhou'"></span></div>
+            <dl class="facts mb-0" th:if="${teste.ok == 'true'}">
+                <dt>Autenticação</dt><dd th:text="${teste.metodo}"></dd>
+                <dt>Chave do servidor</dt><dd th:text="${teste.hostKey}"></dd>
+                <dt>Verificação</dt><dd th:text="${teste.verificacao}"></dd>
+                <dt>Host / conta</dt><dd th:text="${teste.remoto}"></dd>
+                <dt>Tempo</dt><dd th:text="|${teste.duracaoMs} ms|"></dd>
+            </dl>
+            <p th:unless="${teste.ok == 'true'}" class="text-danger mb-0" th:text="${teste.erro}"></p>
+        </section>
+        <section class="content-card">
+            <h2>Recuperação independente</h2>
+            <p class="mb-2">Estado do <code>ssh</code> visto pelo agente (porta 8090, sem SSH):
+                <span class="status" th:classappend="${estadoAgente}" th:text="${estadoAgente}"></span></p>
+            <p class="note mb-0">Se o SSH for parado, o painel continua operando o serviço pelo agente autenticado em
+                <code>192.168.100.10:8090</code> (Serviços → ssh → Iniciar). O console da VM é a contingência documentada em docs/operacao.md.</p>
+        </section>
     </div>
-    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
 
-    <div class="row g-4">
-        <div class="col-lg-12">
-            <div class="content-card">
-                <h5 class="text-white mb-3"><i class="bi bi-pencil-square me-2"></i> Gestão do Hostname (Reversível)</h5>
-                
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="info-box p-3 rounded bg-dark border border-secondary">
-                            <small class="d-block mb-1 text-muted fw-bold">HOSTNAME ESTÁTICO ATUAL</small>
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="bi bi-pc-display fs-4 text-primary"></i>
-                                <span class="fs-5 fw-bold text-white text-break" th:text="${currentHost != null ? currentHost : 'Erro de Conexão'}">debian</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="info-box p-3 rounded bg-dark border border-secondary">
-                            <small class="d-block mb-1 text-muted fw-bold">HOSTNAME ORIGINAL SALVO</small>
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="bi bi-bookmark-check fs-4 text-success"></i>
-                                <span class="fs-5 fw-bold text-success text-break" th:text="${originalHost != null ? originalHost : 'debian'}">debian</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <form th:action="@{/ssh/hostname}" method="post" class="mb-4">
-                    <div class="mb-3">
-                        <label class="form-label text-light">Definir Novo Hostname Temporário</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-tag"></i></span>
-                            <input type="text" name="newHostname" class="form-control bg-dark border-secondary text-white" placeholder="Ex: servidor-n2-teste" required pattern="^[a-zA-Z0-9-]+$">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-send me-1"></i> Aplicar via SSH
-                            </button>
-                        </div>
-                        <div class="form-text text-muted">Apenas letras, números e hífen. Operação autorizada via comando predefinido.</div>
-                    </div>
-                </form>
-
-                <hr class="border-secondary my-4">
-
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div>
-                        <strong class="text-white d-block">Restaurar Nome Original</strong>
-                        <small class="text-muted">Reverte imediatamente o nome do servidor para o valor inicial registrado.</small>
-                    </div>
-                    <form th:action="@{/ssh/restore}" method="post">
-                        <button type="submit" class="btn btn-outline-warning">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i> Restaurar Original
-                        </button>
-                    </form>
-                </div>
-            </div>
+    <section class="content-card">
+        <h2>Hostname (reversível)</h2>
+        <dl class="facts">
+            <dt>Atual</dt><dd th:text="${currentHost}"></dd>
+            <dt>Original salvo</dt><dd th:text="${originalHost}"></dd>
+        </dl>
+        <div sec:authorize="hasRole('ADMINISTRADOR')" class="d-flex flex-wrap gap-3 align-items-end">
+            <form th:action="@{/ssh/hostname}" method="post" class="d-flex gap-2 align-items-end"
+                  data-confirm="Alterar o hostname de Debian-Servidor? Serviços que dependem do nome podem ser afetados.">
+                <div><label class="form-label" for="hn">Novo hostname</label>
+                    <input id="hn" type="text" name="newHostname" class="form-control form-control-sm" required pattern="[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?"></div>
+                <button type="submit" class="btn btn-primary btn-sm">Aplicar</button>
+            </form>
+            <form th:action="@{/ssh/restore}" method="post" th:data-confirm="|Restaurar o hostname original (${originalHost})?|">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Restaurar original</button>
+            </form>
         </div>
-
-
-    </div>
+        <p sec:authorize="!hasRole('ADMINISTRADOR')" class="text-muted mb-0">Somente o administrador altera o hostname.</p>
+        <p class="note mt-2 mb-0">A configuração <code>MaxAuthTries</code> fica em Serviços → Configurações: o painel valida com <code>sshd -t</code>, reinicia e confirma uma nova conexão.</p>
+    </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

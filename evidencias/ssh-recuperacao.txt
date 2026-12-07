@@ -1,0 +1,9 @@
+  [antes] monitor: sshOk=True falhas=0 erro=None
+tarefa 3 stop ssh -> {'status': 'CONCLUIDA', 'estadoAntes': 'active', 'estadoDepois': 'inactive', 'duracaoMs': 178, 'mensagemRetorno': None}
+  [ssh parado +4s] monitor: sshOk=False falhas=1 erro=Sem conexão SSH com 192.168.100.10
+  [ssh parado +8s] monitor: sshOk=False falhas=2 erro=Sem conexão SSH com 192.168.100.10
+  [ssh parado +12s] monitor: sshOk=False falhas=3 erro=Sem conexão SSH com 192.168.100.10
+  servicos: Servidor Debian-Servidor 192.168.100.10 admin ADMINISTRADOR Serviços Estado e operações dos serviços instalados no Debian. Serviços de rede Unidade Estado Operações Eventos apache2 Desconhecido (sem coleta recente) Iniciar Reiniciar Parar Ver logs vsftpd Desco
+tarefa 4 start ssh -> {'status': 'CONCLUIDA', 'estadoAntes': 'inactive', 'estadoDepois': 'active', 'duracaoMs': 283, 'mensagemRetorno': None}
+  [após start] monitor: sshOk=True falhas=0 erro=None
+  /ssh: kend com o Debian (OpenSSH). Teste de conexão conectado Autenticação chave pública (id_ed25519) Chave do servidor ssh-ed25519 fd:71:4c:b5:af:ef:ce:87:06:6a:4c:fb:06:9e:9f:ee:94:df:f4:1d:a0:20:19:7c:88:d0:72:8a:2d:36:01:76 Verifica

@@ -1,179 +1,86 @@
-# Console de Administração de Serviços — N2 Parte 1 (Redes de Computadores II)
+# Console N2 – administração de serviços de rede
 
-![Java](https://img.shields.io/badge/Java-17-orange.svg)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen.svg)
-![Debian](https://img.shields.io/badge/Debian-13-blue.svg)
-![Ubuntu](https://img.shields.io/badge/Ubuntu-26.04%20LTS-orange.svg)
-![License](https://img.shields.io/badge/License-Academic-lightgrey.svg)
+Projeto final N2 de Engenharia de Software / Redes de Computadores II (IFCE, Prof. Matias). Console web que opera os serviços de um servidor Debian do laboratório (Apache, vsftpd, Postfix/Dovecot, OpenSSH) e acrescenta DNS, DHCP, um laboratório de desktops virtuais sob demanda e uma autoridade certificadora interna, com perfis de acesso, tarefas verificadas e auditoria.
 
-Sistema web centralizado desenvolvido para a disciplina de **Redes de Computadores II** (IFCE — Campus Fortaleza / Engenharia de Software) ministrada pelo **Prof. Matias**. A aplicação Spring Boot executa no **Debian 13** e gerencia os serviços da rede do laboratório. O navegador do **Ubuntu** acessa o console pelo DNS interno.
+**Responsável:** Ney Adrian · **Versão entregue:** tag `n2-entrega` · **Documentação completa:** [`docs/`](docs/README.md)
 
----
+## Problema
 
-## 📋 Sumário
-1. [Arquitetura do Ambiente](#-arquitetura-do-ambiente)
-2. [Funcionalidades Implementadas](#-funcionalidades-implementadas)
-3. [Tecnologias Utilizadas](#-tecnologias-utilizadas)
-4. [Estrutura do Repositório](#-estrutura-do-repositório)
-5. [Instruções de Execução e Deploy](#-instruções-de-execução-e-deploy)
-6. [Credenciais e Configurações de Exemplo](#-credenciais-e-configurações-de-exemplo)
-7. [Ficha de Verificação e Testes práticos](#-ficha-de-verificação-e-testes-práticos)
-8. [Segurança e Tratamento de Exceções](#-segurança-e-tratamento-de-exceções)
+Os serviços da empresa do cenário eram operados por comandos manuais que poucas pessoas conhecem, sem registro de quem fez o quê. O console permite delegar operações com segurança: cada ação é autorizada, confirmada, executada por uma conta técnica, verificada no servidor e registrada.
 
----
+## Funcionalidades
 
-## 📐 Arquitetura do Ambiente
+| Módulo | O que faz |
+| --- | --- |
+| Visão geral | CPU, memória, disco, uptime e latência HTTP do Debian a cada 4 s, com origem e horário; marca dados desatualizados após 3 ciclos sem coleta |
+| Serviços | Iniciar, reiniciar e parar como tarefas com identificador, chave contra envio duplo, recusa de operações concorrentes, verificação posterior e resultado desconhecido; parâmetros de vsftpd, Postfix, Dovecot e SSH com validação, versão e restauração |
+| DNS (BIND 9) | Registros A/CNAME/TXT da zona `empresa.test`, serial, validação e restauração |
+| DHCP (Kea) | Concessões reais e reservas com validação de conflito |
+| Laboratório virtual | Desktops Debian/XFCE criados por clone vinculado no VirtualBox do host, dois perfis, cota, capacidade, prontidão RDP verificada, ligar/desligar/excluir, reconciliação |
+| PKI (serviço exclusivo) | CA interna: emitir, renovar, revogar, CRL publicada, teste de confiança TLS; experimento HTTP × HTTPS |
+| Arquivos, e-mail, SSH | FTP com SHA-256; e-mail com três evidências (SMTP, Enviados, entrega) e caixas por usuário; SSH por chave com host verificado e recuperação pelo agente |
+| Logs, auditoria, usuários | Logs com filtros e paginação; auditoria com correlação, filtros e CSV; gestão de contas e perfis |
 
-A infraestrutura é composta por duas máquinas virtuais em rede interna isolada no VirtualBox (`lab`):
+## Arquitetura resumida
 
 ```
-Ubuntu-Cliente (192.168.100.20) -- lab / HTTP 8080 --> Debian-Servidor (192.168.100.10)
-Windows        (192.168.56.1) -- host-only / HTTP 8080 --> Debian-Servidor (192.168.56.10)
+Navegador ──HTTPS 8443──► Console N2 (Spring Boot, Debian, usuário vboxuser) ──► SQLite (Flyway)
+                               │ SSH por chave (known_hosts) → leitura, configuração validada
+                               │ HTTP + token → console-agent (Debian, sem root, polkit) → systemctl
+                               └ HTTP + token, host-only → agente VDI (Windows) → VBoxManage → clones
 ```
 
-* **Servidor Debian (`192.168.100.10`)**: Executa a aplicação Spring Boot, Apache, vsftpd, Postfix, Dovecot, OpenSSH, BIND e Kea.
-* **Cliente Ubuntu (`192.168.100.20`)**: Obtém endereço e DNS via Kea e acessa a interface pelo Firefox.
+| Máquina | Endereços | Papel |
+| --- | --- | --- |
+| Windows (host) | `192.168.56.1` | VirtualBox 7.2, agente VDI |
+| Debian-Servidor | `192.168.100.10` (lab), `192.168.56.10` (host-only) | Console, agente de serviços, serviços de rede, CA |
+| Ubuntu-Cliente | `192.168.100.20` (DHCP com reserva) | Cliente de teste: navegador, DNS, RDP |
 
----
+Detalhes em [docs/arquitetura.md](docs/arquitetura.md) e [docs/infraestrutura.md](docs/infraestrutura.md).
 
-## ✨ Funcionalidades Implementadas
+## Execução rápida
 
-### 1. Dashboard e Visão Geral do Servidor
-* **Métricas em Tempo Real**: Telemetria ao vivo contendo porcentagem de CPU usada, consumo de Memória RAM (`MB usados / Total`), ocupação de Disco (`/`), Uptime e Hostname do Debian via SSH seguro.
-* **Saúde dos Serviços**: Verificação do estado operacional dos 5 serviços (`active`/`inactive`).
-* **Latência HTTP**: Medição em tempo real da resposta do Apache HTTP com status code (ex: `200 OK`) e latência em milissegundos.
-* **Gráficos Dinâmicos**: Histórico visual recente de amostras de CPU e Memória RAM.
+Build (Windows, JDK 17 ou superior):
 
-### 2. Módulo FTP e Publicação Web (vsftpd + Apache)
-* **Upload via FTP**: Envio de arquivos diretamente do navegador para o diretório de publicação remota (`/srv/portal/arquivos`).
-* **Validação SHA-256**: Cálculo automatizado do hash do arquivo enviado e comparação com a cópia recuperada via HTTP e FTP, garantindo **100% de integridade da transferência**.
-* **Listagem e Download**: Visualização dos arquivos publicados no servidor com suporte a download direto pelo console.
-
-### 3. Módulo de Correio (SMTP Postfix + IMAP Dovecot)
-* **Envio SMTP (Porta 25)**: Composição e despacho de e-mails entre contas autorizadas (`aluno@empresa.test` e `suporte@empresa.test`).
-* **Leitura IMAP (Porta 143)**: Leitura das mensagens da caixa de entrada (*INBOX*) extraindo Assunto, Remetente e Trecho do Corpo da Mensagem.
-* **Cópia em Enviados (*Sent*)**: Gravação automática e persistente da mensagem enviada na pasta de enviados do servidor Dovecot.
-
-### 4. Gestão SSH Remota (OpenSSH)
-* **Alteração Reversível de Hostname**: Interface dedicada para mudar o nome estático do servidor Debian via `hostnamectl` e funcionalidade para restaurar instantaneamente o hostname original salvo.
-* **Conexão não-interativa segura**: Uso da biblioteca JSch com execução de comandos predefinidos de privilégio limitado.
-
-### 5. Logs Técnicos do Sistema
-* **Filtro por Serviço**: Leitura sob demanda dos logs individuais de cada componente (`Apache`, `vsftpd`, `Postfix`, `Dovecot`, `OpenSSH`).
-* **Tratamento Específico**: Diferenciação transparente no backend entre logs do `journalctl` (Systemd) e arquivos de log diretos do Apache (`/var/log/apache2/access.log` via `tail`).
-* **Limitação Configurável**: Seleção dinâmica da quantidade de linhas consultadas (ex: 10 a 200 linhas).
-
-### 6. Autenticação e Controle de Acesso (RBAC)
-* **Perfis de Usuário**: Suporte a perfil `ADMINISTRADOR`, `OPERADOR` e `LEITOR`.
-* **Segurança no Backend**: Validação estrita de permissões de escrita/execução diretamente na camada de serviço (serviços bloqueados para o perfil LEITOR mesmo em acesso direto via URL).
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-* **Linguagem & Framework**: Java 17, Spring Boot 3.x, Spring MVC, Spring Security.
-* **Template Engine**: Thymeleaf + Tailwind CSS / Vanilla CSS.
-* **Bibliotecas de Protocolo**:
-  * **SSH / SFTP**: JSch (`com.jcraft:jsch:0.1.55`)
-  * **E-mail (SMTP/IMAP)**: Jakarta Mail / JavaMail (`org.eclipse.angus:jakarta.mail`)
-  * **FTP**: Apache Commons Net (`commons-net:commons-net:3.9.0`)
-* **Gráficos**: Chart.js / SVG Dinâmico.
-
----
-
-## 📁 Estrutura do Repositório
-
-```text
-console-n2/
-├── src/
-│   ├── main/
-│   │   ├── java/com/console/app/
-│   │   │   ├── controllers/       # Controladores Web (Dashboard, Email, Ftp, Ssh, Logs)
-│   │   │   ├── services/          # Camada de Integração (SshService, EmailService, FtpService)
-│   │   │   ├── config/            # Configurações de Segurança e Beans
-│   │   │   └── AppApplication.java
-│   │   └── resources/
-│   │       ├── templates/         # Páginas HTML (Visão Geral, E-mail, FTP, SSH, Logs)
-│   │       ├── static/            # CSS, JS e Assets locais (Sem dependência de CDN)
-│   │       └── application.properties
-├── pom.xml                        # Ficheiro de dependências do Maven
-└── README.md                      # Documentação do projeto
+```powershell
+cd app
+.\mvnw.cmd package          # gera app\target\app-0.0.1-SNAPSHOT.jar e roda o teste de contexto
 ```
 
----
-
-## 🚀 Instruções de Execução e Deploy
-
-### 1. Compilação do Projeto
-Na pasta `app`, execute o Maven Wrapper com um JDK compatível:
-```bash
-./mvnw package
-```
-Use `mvnw.cmd package` no Windows. O artefato fica em `app/target/app-0.0.1-SNAPSHOT.jar`.
-
-### 2. Atualização do console no Debian (`192.168.100.10`)
-Copie o artefato para o Debian, mantenha o banco local e atualize o JAR usado pelo serviço:
+Instalação ou atualização no Debian (copiar `infra/debian` e o JAR, depois):
 
 ```bash
-sudo systemctl stop console-n2.service
-install -m 600 app-0.0.1-SNAPSHOT.jar ~/console-n2-etapa/app.jar
-sudo systemctl start console-n2.service
+sudo DEBIAN_SSH_PASSWORD=... DEBIAN_FTP_PASSWORD=... \
+     APP_MAIL_SENHAS_ALUNO=... APP_MAIL_SENHAS_SUPORTE=... bash instalar.sh .
 ```
 
-Para verificar o status da aplicação:
-```bash
-sudo journalctl -u console-n2.service -f
+Acesso: `https://console.empresa.test:8443` (Ubuntu) ou `https://192.168.56.10:8443` (Windows). Importe `http://192.168.100.10/pki/ca-root.crt` como autoridade confiável para não ver o aviso do navegador. Passo a passo completo, atualização e retorno de versão em [docs/implantacao.md](docs/implantacao.md).
+
+Nenhuma senha, token ou chave fica no repositório: os valores vão em `/etc/console-n2/console.env` (modelo em [`app/application.properties.example`](app/application.properties.example)).
+
+## Testes
+
+- `mvnw package` executa o teste de contexto, que também aplica as migrações a um banco vazio.
+- Testes de ponta a ponta contra o ambiente implantado: [`tests/e2e`](tests/e2e/README.md).
+- Experimento do serviço exclusivo: [`infra/experimentos/tls_bench.py`](infra/experimentos/tls_bench.py).
+- Plano, resultados e evidências: [docs/testes.md](docs/testes.md) e [`evidencias/`](evidencias/README.md).
+
+## Estrutura
+
+```
+app/                    backend + frontend (Spring Boot, Thymeleaf), migrações em src/main/resources/db/migration
+infra/debian/           instalar.sh, agente de serviços, unidades systemd, regra polkit
+infra/windows/          agente VDI e instruções
+infra/ubuntu/           redirecionamento do endereço antigo do console
+infra/experimentos/     carga do experimento TLS
+docs/                   documentação de engenharia e ADRs
+tests/e2e/              testes de navegador
+evidencias/             resultados sanitizados
 ```
 
-### 3. Acesso à Interface Web
-* Ubuntu, na rede `lab` — `http://console.empresa.test:8080/dashboard`.
-* Windows, pela interface host-only — `http://192.168.56.10:8080/dashboard`.
-* O endereço antigo `http://localhost:8080/dashboard` redireciona para o Debian no Ubuntu configurado com o serviço [console-n2-redirect](infra/ubuntu/console-n2-redirect.service).
+## Limitações
 
----
-
-## 🔑 Credenciais e Configurações de Exemplo
-
-> **Nota**: O projeto roda exclusivamente em ambiente de laboratório isolado sem exposição pública.
-
-### Contas do Console Web (Spring Security)
-| Usuário | Senha | Perfil | Permissões |
-| :--- | :--- | :--- | :--- |
-| `admin` | `admin123` | ADMINISTRADOR | Acesso total e alterações de sistema |
-| `operador` | `operador123` | OPERADOR | Operações de FTP, Envio de E-mail e Logs |
-| `leitor` | `leitor123` | LEITOR | Apenas visualização e consulta de dados |
-
-### Contas do Servidor Debian (`192.168.100.10`)
-* **SSH / Sudo**: Usuário `vboxuser` | Senha: `123456`
-* **Contas de E-mail (Postfix/Dovecot)**:
-  * `aluno@empresa.test` | Senha: `123456`
-  * `suporte@empresa.test` | Senha: `123456`
-* **FTP (vsftpd)**:
-  * Usuário `ftpuser` | Senha: `123456` | Diretório: `/srv/portal/arquivos`
-
----
-
-## 🧪 Ficha de Verificação e Testes Práticos
-
-Para homologação pela banca avaliadora, execute a seguinte sequência de checagens:
-
-| Item | Ação de Teste | Resultado Esperado | Status |
-| :---: | :--- | :--- | :---: |
-| **1** | Acessar `/dashboard` | Exibição de CPU, RAM, Disco, Uptime reais e latência HTTP (~8ms). | **OK** |
-| **2** | Upload de arquivo na aba *Arquivos (FTP)* | Envio via FTP com publicação imediata em HTTP e Hashes SHA-256 coincidentes. | **OK** |
-| **3** | Envio de e-mail na aba *E-mail* | Mensagem enviada via SMTP, visualizada em *INBOX* e salva na pasta *Sent*. | **OK** |
-| **4** | Alterar Hostname na aba *Acesso SSH* | Nome estático do Debian alterado via `hostnamectl` e posteriormente restaurado. | **OK** |
-| **5** | Consultar Logs na aba *Logs Técnicos* | Filtro funcional individual para Apache (`tail`), SSH, Dovecot, Postfix e vsftpd (`journalctl`). | **OK** |
-| **6** | Login com perfil `leitor` | Bloqueio de ações de escrita/alteração no backend com mensagem informativa. | **OK** |
-
----
-
-## 🛡️ Segurança e Tratamento de Exceções
-
-* **Prevenção contra Command Injection**: Nenhum comando enviado ao terminal é montado via concatenação direta de entradas não sanitizadas do usuário.
-* **Isolamento de Credenciais**: Chaves e senhas de serviço são gerenciadas via variáveis de ambiente/properties protegidas no backend.
-* **Tratamento de Timeouts**: Conexões de rede (IMAP, SSH, HTTP) possuem timeouts curtos e resilientes (3s a 10s), impedindo o travamento da interface em caso de indisponibilidade momentânea do servidor.
-* **Princípio do Menor Privilégio**: O backend executa como usuário comum sem sudo irrestrito, invocando comandos administrativos estritamente identificados (`hostnamectl`, `tail`, `journalctl`).
-
----
-*Desenvolvido por **Ney Adrian** — IFCE 2026*
+- As operações de configuração (DNS, DHCP, PKI, parâmetros de serviços) usam `sudo` da conta `vboxuser`, que não é restrito; o ciclo de vida dos serviços já usa um agente sem root. Ver [docs/seguranca.md](docs/seguranca.md#limitações).
+- Um único host de virtualização e um servidor gerenciado; capacidade VDI configurada em 2 instâncias.
+- Senhas do laboratório apareceram em versões antigas do repositório e devem ser trocadas nas VMs.
+- A sessão RDP a partir do Ubuntu e a importação da CA no Firefox do Ubuntu são passos manuais da demonstração.

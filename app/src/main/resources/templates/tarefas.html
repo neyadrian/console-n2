@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/chrome :: head('Tarefas')}"></head>
+<body>
+<aside th:replace="~{fragments/chrome :: sidebar('tarefas')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div th:replace="~{fragments/chrome :: heading('Tarefas', 'Operações de serviço com identificador, estado e verificação posterior.', 'list-check')}"></div>
+    <section class="content-card">
+        <div th:replace="~{fragments/chrome :: tabelaTarefas(${tarefas})}"></div>
+    </section>
+</main>
+</body>
+</html>

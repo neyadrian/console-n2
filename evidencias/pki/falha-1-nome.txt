@@ -1,0 +1,24 @@
+== console.empresa.test:8443
+console.empresa.test -> 192.168.100.10 (DNS interno)
+subject=CN=console.empresa.test
+issuer=C=BR, ST=CE, O=ConsoleN2, CN=CA Interna empresa.test
+notBefore=Dec  7 16:35:34 2026 GMT
+notAfter=Dec  7 16:35:34 2027 GMT
+Verify return code: 0 (ok)
+
+== site.empresa.test:8443
+site.empresa.test -> 192.168.100.10 (DNS interno)
+subject=CN=console.empresa.test
+issuer=C=BR, ST=CE, O=ConsoleN2, CN=CA Interna empresa.test
+notBefore=Dec  7 16:35:34 2026 GMT
+notAfter=Dec  7 16:35:34 2027 GMT
+Verify return code: 62 (hostname mismatch)
+
+== site.empresa.test:443
+site.empresa.test -> 192.168.100.10 (DNS interno)
+subject=C=BR, ST=CE, O=ConsoleN2, CN=site.empresa.test
+issuer=C=BR, ST=CE, O=ConsoleN2, CN=CA Interna empresa.test
+notBefore=Dec  5 18:02:29 2026 GMT
+notAfter=Dec  5 18:02:29 2027 GMT
+    Verify return code: 0 (ok)
+

@@ -31,7 +31,7 @@ public class FtpService {
     @Value("${debian.ftp.user:ftpuser}")
     private String user;
 
-    @Value("${debian.ftp.password:2798}")
+    @Value("${debian.ftp.password:}")
     private String pass;
 
     @Value("${debian.ftp.remote-dir:/arquivos}")

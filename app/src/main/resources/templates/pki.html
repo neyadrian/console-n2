@@ -31,7 +31,12 @@
             <form th:action="@{/pki}" method="get" class="d-flex gap-2 mb-2">
                 <label class="visually-hidden" for="testeHost">Host</label>
                 <input id="testeHost" class="form-control form-control-sm" type="text" name="testeHost" th:value="${testeHostAtual}" placeholder="site.empresa.test">
-                <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Testar :443</button>
+                <label class="visually-hidden" for="testePorta">Porta</label>
+                <select id="testePorta" name="testePorta" class="form-select form-select-sm w-auto">
+                    <option value="443" th:selected="${testePortaAtual == 443}">443 · Apache</option>
+                    <option value="8443" th:selected="${testePortaAtual == 8443}">8443 · painel</option>
+                </select>
+                <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Testar</button>
             </form>
             <pre class="console-output" th:text="${resultadoTls}"></pre>
             <p class="note mb-0 mt-2">Executado no Debian com <code>openssl s_client -CAfile ca-root.crt</code>.</p>
@@ -70,6 +75,12 @@
                     <td class="mono" th:text="${c.expira}"></td>
                     <td><span class="status" th:classappend="${c.status}" th:text="${c.status}"></span></td>
                     <td class="text-end">
+                        <form th:if="${c.status == 'VALIDO'}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')"
+                              th:action="@{/pki/renovar}" method="post" class="d-inline"
+                              th:data-confirm="|Renovar o certificado ${c.serial}? Um novo serial é emitido com a mesma chave e o atual é revogado como substituído.|">
+                            <input type="hidden" name="serial" th:value="${c.serial}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Renovar</button>
+                        </form>
                         <form th:if="${c.status == 'VALIDO'}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')"
                               th:action="@{/pki/revogar}" method="post" class="d-inline"
                               th:data-confirm="|Revogar o certificado ${c.serial}? Ele entra na CRL e deixa de ser aceito.|">

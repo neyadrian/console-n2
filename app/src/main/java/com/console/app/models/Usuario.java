@@ -21,6 +21,11 @@ public class Usuario {
 
     private boolean ativo = true;
 
+    /** Caixas de e-mail de teste que o usuário pode consultar (ex.: "aluno,suporte"). Perfil não dá acesso automático. */
+    private String caixasEmail;
+
+    private java.time.LocalDateTime criadoEm;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getUsername() { return username; }
@@ -31,4 +36,13 @@ public class Usuario {
     public void setPerfil(String perfil) { this.perfil = perfil; }
     public boolean isAtivo() { return ativo; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
+    public String getCaixasEmail() { return caixasEmail; }
+    public void setCaixasEmail(String caixasEmail) { this.caixasEmail = caixasEmail; }
+    public java.time.LocalDateTime getCriadoEm() { return criadoEm; }
+    public void setCriadoEm(java.time.LocalDateTime criadoEm) { this.criadoEm = criadoEm; }
+
+    public java.util.List<String> listaCaixas() {
+        if (caixasEmail == null || caixasEmail.isBlank()) return java.util.List.of();
+        return java.util.Arrays.stream(caixasEmail.split(",")).map(String::trim).filter(c -> !c.isEmpty()).toList();
+    }
 }

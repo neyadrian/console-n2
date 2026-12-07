@@ -3,144 +3,74 @@
 <head th:replace="~{fragments/chrome :: head('E-mail')}"></head>
 <body>
 <div th:replace="~{fragments/chrome :: sidebar('email')}"></div>
-
 <main class="main-wrapper" id="conteudo">
     <div th:replace="~{fragments/chrome :: userbar}"></div>
-    
-    <div th:replace="~{fragments/chrome :: heading('E-mail', 'Envio por SMTP e consulta às caixas IMAP do laboratório.', 'envelope')}"></div>
+    <div th:replace="~{fragments/chrome :: heading('E-mail', 'Postfix (SMTP 25) e Dovecot (IMAP 143) com as caixas de teste atribuídas a você.', 'envelope')}"></div>
+    <div th:replace="~{fragments/chrome :: feedback}"></div>
 
+    <section class="content-card" th:if="${envio}">
+        <div class="card-head"><h2>Resultado do envio</h2><span class="mono" th:text="${envio.id}"></span></div>
+        <dl class="facts mb-0">
+            <dt>1. SMTP</dt><dd><span class="status" th:classappend="${envio.smtpAceito} ? 'active' : 'failed'" th:text="${envio.smtpDetalhe}"></span></dd>
+            <dt>2. Enviados</dt><dd><span class="status" th:classappend="${envio.copiaEnviados} ? 'active' : 'failed'" th:text="${envio.copiaDetalhe}"></span></dd>
+            <dt>3. Entrega</dt><dd><span class="status" th:classappend="${envio.entregue} ? 'active' : 'inactive'" th:text="${envio.entregaDetalhe}"></span></dd>
+        </dl>
+    </section>
 
-    <!-- Alertas -->
-    <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="bi bi-check-circle me-2"></i><span th:text="${sucesso}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="bi bi-x-circle me-2"></i><span th:text="${erro}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+    <section class="content-card" th:if="${semCaixa}">
+        <h2>Nenhuma caixa atribuída</h2>
+        <p class="text-muted mb-0">Seu usuário não tem caixas de teste. O administrador pode atribuí-las em Usuários.</p>
+    </section>
 
-    <!-- Barra de Seleção de Conta Ativa (Requisito 2.4: aluno@empresa.test e suporte@empresa.test) -->
-    <div class="content-card mb-4">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <span class="text-muted d-block small">Conta de Teste Selecionada:</span>
-                <span class="fs-5 fw-bold text-info">
-                    <i class="bi bi-person-badge me-1"></i>
-                    <span th:text="${contaSelecionada == 'suporte' ? 'suporte@empresa.test' : 'aluno@empresa.test'}">aluno@empresa.test</span>
-                </span>
-            </div>
-            <div class="btn-group" role="group">
-                <a th:href="@{/email(conta='aluno', pasta=${pastaSelecionada})}" 
-                   class="btn btn-sm" th:classappend="${contaSelecionada == 'aluno'} ? 'btn-primary' : 'btn-outline-secondary text-light'">
-                    <i class="bi bi-person me-1"></i> Conta aluno@empresa.test
-                </a>
-                <a th:href="@{/email(conta='suporte', pasta=${pastaSelecionada})}" 
-                   class="btn btn-sm" th:classappend="${contaSelecionada == 'suporte'} ? 'btn-primary' : 'btn-outline-secondary text-light'">
-                    <i class="bi bi-headset me-1"></i> Conta suporte@empresa.test
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-4">
-        <!-- Formulário de Envio SMTP + Cópia em Enviados -->
-        <div class="col-lg-6">
-            <div class="content-card h-100">
-                <h5 class="text-white mb-3"><i class="bi bi-send me-2"></i> Redigir e Enviar Mensagem (SMTP)</h5>
-                
-                <form th:action="@{/email/enviar}" method="post">
-                    <div class="mb-3">
-                        <label class="form-label text-light">Remetente</label>
-                        <select name="remetente" id="campoRemetente" class="form-select bg-dark border-secondary text-white" required>
-                            <option value="aluno@empresa.test" th:selected="${contaSelecionada == 'aluno'}">aluno@empresa.test</option>
-                            <option value="suporte@empresa.test" th:selected="${contaSelecionada == 'suporte'}">suporte@empresa.test</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label text-light">Destinatário</label>
-                        <div class="input-group">
-                            <input type="email" name="destinatario" id="campoDestinatario" class="form-control bg-dark border-secondary text-white" 
-                                   th:value="${contaSelecionada == 'aluno' ? 'suporte@empresa.test' : 'aluno@empresa.test'}" required>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="inverterContas();" title="Alternar remetente/destinatário">
-                                <i class="bi bi-arrow-left-right"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label text-light">Assunto</label>
-                        <input type="text" name="assunto" class="form-control bg-dark border-secondary text-white" value="Teste N2" required placeholder="Ex: Teste N2">
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label text-light">Conteúdo da Mensagem</label>
-                        <textarea name="mensagem" class="form-control bg-dark border-secondary text-white" rows="4" required placeholder="Escreva a mensagem de teste aqui...">Mensagem de validação de envio SMTP e gravação em Enviados (N2).</textarea>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-send-fill me-2"></i> Enviar Mensagem (Postfix) & Salvar Cópia (Dovecot)
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        <!-- Consulta de Caixas IMAP (INBOX e Sent) -->
-        <div class="col-lg-6">
-            <div class="content-card h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="text-white mb-0"><i class="bi bi-inbox me-2"></i> Caixas Postais IMAP (Dovecot)</h5>
-                    <div class="btn-group btn-group-sm" role="group">
-                        <a th:href="@{/email(conta=${contaSelecionada}, pasta='INBOX')}" 
-                           class="btn" th:classappend="${pastaSelecionada == 'INBOX'} ? 'btn-info' : 'btn-outline-secondary text-light'">
-                            <i class="bi bi-envelope-open me-1"></i> Recebidas
-                        </a>
-                        <a th:href="@{/email(conta=${contaSelecionada}, pasta='Sent')}" 
-                           class="btn" th:classappend="${pastaSelecionada == 'Sent'} ? 'btn-info' : 'btn-outline-secondary text-light'">
-                            <i class="bi bi-send-check me-1"></i> Enviados
-                        </a>
-                    </div>
+    <div class="split" th:unless="${semCaixa}">
+        <section class="content-card">
+            <div class="card-head">
+                <h2>Caixa <span class="mono" th:text="${contaSelecionada + '@empresa.test'}"></span></h2>
+                <div class="d-flex gap-1">
+                    <a th:each="c : ${caixas}" th:href="@{/email(conta=${c}, pasta=${pastaSelecionada})}" th:text="${c}"
+                       class="btn btn-sm" th:classappend="${c == contaSelecionada} ? 'btn-outline-primary' : 'btn-outline-secondary'"></a>
                 </div>
-
-                <div class="p-2 mb-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center">
-                    <small class="text-muted">
-                        Visualizando pasta: <strong class="text-white" th:text="${pastaSelecionada == 'Sent' ? 'Enviados (Sent)' : 'Recebidas (INBOX)'}">INBOX</strong> 
-                        do usuário <strong class="text-info" th:text="${contaSelecionada}">aluno</strong>
-                    </small>
-                    <a th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada})}" class="btn btn-sm btn-outline-secondary text-light py-0">
-                        <i class="bi bi-arrow-clockwise"></i>
-                    </a>
-                </div>
-
-                <ul class="list-group list-group-flush bg-transparent" style="max-height: 380px; overflow-y: auto;">
-                    <li th:each="msg : ${mensagens}" class="list-group-item bg-dark text-white border-secondary mb-1 rounded">
-                        <i class="bi bi-envelope text-primary me-2"></i>
-                        <span th:text="${msg}">Assunto do e-mail</span>
-                    </li>
-                    <li th:if="${#lists.isEmpty(mensagens)}" class="list-group-item bg-dark border-secondary text-center text-muted py-4">
-                        <i class="bi bi-mailbox fs-3 d-block mb-2"></i>
-                        Nenhuma mensagem encontrada nesta pasta no Dovecot.
-                    </li>
-                </ul>
             </div>
-        </div>
+            <div class="d-flex gap-2 mb-2">
+                <a th:href="@{/email(conta=${contaSelecionada}, pasta='INBOX')}" class="btn btn-sm" th:classappend="${pastaSelecionada == 'INBOX'} ? 'btn-outline-primary' : 'btn-outline-secondary'">Recebidas</a>
+                <a th:href="@{/email(conta=${contaSelecionada}, pasta='Sent')}" class="btn btn-sm" th:classappend="${pastaSelecionada == 'Sent'} ? 'btn-outline-primary' : 'btn-outline-secondary'">Enviados</a>
+            </div>
+            <div th:if="${erroImap}" class="alert alert-danger py-2" th:text="${erroImap}"></div>
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead><tr><th>Data</th><th>De</th><th>Assunto</th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${mensagens}">
+                        <td class="mono text-nowrap" th:text="${m.data}"></td>
+                        <td><small th:text="${m.de}"></small></td>
+                        <td><span th:text="${m.assunto}"></span><br><small class="text-muted" th:text="${m.trecho}"></small></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(mensagens)}"><td colspan="3" class="empty-state">Pasta vazia.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="content-card">
+            <h2>Enviar mensagem de teste</h2>
+            <form th:if="${podeEnviar}" th:action="@{/email/enviar}" method="post">
+                <div class="mb-2"><label class="form-label" for="rem">De</label>
+                    <select id="rem" name="remetente" class="form-select form-select-sm">
+                        <option th:each="c : ${caixas}" th:value="${c}" th:text="${c + '@empresa.test'}" th:selected="${c == contaSelecionada}"></option>
+                    </select></div>
+                <div class="mb-2"><label class="form-label" for="dest">Para</label>
+                    <input id="dest" name="destinatario" type="email" class="form-control form-control-sm" required
+                           th:value="${contaSelecionada == 'aluno' ? 'suporte@empresa.test' : 'aluno@empresa.test'}"></div>
+                <div class="mb-2"><label class="form-label" for="ass">Assunto</label>
+                    <input id="ass" name="assunto" class="form-control form-control-sm" maxlength="150" value="Teste N2" required></div>
+                <div class="mb-3"><label class="form-label" for="msg">Mensagem</label>
+                    <textarea id="msg" name="mensagem" rows="4" maxlength="5000" class="form-control form-control-sm" required>Mensagem de validação do console.</textarea></div>
+                <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+                <p class="note mt-2 mb-0">O assunto recebe um identificador. O painel confirma separadamente a aceitação SMTP, a cópia em Enviados e a entrega na caixa de destino.</p>
+            </form>
+            <p th:unless="${podeEnviar}" class="text-muted mb-0">Seu perfil só consulta.</p>
+        </section>
     </div>
 </main>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    function inverterContas() {
-        const rem = document.getElementById('campoRemetente');
-        const dest = document.getElementById('campoDestinatario');
-        if (rem.value === 'aluno@empresa.test') {
-            rem.value = 'suporte@empresa.test';
-            dest.value = 'aluno@empresa.test';
-        } else {
-            rem.value = 'aluno@empresa.test';
-            dest.value = 'suporte@empresa.test';
-        }
-    }
-</script>
 </body>
 </html>

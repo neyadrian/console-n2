@@ -1,0 +1,10 @@
+Certificado X.509 emitido com sucesso para descartavel.empresa.test.
+['1004 /C=BR/ST=CE/O=ConsoleN2/CN=descartavel.empresa.test 271207164602Z VALIDO Revogar', '1003 /CN=console.empresa.test 271207163534Z VALIDO Revogar', '1002 /C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test 271205180229Z VALIDO Revogar', '1001 /C=BR/ST=CE/O=ConsoleN2/CN=descartavel.empresa.test 271205175222Z REVOGADO ', '1000 /C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test 271205175005Z VALIDO Revogar']
+
+== Novo certificado
+serial=1004
+subject=C=BR, ST=CE, O=ConsoleN2, CN=descartavel.empresa.test
+notBefore=Dec  7 16:46:02 2026 GMT
+notAfter=Dec  7 16:46:02 2027 GMT
+-- verificação com a CRL:
+Verify return code: 0 (ok)

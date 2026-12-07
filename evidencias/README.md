@@ -1,0 +1,19 @@
+# Evidências
+
+Resultados sanitizados dos testes de [docs/testes.md](../docs/testes.md). Capturas usam apenas contas e dados do laboratório; nenhuma contém senha ou token.
+
+| Arquivo | Teste | Data |
+| --- | --- | --- |
+| `t01-funcional.txt`, `telas/*.png` | Bateria funcional (sessão, tarefas, logs, auditoria, usuários, e-mail, permissões, VDI, visão geral) | 07/12/2026 |
+| `sessao-propriedade.txt` | Logout, conta desativada, VM de outro usuário | 07/12/2026 |
+| `login-bloqueio.txt`, `login-bloqueado.png` | Bloqueio após 5 tentativas | 07/12/2026 |
+| `config-servicos.txt`, `servicos-config.png` | Alteração, recusa e restauração de configuração | 07/12/2026 |
+| `ssh-recuperacao.txt`, `ssh-parado-dashboard.png` | Parar e religar o SSH pelo agente | 07/12/2026 |
+| `vdi-disponivel.png` | Instância VDI pronta com comando RDP | 07/12/2026 |
+| `rollback-banco.txt` | JAR anterior com banco migrado | 07/12/2026 |
+| `pki/tls_bench.csv`, `tls_bench.log`, `tls_bench_resumo.md`, `cpu_durante_carga.txt` | Experimento HTTP × HTTPS | 07/12/2026 |
+| `pki/falha-1-nome.txt`, `tls-ok.png`, `tls-nome-errado.png`, `tls-apache.png` | Teste de confiança e nome errado | 07/12/2026 |
+| `pki/falha-2-revogado.txt` | Certificado revogado detectado pela CRL | 07/12/2026 |
+| `pki/falha-3-reemissao.txt`, `pki-reemitido.png` | Reemissão | 07/12/2026 |
+| `pki/renovacao.txt`, `pki-renovado.png` | Renovação com recarga do Apache | 07/12/2026 |
+| `pki/ca-root.crt` | Certificado público da CA (não é segredo) | 07/12/2026 |

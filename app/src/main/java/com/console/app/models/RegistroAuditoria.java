@@ -48,6 +48,11 @@ public class RegistroAuditoria {
         this.detalhesSanitizados = detalhesSanitizados;
     }
 
+    public RegistroAuditoria(String correlationId, String usuario, String perfil, String recurso, String acao, String resultado, String detalhesSanitizados) {
+        this(usuario, perfil, recurso, acao, resultado, detalhesSanitizados);
+        if (correlationId != null) this.correlationId = correlationId;
+    }
+
     public Long getId() { return id; }
     public String getCorrelationId() { return correlationId; }
     public LocalDateTime getInstante() { return instante; }

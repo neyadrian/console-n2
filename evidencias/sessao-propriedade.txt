@@ -1,0 +1,7 @@
+login operador -> /dashboard
+operador liga VM de outro usuário (id 2) -> nao listada para o operador
+  auditoria do operador: ['07/12 14:15:30 operador OPERADOR VDI:LAB-ADMIN-F755A5 LIGAR RECUSADO ver', '07/12 14:14:50 operador OPERADOR VDI:LAB-ADMIN-F755A5 LIGAR RECUSADO ver']
+logout -> 302 /login?logout
+GET /dashboard após logout -> 302 /login
+GET /api/tarefas/1 após logout -> 401
+login conta desativada op0cb8f -> /login?error

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/chrome :: head('Usuários')}"></head>
+<body>
+<aside th:replace="~{fragments/chrome :: sidebar('usuarios')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div th:replace="~{fragments/chrome :: heading('Usuários', 'Contas do console, perfis e caixas de e-mail atribuídas.', 'people')}"></div>
+    <div th:replace="~{fragments/chrome :: feedback}"></div>
+
+    <section class="content-card">
+        <h2>Contas</h2>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead><tr><th>Usuário</th><th>Perfil</th><th>Caixas de e-mail</th><th>Ativo</th><th></th><th>Nova senha</th></tr></thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td><strong th:text="${u.username}"></strong></td>
+                    <td colspan="4">
+                        <form th:action="@{/usuarios/{id}/atualizar(id=${u.id})}" method="post" class="d-flex flex-wrap gap-3 align-items-center"
+                              th:data-confirm="|Alterar as permissões de ${u.username}?|">
+                            <label class="visually-hidden" th:for="|perfil-${u.id}|">Perfil</label>
+                            <select th:id="|perfil-${u.id}|" name="perfil" class="form-select form-select-sm w-auto">
+                                <option th:each="p : ${perfis}" th:value="${p}" th:text="${p}" th:selected="${p == u.perfil}"></option>
+                            </select>
+                            <span class="d-flex gap-2">
+                                <label th:each="c : ${caixas}" class="small"><input type="checkbox" class="form-check-input me-1" name="caixas" th:value="${c}"
+                                       th:checked="${#lists.contains(u.listaCaixas(), c)}"><span th:text="${c}"></span></label>
+                            </span>
+                            <label class="small"><input type="checkbox" class="form-check-input me-1" name="ativo" value="true" th:checked="${u.ativo}">ativo</label>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Salvar</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{/usuarios/{id}/senha(id=${u.id})}" method="post" class="d-flex gap-1"
+                              th:data-confirm="|Redefinir a senha de ${u.username}?|">
+                            <label class="visually-hidden" th:for="|senha-${u.id}|">Nova senha</label>
+                            <input th:id="|senha-${u.id}|" type="password" name="senha" minlength="8" maxlength="72" required autocomplete="new-password" class="form-control form-control-sm" placeholder="mín. 8">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Trocar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <h2>Novo usuário</h2>
+        <form th:action="@{/usuarios/criar}" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="nu">Usuário</label>
+                <input id="nu" name="username" class="form-control form-control-sm" pattern="[a-z][a-z0-9._\-]{2,31}" required></div>
+            <div class="col-md-3"><label class="form-label" for="ns">Senha</label>
+                <input id="ns" name="senha" type="password" minlength="8" maxlength="72" autocomplete="new-password" class="form-control form-control-sm" required></div>
+            <div class="col-md-2"><label class="form-label" for="np">Perfil</label>
+                <select id="np" name="perfil" class="form-select form-select-sm"><option th:each="p : ${perfis}" th:value="${p}" th:text="${p}" th:selected="${p == 'LEITOR'}"></option></select></div>
+            <div class="col-md-2"><span class="form-label d-block">Caixas</span>
+                <label th:each="c : ${caixas}" class="small me-2"><input type="checkbox" class="form-check-input me-1" name="caixas" th:value="${c}"><span th:text="${c}"></span></label></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm">Criar</button></div>
+        </form>
+        <p class="note mt-2 mb-0">Senhas são guardadas com BCrypt. O perfil não dá acesso automático a caixas de e-mail: elas são atribuídas por usuário.</p>
+    </section>
+</main>
+</body>
+</html>

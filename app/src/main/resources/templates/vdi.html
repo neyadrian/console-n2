@@ -30,6 +30,7 @@
         <p class="text-muted">Imagem de referência <code>BASE-LINUX-v1</code> · Debian com XFCE e XRDP</p>
         <form class="row align-items-end g-2" th:action="@{/vdi/solicitar}" method="post"
               data-confirm="Solicitar um desktop no VirtualBox? O perfil selecionado consumirá recursos do host.">
+            <input type="hidden" name="chave" value="">
             <div class="col-sm">
                 <label class="form-label" for="perfil">Perfil</label>
                 <select class="form-select" id="perfil" name="perfil" th:disabled="${!infraVdi.baseDisponivel}">
@@ -51,7 +52,8 @@
                 <tr th:each="vm : ${instancias}" th:data-estado="${vm.estado}">
                     <td><strong th:text="${vm.nome}"></strong><br><small class="text-muted" th:text="${vm.uuidVirtualBox}"></small></td>
                     <td th:text="${vm.proprietario}"></td><td th:text="${vm.perfil}"></td>
-                    <td><span class="status" th:classappend="${vm.estado}" th:text="${#strings.replace(vm.estado, '_', ' ')}"></span></td>
+                    <td><span class="status" th:classappend="${vm.estado}" th:text="${#strings.replace(vm.estado, '_', ' ')}"></span>
+                        <br th:if="${vm.ultimoErro != null}"><small class="text-muted" th:if="${vm.ultimoErro != null}" th:text="${vm.ultimoErro}"></small></td>
                     <td>
                         <code th:if="${vm.estado == 'DISPONIVEL' and !#strings.isEmpty(vm.ipAtribuido)}"
                               th:text="|xfreerdp /v:${vm.ipAtribuido} /u:vboxuser|"></code>
@@ -70,7 +72,7 @@
                                 <input type="hidden" name="id" th:value="${vm.id}">
                                 <button class="btn btn-outline-secondary btn-sm" name="acao" value="desligar">Desligar</button>
                             </form>
-                            <form th:if="${vm.estado == 'DESLIGADA' or vm.estado == 'INTERROMPIDA'}" th:action="@{/vdi/operar}" method="post"
+                            <form th:if="${vm.estado == 'DESLIGADA' or vm.estado == 'INTERROMPIDA' or vm.estado == 'FALHA'}" th:action="@{/vdi/operar}" method="post"
                                   th:data-confirm="|Excluir ${vm.nome} do VirtualBox? A remoção é permanente.|">
                                 <input type="hidden" name="id" th:value="${vm.id}">
                                 <button class="btn btn-outline-danger btn-sm" name="acao" value="excluir">Excluir</button>

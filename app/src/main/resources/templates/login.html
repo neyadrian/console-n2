@@ -8,6 +8,8 @@
     <p class="text-muted mb-4">Acesso ao laboratório de redes</p>
     <div th:if="${param.error}" class="alert alert-danger" role="alert">Usuário ou senha inválidos.</div>
     <div th:if="${param.logout}" class="alert alert-success" role="status">Sessão encerrada.</div>
+    <div th:if="${param.bloqueado}" class="alert alert-danger" role="alert">Muitas tentativas sem sucesso. Novas tentativas a partir deste endereço ou para este usuário ficam bloqueadas por 10 minutos.</div>
+    <div th:if="${param.expirada}" class="alert alert-warning" role="status">Sua sessão expirou. Entre novamente; nenhuma ação pendente foi executada.</div>
     <form th:action="@{/login}" method="post">
         <div class="mb-3">
             <label class="form-label" for="username">Usuário</label>

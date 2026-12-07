@@ -18,10 +18,11 @@
                     th:with="estado=${metricas.sshOk == true and metricas.services != null ? metricas.services.get(nome) : null}">
                     <td><code th:text="${nome}">apache2</code></td>
                     <td><span class="status" th:classappend="${estado}"
-                              th:text="${estado == 'active' ? 'Ativo' : estado == 'inactive' ? 'Inativo' : estado == 'failed' ? 'Falha' : estado == 'transition' ? 'Em transição' : 'Desconhecido'}">Desconhecido</span></td>
+                              th:text="${estado == 'active' ? 'Ativo' : estado == 'inactive' ? 'Inativo' : estado == 'failed' ? 'Falha' : estado == 'transition' ? 'Em transição' : 'Desconhecido (sem coleta recente)'}">Desconhecido</span></td>
                     <td>
                         <form sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')" th:action="@{/servicos/operar}" method="post" class="d-flex flex-wrap gap-1">
                             <input type="hidden" name="servico" th:value="${nome}">
+                            <input type="hidden" name="chave" value="">
                             <button class="btn btn-outline-primary btn-sm" name="acao" value="start"
                                     th:data-confirm="|Iniciar ${nome} em Debian-Servidor?|">Iniciar</button>
                             <button class="btn btn-outline-secondary btn-sm" name="acao" value="restart"
@@ -36,6 +37,11 @@
                 </tbody>
             </table>
         </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-head"><h2>Últimas operações</h2><a th:href="@{/tarefas}">Todas as tarefas</a></div>
+        <div th:replace="~{fragments/chrome :: tabelaTarefas(${tarefas})}"></div>
     </section>
 
     <section class="content-card">

@@ -1,0 +1,33 @@
+# Variáveis de ambiente do Console N2 (copie para /etc/console-n2/console.env, dono root:vboxuser, modo 0640).
+# Nenhum destes valores deve ir para o Git.
+
+# HTTPS (certificado emitido pela CA do painel para console.empresa.test)
+SERVER_PORT=8443
+SERVER_SSL_ENABLED=true
+SERVER_SSL_KEY_STORE=file:/etc/console-n2/tls/console.p12
+SERVER_SSL_KEY_STORE_PASSWORD=troque-me
+SERVER_SSL_KEY_ALIAS=console
+APP_HTTP_REDIRECT_PORT=8080
+
+# Banco
+APP_DB_PATH=/home/vboxuser/console-n2-etapa/console_n2.db
+
+# Usuários iniciais (somente com banco vazio; troque as senhas no primeiro acesso)
+APP_BOOTSTRAP_PASSWORD=
+
+# SSH para o Debian: chave + known_hosts; a senha é usada apenas como entrada do sudo
+DEBIAN_SSH_USER=vboxuser
+DEBIAN_SSH_PRIVATE_KEY=/etc/console-n2/ssh/id_ed25519
+DEBIAN_SSH_KNOWN_HOSTS=/etc/console-n2/ssh/known_hosts
+DEBIAN_SSH_STRICT_HOST_KEY=true
+DEBIAN_SSH_PASSWORD=troque-me
+
+# Agentes
+DEBIAN_AGENT_TOKEN=gere-com-openssl-rand-hex-32
+VDI_AGENT_URL=http://192.168.56.1:8095
+VDI_AGENT_TOKEN=gere-com-openssl-rand-hex-32
+
+# Serviços de arquivos e correio
+DEBIAN_FTP_PASSWORD=troque-me
+APP_MAIL_SENHAS_ALUNO=troque-me
+APP_MAIL_SENHAS_SUPORTE=troque-me

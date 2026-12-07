@@ -1,0 +1,32 @@
+Saída de tests/e2e/t01_funcional.py - 07/12/2026 13:37, Windows -> https://192.168.56.10:8443
+(trechos de texto das páginas encurtados pelo próprio script)
+
+1 login admin -> https://192.168.56.10:8443/dashboard
+  HSTS: max-age=31536000 ; includeSubDomains | CSP: default-src 'self'; script-src 'self' ht | X-Corr: 1bc7d92e-69f0-4f05-bf35-b2d6b3febcc5
+  cookie secure=True httpOnly=True sameSite=Strict
+2 SSH: ... Teste de conexão conectado Autenticação chave pública (id_ed25519) Chave do servidor ssh-ed25519 fd:71:4c:b5:af:ef:ce:87:06:6a:4c:fb:06:9e:9f:ee:94:df:f4:1d:a0:20:19:7c:88...
+3 envio duplo -> https://192.168.56.10:8443/tarefas/1 | https://192.168.56.10:8443/tarefas/1 | mesma tarefa: True
+  tarefa: Tarefa #1 restart vsftpd em Debian-Servidor · solicitada por admin Estado CONCLUIDA Solicitada 07/12/2026 13:37:31 Serviço antes active Serviço depois active ... Retorno estado verificado: active Correlação 67993980-c24e-40b1-ba7e-669211a18d41
+  concorrentes -> https://192.168.56.10:8443/tarefas/2 | https://192.168.56.10:8443/servicos   (segunda recusada: tarefa em andamento no mesmo serviço)
+  /tarefas: 2 07/12 13:37:33 restart vsftpd admin CONCLUIDA active → active 362 ms | 1 07/12 13:37:31 restart vsftpd ...
+4 logs service=apache2&lines=500 -> página Logs técnicos (50 linhas por página, mais recentes primeiro)
+4 logs service=vsftpd&lines=100 -> idem
+4 logs service=postfix&nivel=erro&lines=2000 -> idem
+4 logs service=geral&q=console&lines=1000 -> idem
+4 logs service=pki -> idem
+4 logs service=../../etc/shadow -> fonte fora da lista: volta para "geral"
+5 auditoria RECUSADO: filtros Usuário / Resultado (todos SUCESSO RECUSADO FALHA RESULTADO_DESCONHECIDO SOLICITADA ...)
+  CSV 200 text/csv;charset=UTF-8 70 linhas; cab: instante;usuario;perfil;recurso;acao;resultado;correlacao;detalhes
+6 usuarios: Contas do console, perfis e caixas de e-mail atribuídas ... (novo operador op0cb8f criado com a caixa suporte)
+7 login op0cb8f -> https://192.168.56.10:8443/dashboard
+  operador abre caixa aluno -> /email?conta=aluno ... "A caixa aluno n[ão está atribuída a você]"
+  envio: Resultado do envio N2-20261207133814-201d 1. SMTP aceita pelo Postfix (SMTP 25) 2. Enviados gravada em suporte/Sent 3. Entrega encontrada em aluno/INBOX
+  operador GET /usuarios -> 302 https://192.168.56.10:8443/dashboard?erro=AcessoNegado
+  operador api tarefa -> 200
+8 leitor POST operar -> 302 https://192.168.56.10:8443/dashboard?erro=AcessoNegado
+  leitor /auditoria -> 302 https://192.168.56.10:8443/dashboard?erro=AcessoNegado
+10 VDI: Agente Windows Online 13839 MiB de RAM livre Instâncias em uso 0 / 2 Cota por usuário 1 instância(s) Disco livre no host 534.4 GB
+11 dashboard: Visão geral ... ao vivo coleta 13:38:25 CPU 0,0% média em janela de 500 ms Memória 70,4% 1,4 de 1,9 GiB (sem cache) Disco (/) 45,8% ...
+
+Item 9 (teste TLS) desta execução falhou por um erro de opção do openssl (-CRLfile); corrigido para -CRL e repetido em evidencias/pki/falha-1-nome.txt.
+O usuário de teste op0cb8f foi desativado depois do teste.

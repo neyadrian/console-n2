@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/chrome :: head('Tarefa')}"></head>
+<body>
+<aside th:replace="~{fragments/chrome :: sidebar('servicos')}"></aside>
+<main class="main-wrapper" id="conteudo">
+    <header th:replace="~{fragments/chrome :: userbar}"></header>
+    <div class="page-heading"><h1 th:text="|Tarefa #${t.id}|">Tarefa</h1>
+        <p th:text="|${t.acao} ${t.alvo} em Debian-Servidor · solicitada por ${t.solicitadoPor}|"></p></div>
+    <section class="content-card" id="tarefa" th:data-url="@{/api/tarefas/{id}(id=${t.id})}" th:data-login="@{/login}">
+        <dl class="facts mb-0">
+            <dt>Estado</dt><dd><span id="t-status" class="status" role="status" th:text="${t.status}"></span></dd>
+            <dt>Solicitada</dt><dd th:text="${#temporals.format(t.criadaEm, 'dd/MM/yyyy HH:mm:ss')}"></dd>
+            <dt>Serviço antes</dt><dd id="t-antes" th:text="${t.estadoAntes} ?: '—'"></dd>
+            <dt>Serviço depois</dt><dd id="t-depois" th:text="${t.estadoDepois} ?: '—'"></dd>
+            <dt>Duração</dt><dd id="t-duracao">—</dd>
+            <dt>Retorno</dt><dd id="t-msg" th:text="${t.mensagemRetorno} ?: '—'"></dd>
+            <dt>Correlação</dt><dd th:text="${t.correlationId}"></dd>
+        </dl>
+        <p class="note mt-3 mb-0">Sucesso só é mostrado depois que o agente confirma o estado do serviço. “Resultado desconhecido” significa que a operação pode ter ocorrido: confira o estado antes de repetir.</p>
+    </section>
+    <a th:href="@{/servicos}" class="btn btn-outline-secondary btn-sm">Voltar a Serviços</a>
+</main>
+<script th:src="@{/js/tarefa.js}"></script>
+</body>
+</html>

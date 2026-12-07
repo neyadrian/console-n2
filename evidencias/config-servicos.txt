@@ -1,0 +1,6 @@
+ssh MaxAuthTries 5 -> Configuração 'MaxAuthTries' de ssh atualizada de 6 para 5; serviço reiniciado e ativo; nova conexão SSH confirmada.
+ssh MaxAuthTries 99 -> Configuração recusada: MaxAuthTries deve estar entre 1 e 20.
+vsftpd max_clients 40 -> Configuração 'max_clients' de vsftpd atualizada de 50 para 40; serviço reiniciado e ativo.
+historico: ['vsftpd max_clients 50 40 admin Restaurar', 'ssh MaxAuthTries 6 5 admin Restaurar']
+restaurar -> Restauração concluída: Configuração 'max_clients' de vsftpd atualizada de 40 para 50; serviço reiniciado e ativo.
+restaurar -> Restauração concluída: Configuração 'max_clients' de vsftpd atualizada de 50 para 40; serviço reiniciado e ativo.

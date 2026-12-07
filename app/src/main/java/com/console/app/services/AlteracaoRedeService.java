@@ -1,6 +1,5 @@
 package com.console.app.services;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -17,23 +16,18 @@ public class AlteracaoRedeService {
 
     private final SshService sshService;
     private final AuditoriaService auditoriaService;
-    private final String senhaSudo;
     private final String executor;
 
-    public AlteracaoRedeService(SshService sshService, AuditoriaService auditoriaService,
-                               @Value("${debian.server.ssh.password}") String senhaSudo) throws IOException {
+    public AlteracaoRedeService(SshService sshService, AuditoriaService auditoriaService) throws IOException {
         this.sshService = sshService;
         this.auditoriaService = auditoriaService;
-        this.senhaSudo = senhaSudo;
         try (var script = new ClassPathResource("scripts/alterar_rede.py").getInputStream()) {
             executor = Base64.getEncoder().encodeToString(script.readAllBytes());
         }
     }
 
     public void executar(String recurso, String evento, String detalhe, String modulo, String operacao, String... argumentos) {
-        StringBuilder comando = new StringBuilder("printf '%s\\n' ")
-                .append(aspasShell(senhaSudo))
-                .append(" | sudo -S -p '' /usr/bin/python3 -c ")
+        StringBuilder comando = new StringBuilder("/usr/bin/python3 -c ")
                 .append(aspasShell("import base64; exec(base64.b64decode('" + executor + "'))"))
                 .append(" ").append(aspasShell(modulo))
                 .append(" ").append(aspasShell(operacao));
@@ -42,7 +36,8 @@ public class AlteracaoRedeService {
             comando.append(" ").append(aspasShell(codificado));
         }
 
-        String resposta = sshService.executeCommand(comando.toString()).trim();
+        // A senha do sudo vai pela entrada padrão (SshService.sudo), não pela linha de comando.
+        String resposta = sshService.sudo(comando.toString(), 60_000).saida().trim();
         if (SUCESSO.equals(resposta)) {
             auditoriaService.registrar(recurso, evento, "SUCESSO", detalhe);
             return;

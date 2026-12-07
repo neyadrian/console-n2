@@ -1,0 +1,9 @@
+1004 -> Certificado de descartavel.empresa.test renovado: serial 1005 emitido e 1004 revogado (substituído).
+1002 -> Certificado de site.empresa.test renovado: serial 1006 emitido e 1002 revogado (substituído); Apache recarregado com o novo certificado.
+['1006 /C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test 271207170324Z VALIDO Renovar Revogar', '1005 /C=BR/ST=CE/O=ConsoleN2/CN=descartavel.empresa.test 271207170321Z VALIDO Renovar Revogar', '1004 /C=BR/ST=CE/O=ConsoleN2/CN=descartavel.empresa.test 271207164602Z REVOGADO ', '1003 /CN=console.empresa.test 271207163534Z VALIDO Renovar Revogar', '1002 /C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test 271205180229Z REVOGADO ', '1001 /C=BR/ST=CE/O=ConsoleN2/CN=descartavel.empresa.test 271205175222Z REVOGADO ', '1000 /C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test 271205175005Z VALIDO Renovar Revogar']
+site.empresa.test -> 192.168.100.10 (DNS interno)
+subject=C=BR, ST=CE, O=ConsoleN2, CN=site.empresa.test
+issuer=C=BR, ST=CE, O=ConsoleN2, CN=CA Interna empresa.test
+notBefore=Dec  7 17:03:24 2026 GMT
+notAfter=Dec  7 17:03:24 2027 GMT
+Verify return code: 0 (ok)

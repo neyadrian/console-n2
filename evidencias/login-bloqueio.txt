@@ -1,0 +1,7 @@
+1 leitor x -> /login?error | Usuário ou senha inválidos.
+2 leitor x -> /login?error | Usuário ou senha inválidos.
+3 leitor x -> /login?error | Usuário ou senha inválidos.
+4 leitor x -> /login?error | Usuário ou senha inválidos.
+5 leitor x -> /login?error | Usuário ou senha inválidos.
+6 leitor 123 -> /login?bloqueado | 
+7 admin 123 -> /login?bloqueado | 

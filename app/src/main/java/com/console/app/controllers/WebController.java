@@ -55,6 +55,9 @@ public class WebController {
     @Autowired
     private PkiService pkiService;
 
+    @Autowired
+    private TarefaService tarefaService;
+
     @GetMapping("/login")
     public String login() {
         return "login";
@@ -65,86 +68,30 @@ public class WebController {
         return "dashboard";
     }
 
-    @GetMapping("/logs")
-    public String viewLogs(@RequestParam(value = "service", required = false, defaultValue = "geral") String service,
-                           @RequestParam(value = "lines", required = false, defaultValue = "50") int lines,
-                           Model model) {
-
-        // Limita a quantidade de linhas para segurança
-        int safeLines = Math.min(Math.max(lines, 10), 200);
-
-        String command;
-        String pass = "123456";
-
-        switch (service.toLowerCase()) {
-            case "apache2":
-            case "apache":
-                // Força a leitura do access.log com sudo
-                command = "echo '" + pass + "' | sudo -S tail -n " + safeLines + " /var/log/apache2/access.log 2>/dev/null || journalctl -u apache2 -n " + safeLines + " --no-pager";
-                break;
-
-            case "vsftpd":
-            case "ftp":
-                command = "echo '" + pass + "' | sudo -S journalctl -u vsftpd -n " + safeLines + " --no-pager || echo '" + pass + "' | sudo -S tail -n " + safeLines + " /var/log/vsftpd.log 2>/dev/null";
-                break;
-
-            case "postfix":
-            case "smtp":
-                command = "echo '" + pass + "' | sudo -S journalctl -u postfix -n " + safeLines + " --no-pager || echo '" + pass + "' | sudo -S tail -n " + safeLines + " /var/log/mail.log 2>/dev/null";
-                break;
-
-            case "dovecot":
-            case "imap":
-                command = "echo '" + pass + "' | sudo -S journalctl -u dovecot -n " + safeLines + " --no-pager || echo '" + pass + "' | sudo -S tail -n " + safeLines + " /var/log/mail.log 2>/dev/null";
-                break;
-
-            case "ssh":
-                command = "echo '" + pass + "' | sudo -S journalctl -u ssh -n " + safeLines + " --no-pager";
-                break;
-
-            case "bind9":
-                command = "journalctl -u named -n " + safeLines + " --no-pager";
-                break;
-
-            case "kea-dhcp4-server":
-                command = "journalctl -u kea-dhcp4-server -n " + safeLines + " --no-pager";
-                break;
-
-            default:
-                service = "geral";
-                command = "echo '" + pass + "' | sudo -S journalctl -n " + safeLines + " --no-pager";
-                break;
-        }
-
-        String logsDebian = sshService.executeCommand(command);
-
-        model.addAttribute("logs", logsDebian);
-        model.addAttribute("selectedService", service);
-        model.addAttribute("selectedLines", safeLines);
-
-        return "logs";
-    }
-
     @GetMapping("/servicos")
     public String viewServicos(Model model) {
         model.addAttribute("metricas", debianMetricsService.getMetricsData());
         model.addAttribute("configs", servicoConfigService.lerConfiguracoesAtuais());
         model.addAttribute("historicoConfigs", versaoRepository.findTop15ByOrderByAplicadoEmDesc());
+        model.addAttribute("tarefas", tarefaService.recentes());
+        model.addAttribute("chave", java.util.UUID.randomUUID().toString());
         return "servicos";
     }
 
-    // Iniciar, Parar ou Reiniciar serviço (com confirmação no frontend e validação no backend)
+    // Iniciar, parar ou reiniciar: cria uma tarefa e leva à tela de acompanhamento pelo identificador.
     @PostMapping("/servicos/operar")
     public String operarServico(@RequestParam String servico,
                                 @RequestParam String acao,
+                                @RequestParam(required = false) String chave,
+                                Authentication authentication,
                                 RedirectAttributes redirectAttributes) {
         try {
-            String resultado = debianAgentService.controlarServico(servico, acao);
-            redirectAttributes.addFlashAttribute("mensagemSucesso", resultado);
+            var t = tarefaService.solicitar(servico, acao, chave, authentication);
+            return "redirect:/tarefas/" + t.getId();
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("mensagemErro", "Erro: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+            return "redirect:/servicos";
         }
-        return "redirect:/servicos";
     }
 
     // Alterar configuração validada (Apenas ADMINISTRADOR)
@@ -172,12 +119,6 @@ public class WebController {
             redirectAttributes.addFlashAttribute("mensagemErro", "Falha ao restaurar: " + e.getMessage());
         }
         return "redirect:/servicos";
-    }
-
-    @GetMapping("/auditoria")
-    public String viewAuditoria(Model model) {
-        model.addAttribute("registros", auditoriaService.consultarLogsPorPermissao());
-        return "auditoria";
     }
 
     @GetMapping("/dns")
@@ -279,9 +220,10 @@ public class WebController {
 
     @PostMapping("/vdi/solicitar")
     public String solicitarVm(@RequestParam(defaultValue = "BASICO") String perfil,
+                              @RequestParam(required = false) String chave,
                               RedirectAttributes redirectAttributes) {
         try {
-            redirectAttributes.addFlashAttribute("mensagemSucesso", vdiService.solicitarNovaVm(perfil));
+            redirectAttributes.addFlashAttribute("mensagemSucesso", vdiService.solicitarNovaVm(perfil, chave));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
         }
@@ -302,10 +244,12 @@ public class WebController {
 
     @GetMapping("/pki")
     public String viewPki(@RequestParam(value = "testeHost", required = false, defaultValue = "192.168.100.10") String testeHost,
+                          @RequestParam(value = "testePorta", defaultValue = "443") int testePorta,
                           Model model) {
         model.addAttribute("pki", pkiService.obterEstadoPki());
-        model.addAttribute("resultadoTls", pkiService.testarHandshakeTls(testeHost));
+        model.addAttribute("resultadoTls", pkiService.testarHandshakeTls(testeHost, testePorta));
         model.addAttribute("testeHostAtual", testeHost);
+        model.addAttribute("testePortaAtual", testePorta == 8443 ? 8443 : 443);
         return "pki";
     }
 
@@ -338,6 +282,16 @@ public class WebController {
     public String revogarCertificado(@RequestParam String serial, RedirectAttributes redirectAttributes) {
         try {
             redirectAttributes.addFlashAttribute("mensagemSucesso", pkiService.revogarCertificado(serial));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
+        }
+        return "redirect:/pki";
+    }
+
+    @PostMapping("/pki/renovar")
+    public String renovarCertificado(@RequestParam String serial, RedirectAttributes redirectAttributes) {
+        try {
+            redirectAttributes.addFlashAttribute("mensagemSucesso", pkiService.renovarCertificado(serial));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("mensagemErro", e.getMessage());
         }

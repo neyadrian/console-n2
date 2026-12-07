@@ -25,8 +25,6 @@ public class ServicoConfigService {
     @Autowired
     private ConfiguracaoVersaoRepository versaoRepository;
 
-    @Value("${debian.server.ssh.password:123456}")
-    private String sudoPass;
 
     public Map<String, String> lerConfiguracoesAtuais() {
         Map<String, String> configs = new HashMap<>();
@@ -43,7 +41,7 @@ public class ServicoConfigService {
         String dovecotMax = sshService.executeCommand("doveconf -h mail_max_userip_connections 2>/dev/null || grep -E '^\\s*mail_max_userip_connections' /etc/dovecot/conf.d/20-imap.conf | awk '{print $3}'").trim();
         configs.put("dovecot_max_conn", dovecotMax.isEmpty() ? "10 (padrão)" : dovecotMax);
 
-        String sshTries = sshService.executeCommand("echo '" + sudoPass + "' | sudo -S sshd -T | grep -i '^maxauthtries ' | awk '{print $2}'").trim();
+        String sshTries = sshService.sudo("sshd -T | grep -i '^maxauthtries ' | awk '{print $2}'").saida().trim();
         configs.put("ssh_max_tries", sshTries.isEmpty() ? "6" : sshTries);
 
         return configs;
@@ -99,7 +97,7 @@ public class ServicoConfigService {
                     auditoriaService.registrar("CONFIG:ssh", "ALTERAR_MAX_AUTH_TRIES", "RECUSADO", "Valor fora da faixa (1-20): " + novoValor);
                     throw new IllegalArgumentException("MaxAuthTries deve estar entre 1 e 20.");
                 }
-                valorAnterior = sshService.executeCommand("echo '" + sudoPass + "' | sudo -S sshd -T | grep -i '^maxauthtries ' | awk '{print $2}'").trim();
+                valorAnterior = sshService.sudo("sshd -T | grep -i '^maxauthtries ' | awk '{print $2}'").saida().trim();
                 cmdBackup = "cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak_n2";
                 cmdAplicar = "grep -qE '^#*MaxAuthTries' /etc/ssh/sshd_config && sed -i 's/^#*MaxAuthTries.*/MaxAuthTries " + novoValor + "/' /etc/ssh/sshd_config || echo 'MaxAuthTries " + novoValor + "' >> /etc/ssh/sshd_config";
                 cmdValidar = "sshd -t"; // Valida a sintaxe antes de reiniciar o SSH!
@@ -110,18 +108,37 @@ public class ServicoConfigService {
                 throw new IllegalArgumentException("Parâmetro de configuração não suportado.");
         }
 
-        String scriptExecucao = String.format(
-                "echo '%s' | sudo -S bash -c \"%s && %s && (%s || (%s && exit 1))\"",
-                sudoPass, cmdBackup, cmdAplicar, cmdValidar, cmdRollback
-        );
-
-        String saida = sshService.executeCommand(scriptExecucao);
-        if (saida.contains("Erro SSH")) {
-            auditoriaService.registrar("CONFIG:" + servico, "ALTERAR_" + parametro.toUpperCase(), "FALHA", "Falha na validação/aplicação (rollback acionado): " + saida);
-            return "Falha ao aplicar configuração (arquivo original preservado): " + saida;
+        // backup -> aplica -> valida; se a validação falhar, restaura o arquivo e sai com código 1.
+        String script = cmdBackup + " && " + cmdAplicar + " && { " + cmdValidar + " || { " + cmdRollback + "; exit 1; }; }";
+        SshService.Resultado r = sshService.sudo(script, 30_000);
+        if (r.codigo() == -2 || r.codigo() == -1) {
+            auditoriaService.registrar("CONFIG:" + servico, "ALTERAR_" + parametro.toUpperCase(), "RESULTADO_DESCONHECIDO", r.mensagem());
+            throw new IllegalStateException("Sem confirmação do Debian (" + r.mensagem() + "). Confira o valor atual antes de repetir.");
+        }
+        if (!r.ok()) {
+            auditoriaService.registrar("CONFIG:" + servico, "ALTERAR_" + parametro.toUpperCase(), "RECUSADO",
+                    "Validação recusou a alteração; arquivo anterior restaurado: " + r.mensagem());
+            throw new IllegalArgumentException("A validação do " + servico + " recusou o valor; a configuração anterior foi mantida.");
         }
 
         debianAgentService.controlarServico(servico, "restart");
+
+        // Verificação posterior: o serviço precisa voltar ativo; se não voltar, restaura e reinicia.
+        String estado = sshService.executar("sleep 1; systemctl is-active " + servico).saida().trim();
+        if (!"active".equals(estado)) {
+            sshService.sudo(cmdRollback + " && systemctl restart " + servico, 30_000);
+            auditoriaService.registrar("CONFIG:" + servico, "ALTERAR_" + parametro.toUpperCase(), "FALHA",
+                    "Serviço ficou '" + estado + "' após reiniciar; configuração anterior restaurada.");
+            throw new IllegalStateException(servico + " não voltou ativo com o novo valor; a configuração anterior foi restaurada.");
+        }
+        if ("ssh".equals(servico)) {
+            Map<String, String> teste = sshService.testarConexao();
+            if (!"true".equals(teste.get("ok"))) {
+                auditoriaService.registrar("CONFIG:ssh", "ALTERAR_MAXAUTHTRIES", "FALHA", "Nova conexão falhou: " + teste.get("erro"));
+                throw new IllegalStateException("O SSH reiniciou, mas uma nova conexão falhou: " + teste.get("erro")
+                        + ". Use o agente (porta 8090) ou o console da VM para restaurar.");
+            }
+        }
 
         ConfiguracaoVersao versao = new ConfiguracaoVersao();
         versao.setServico(servico);
@@ -138,7 +155,8 @@ public class ServicoConfigService {
                 String.format("Diff: %s -> %s", valorAnterior, novoValor)
         );
 
-        return String.format("Configuração '%s' de %s atualizada de %s para %d e serviço reiniciado com sucesso!", parametro, servico, valorAnterior, novoValor);
+        return String.format("Configuração '%s' de %s atualizada de %s para %d; serviço reiniciado e ativo%s", parametro, servico, valorAnterior, novoValor,
+                "ssh".equals(servico) ? "; nova conexão SSH confirmada." : ".");
     }
 
     public String restaurarUltimaVersao(Long versaoId) {

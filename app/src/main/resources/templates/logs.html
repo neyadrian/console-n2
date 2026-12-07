@@ -3,59 +3,46 @@
 <head th:replace="~{fragments/chrome :: head('Logs técnicos')}"></head>
 <body>
 <div th:replace="~{fragments/chrome :: sidebar('logs')}"></div>
-
 <main class="main-wrapper" id="conteudo">
     <div th:replace="~{fragments/chrome :: userbar}"></div>
-    
-    <div th:replace="~{fragments/chrome :: heading('Logs técnicos', 'Consulte os eventos recentes por serviço do Debian.', 'journal-text')}"></div>
+    <div th:replace="~{fragments/chrome :: heading('Logs técnicos', 'Eventos dos serviços do Debian, lidos pela conta técnica (grupos adm e systemd-journal).', 'journal-text')}"></div>
 
-    <!-- Filtros de Serviço e Quantidade de Linhas (Requisito Seção 3 e 7.6) -->
-    <div class="content-card mb-4">
-        <form th:action="@{/logs}" method="get" class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label" for="servicoLog">Serviço</label>
-                <select id="servicoLog" name="service" class="form-select">
-                    <option value="geral" th:selected="${selectedService == 'geral'}">Todos os Serviços (Geral - journalctl)</option>
-                    <option value="apache2" th:selected="${selectedService == 'apache2'}">Apache Web Server (apache2 / access.log)</option>
-                    <option value="vsftpd" th:selected="${selectedService == 'vsftpd'}">vsftpd (FTP Server)</option>
-                    <option value="postfix" th:selected="${selectedService == 'postfix'}">Postfix (SMTP Mail)</option>
-                    <option value="dovecot" th:selected="${selectedService == 'dovecot'}">Dovecot (IMAP Mail)</option>
-                    <option value="ssh" th:selected="${selectedService == 'ssh'}">OpenSSH Daemon (ssh)</option>
-                    <option value="bind9" th:selected="${selectedService == 'bind9'}">DNS (BIND)</option>
-                    <option value="kea-dhcp4-server" th:selected="${selectedService == 'kea-dhcp4-server'}">DHCP (Kea)</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label" for="quantidadeLogs">Quantidade de linhas</label>
-                <select id="quantidadeLogs" name="lines" class="form-select">
-                    <option value="30" th:selected="${selectedLines == 30}">30 linhas</option>
-                    <option value="50" th:selected="${selectedLines == 50}">50 linhas</option>
-                    <option value="100" th:selected="${selectedLines == 100}">100 linhas</option>
-                </select>
-            </div>
-            <div class="col-md-4">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-filter me-1"></i> Consultar Logs no Debian
-                </button>
-            </div>
+    <section class="content-card">
+        <form th:action="@{/logs}" method="get" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="svc">Fonte</label>
+                <select id="svc" name="service" class="form-select form-select-sm">
+                    <option th:each="s : ${servicos}" th:value="${s}" th:text="${s}" th:selected="${s == selectedService}"></option>
+                </select></div>
+            <div class="col-md-2"><label class="form-label" for="jan">Ler últimas</label>
+                <select id="jan" name="lines" class="form-select form-select-sm">
+                    <option th:each="n : ${ {100, 500, 1000, 2000} }" th:value="${n}" th:text="|${n} linhas|" th:selected="${n == selectedLines}"></option>
+                </select></div>
+            <div class="col-md-2"><label class="form-label" for="niv">Gravidade</label>
+                <select id="niv" name="nivel" class="form-select form-select-sm">
+                    <option value="todos" th:selected="${nivel == 'todos'}">todas</option>
+                    <option value="aviso" th:selected="${nivel == 'aviso'}">avisos e erros</option>
+                    <option value="erro" th:selected="${nivel == 'erro'}">só erros</option>
+                </select></div>
+            <div class="col-md-3"><label class="form-label" for="q">Contém</label>
+                <input id="q" name="q" th:value="${q}" maxlength="80" class="form-control form-control-sm" placeholder="texto, IP, usuário..."></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100">Filtrar</button></div>
         </form>
-    </div>
+    </section>
 
-    <!-- Terminal de Logs -->
-    <div class="content-card p-0 overflow-hidden">
-        <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center bg-dark">
-            <span class="text-light">
-                <i class="bi bi-terminal me-2 text-info"></i>
-                Visualizando: <span class="badge bg-secondary" th:text="${selectedService}">geral</span>
-                (<span th:text="${selectedLines}">50</span> linhas)
-            </span>
-            <a th:href="@{/logs(service=${selectedService}, lines=${selectedLines})}" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-arrow-clockwise me-1"></i> Atualizar Agora
-            </a>
+    <section class="content-card">
+        <div class="card-head">
+            <h2><span th:text="${selectedService}"></span> · <span th:text="${total}"></span> de <span th:text="${lidas}"></span> linhas</h2>
+            <span th:text="|página ${pagina} de ${paginas} · mais recentes primeiro|"></span>
         </div>
-        <pre class="console-output m-0 p-3" style="background:#111; color:#00ff66; font-family: monospace; max-height: 500px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;" th:text="${logs}">Nenhum log retornado pelo servidor...</pre>
-    </div>
+        <div th:if="${erroLeitura}" class="alert alert-danger py-2" th:text="|Leitura falhou: ${erroLeitura}|"></div>
+        <pre class="console-output" th:if="${!#lists.isEmpty(linhas)}"><th:block th:each="l : ${linhas}">[[${l}]]
+</th:block></pre>
+        <p th:if="${#lists.isEmpty(linhas)}" class="empty-state mb-0">Nenhuma linha corresponde ao filtro.</p>
+        <nav class="d-flex gap-2 mt-2" th:if="${paginas > 1}" aria-label="Páginas">
+            <a th:if="${pagina > 1}" class="btn btn-outline-secondary btn-sm" th:href="@{/logs(service=${selectedService}, lines=${selectedLines}, nivel=${nivel}, q=${q}, pagina=${pagina - 1})}">← Mais recentes</a>
+            <a th:if="${pagina < paginas}" class="btn btn-outline-secondary btn-sm" th:href="@{/logs(service=${selectedService}, lines=${selectedLines}, nivel=${nivel}, q=${q}, pagina=${pagina + 1})}">Mais antigas →</a>
+        </nav>
+    </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

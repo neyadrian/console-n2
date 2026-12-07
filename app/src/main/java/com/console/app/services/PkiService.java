@@ -1,16 +1,9 @@
 package com.console.app.services;
 
-import com.jcraft.jsch.ChannelExec;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.Session;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,101 +16,22 @@ public class PkiService {
 
     private static final int TIMEOUT_PADRAO_MS = 15_000;
     private static final int TIMEOUT_EMISSAO_MS = 60_000;
-
-    // Mesmas propriedades do restante do projeto (debian.server.*).
-    // A senha não tem valor padrão no código: vem do application.properties (que não deve ir para o Git).
-    @Value("${debian.server.ip:192.168.100.10}")
-    private String debianHost;
-
-    @Value("${debian.server.ssh.port:22}")
-    private int debianPort;
-
-    @Value("${debian.server.ssh.user:vboxuser}")
-    private String debianUser;
-
-    @Value("${debian.server.ssh.password}")
-    private String debianPassword;
+    /** Publica a CA e a CRL no Apache (http://site.empresa.test/pki/) para os clientes. */
+    private static final String PUBLICAR_CA = "mkdir -p /var/www/html/pki && cp /etc/pki/ca-n2/certs/ca-root.crt /var/www/html/pki/ca-root.crt && cp /etc/pki/ca-n2/crl/ca-n2.crl.pem /var/www/html/pki/ca-n2.crl && chmod 644 /var/www/html/pki/*";
 
     @Autowired
     private AuditoriaService auditoriaService;
 
-    private String execDebian(String cmd) throws Exception {
+    @Autowired
+    private SshService sshService;
+
+    private String execDebian(String cmd) {
         return execDebian(cmd, TIMEOUT_PADRAO_MS);
     }
 
-    /**
-     * Executa um script como root no Debian. Lança exceção se o código de saída não for 0
-     * (a mensagem é o stderr; nunca contém a senha) ou se estourar o tempo limite.
-     */
-    private String execDebian(String cmd, int timeoutMs) throws Exception {
-        JSch jsch = new JSch();
-        Session session = jsch.getSession(debianUser, debianHost, debianPort);
-        session.setPassword(debianPassword);
-        session.setConfig("StrictHostKeyChecking", "no");
-        session.setConfig("PreferredAuthentications", "password");
-        session.connect(5000);
-        ChannelExec channel = null;
-        try {
-            channel = (ChannelExec) session.openChannel("exec");
-            // A senha segue pela entrada padrão do sudo (-S), e não dentro da linha de comando.
-            channel.setCommand("sudo -S -p '' bash -c " + quoteBash(cmd));
-            InputStream in = channel.getInputStream();
-            InputStream err = channel.getErrStream();
-            OutputStream out = channel.getOutputStream();
-            channel.connect(5000);
-            out.write((debianPassword + "\n").getBytes(StandardCharsets.UTF_8));
-            out.flush();
-
-            ByteArrayOutputStream stdout = new ByteArrayOutputStream();
-            ByteArrayOutputStream stderr = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            long deadline = System.currentTimeMillis() + timeoutMs;
-
-            // Lê stdout e stderr juntos (ler um de cada vez pode travar) e só então consulta o código de saída.
-            while (true) {
-                drain(in, stdout, buf);
-                drain(err, stderr, buf);
-                if (channel.isClosed()) {
-                    drain(in, stdout, buf);
-                    drain(err, stderr, buf);
-                    break;
-                }
-                if (System.currentTimeMillis() > deadline) {
-                    throw new IOException("tempo esgotado aguardando o comando no Debian ("
-                            + (timeoutMs / 1000) + " s)");
-                }
-                Thread.sleep(25);
-            }
-
-            String outStr = stdout.toString(StandardCharsets.UTF_8).trim();
-            String errStr = stderr.toString(StandardCharsets.UTF_8).trim();
-            int exit = channel.getExitStatus();
-            if (exit != 0) {
-                String detalhe = !errStr.isEmpty() ? errStr
-                        : (!outStr.isEmpty() ? outStr : "código de saída " + exit);
-                throw new RuntimeException(detalhe);
-            }
-            return outStr;
-        } finally {
-            if (channel != null) {
-                channel.disconnect();
-            }
-            session.disconnect();
-        }
-    }
-
-    private static void drain(InputStream is, ByteArrayOutputStream target, byte[] buf) throws IOException {
-        while (is.available() > 0) {
-            int n = is.read(buf, 0, buf.length);
-            if (n < 0) {
-                break;
-            }
-            target.write(buf, 0, n);
-        }
-    }
-
-    private String quoteBash(String s) {
-        return "'" + s.replace("'", "'\"'\"'") + "'";
+    /** Executa como root no Debian pela camada SSH central; lança exceção se o código de saída não for 0. */
+    private String execDebian(String cmd, int timeoutMs) {
+        return sshService.sudoOuFalha(cmd, timeoutMs);
     }
 
     public Map<String, Object> obterEstadoPki() {
@@ -222,6 +136,7 @@ public class PkiService {
                         + "-subj '/C=BR/ST=CE/O=ConsoleN2/CN=CA Interna empresa.test' "
                         + "-config $D/openssl.cnf -extensions v3_ca -out $D/certs/ca-root.crt",
                 "openssl ca -config $D/openssl.cnf -gencrl -out $D/crl/ca-n2.crl.pem 2>/dev/null",
+                PUBLICAR_CA,
                 "echo CRIADA");
         try {
             String r = execDebian(script, TIMEOUT_EMISSAO_MS);
@@ -294,7 +209,7 @@ public class PkiService {
         try {
             String cmd = String.format(
                     "openssl ca -batch -config /etc/pki/ca-n2/openssl.cnf -revoke /etc/pki/ca-n2/newcerts/%1$s.pem && " +
-                            "openssl ca -config /etc/pki/ca-n2/openssl.cnf -gencrl -out /etc/pki/ca-n2/crl/ca-n2.crl.pem",
+                            "openssl ca -config /etc/pki/ca-n2/openssl.cnf -gencrl -out /etc/pki/ca-n2/crl/ca-n2.crl.pem && " + PUBLICAR_CA,
                     serial.toUpperCase()
             );
             execDebian(cmd, TIMEOUT_EMISSAO_MS);
@@ -303,6 +218,45 @@ public class PkiService {
         } catch (Exception e) {
             auditoriaService.registrar("PKI:SERIAL-" + serial, "REVOGAR_CERTIFICADO", "FALHA", e.getMessage());
             throw new RuntimeException("Falha ao revogar certificado: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Renovação: novo certificado (novo serial e nova validade) a partir do mesmo CSR e da mesma chave,
+     * seguida da revogação do anterior com motivo "superseded". Se o Apache usa esse certificado,
+     * a configuração é testada e o serviço recarregado; os clientes passam a receber o novo serial.
+     */
+    public String renovarCertificado(String serial) {
+        if (serial == null || !serial.matches("^[0-9A-Fa-f]{2,16}$")) {
+            throw new IllegalArgumentException("Número serial inválido.");
+        }
+        String s = serial.toUpperCase();
+        String script = "set -e; D=/etc/pki/ca-n2; S=" + s + "; "
+                + "awk -F'\t' -v s=\"$S\" '$4==s && $1==\"V\"{f=1} END{exit !f}' $D/index.txt "
+                + "|| { echo \"o certificado $S não está válido\"; exit 2; }; "
+                + "CN=$(openssl x509 -in $D/newcerts/$S.pem -noout -subject -nameopt multiline | sed -n 's/^ *commonName *= //p'); "
+                + "echo \"$CN\" | grep -qE '^[a-zA-Z0-9.-]{3,64}$' || { echo 'CN inválido'; exit 2; }; "
+                + "[ -f $D/certs/$CN.csr ] || { echo \"CSR de $CN não encontrado\"; exit 2; }; "
+                + "openssl ca -batch -config $D/openssl.cnf -days 365 -notext -md sha256 -in $D/certs/$CN.csr -out $D/certs/$CN.crt.novo 2>/dev/null; "
+                + "NOVO=$(openssl x509 -in $D/certs/$CN.crt.novo -noout -serial | cut -d= -f2); "
+                + "mv $D/certs/$CN.crt.novo $D/certs/$CN.crt; "
+                + "openssl ca -batch -config $D/openssl.cnf -revoke $D/newcerts/$S.pem -crl_reason superseded 2>/dev/null; "
+                + "openssl ca -config $D/openssl.cnf -gencrl -out $D/crl/ca-n2.crl.pem 2>/dev/null; " + PUBLICAR_CA + "; "
+                + "AP=nao; if grep -qs \"certs/$CN.crt\" /etc/apache2/sites-enabled/*.conf; then "
+                + "apache2ctl configtest 2>/dev/null && systemctl reload apache2 && AP=recarregado; fi; "
+                + "echo \"CN=$CN NOVO=$NOVO APACHE=$AP\"";
+        try {
+            String saida = execDebian(script, TIMEOUT_EMISSAO_MS).strip();
+            String linha = saida.lines().reduce((a, b) -> b).orElse("");
+            auditoriaService.registrar("PKI:SERIAL-" + s, "RENOVAR_CERTIFICADO", "SUCESSO", linha);
+            String cn = linha.replaceAll(".*CN=(\\S+).*", "$1");
+            String novoSerial = linha.replaceAll(".*NOVO=(\\S+).*", "$1");
+            boolean apache = linha.contains("APACHE=recarregado");
+            return "Certificado de " + cn + " renovado: serial " + novoSerial + " emitido e " + s
+                    + " revogado (substituído)" + (apache ? "; Apache recarregado com o novo certificado." : ".");
+        } catch (Exception e) {
+            auditoriaService.registrar("PKI:SERIAL-" + s, "RENOVAR_CERTIFICADO", "FALHA", e.getMessage());
+            throw new RuntimeException("Falha ao renovar certificado: " + e.getMessage());
         }
     }
 
@@ -316,22 +270,31 @@ public class PkiService {
      * Agora o resultado vem do próprio openssl s_client.
      */
     public String testarHandshakeTls(String alvo) {
+        return testarHandshakeTls(alvo, 443);
+    }
+
+    /** Portas aceitas: 443 (Apache) e 8443 (o próprio painel). */
+    public String testarHandshakeTls(String alvo, int porta) {
         String hostAlvo = (alvo != null && alvo.matches("^[a-zA-Z0-9.-]+$")) ? alvo : "192.168.100.10";
+        int p = (porta == 8443) ? 8443 : 443;
         try {
             String script =
-                    "H=" + hostAlvo + "; IP=$H; " +
+                    "H=" + hostAlvo + "; P=" + p + "; IP=$H; " +
                             // Nomes são resolvidos pelo BIND interno, não pelo resolvedor da NAT do Debian.
                             "if ! echo \"$H\" | grep -qE '^[0-9.]+$'; then " +
                             "IP=$(dig +short @127.0.0.1 \"$H\" A | grep -E '^[0-9.]+$' | tail -n 1); " +
                             "[ -n \"$IP\" ] || { echo \"$H não existe no DNS interno\"; exit 3; }; " +
                             "echo \"$H -> $IP (DNS interno)\"; fi; " +
-                            "out=$(echo | openssl s_client -connect \"$IP:443\" -servername \"$H\" -CAfile /etc/pki/ca-n2/certs/ca-root.crt 2>&1); " +
+                            "VH=''; [ \"$IP\" != \"$H\" ] && VH=\"-verify_hostname $H\"; " +
+                            // Confere cadeia, nome do host e a CRL publicada pela própria CA.
+                            "out=$(echo | openssl s_client -connect \"$IP:$P\" -servername \"$H\" $VH " +
+                            "-CAfile /etc/pki/ca-n2/certs/ca-root.crt -crl_check -CRL /etc/pki/ca-n2/crl/ca-n2.crl.pem 2>&1); " +
                             "echo \"$out\" | openssl x509 -noout -subject -issuer -dates 2>/dev/null " +
-                            "|| { echo \"Nenhum certificado recebido de $H:443\"; exit 3; }; " +
+                            "|| { echo \"Nenhum certificado recebido de $H:$P\"; exit 3; }; " +
                             "echo \"$out\" | grep 'Verify return code' | tail -n 1";
             return execDebian(script);
         } catch (Exception e) {
-            return "Falha no handshake TLS com " + hostAlvo + ":443 -> " + e.getMessage();
+            return "Falha no handshake TLS com " + hostAlvo + ":" + p + " -> " + e.getMessage();
         }
     }
 }

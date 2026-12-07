@@ -5,31 +5,56 @@
 <aside th:replace="~{fragments/chrome :: sidebar('auditoria')}"></aside>
 <main class="main-wrapper" id="conteudo">
     <header th:replace="~{fragments/chrome :: userbar}"></header>
-    <div th:replace="~{fragments/chrome :: heading('Auditoria', 'Histórico persistente de acessos e operações do console.', 'shield-check')}"></div>
+    <div th:replace="~{fragments/chrome :: heading('Auditoria', 'Trilha persistente de acessos, consultas, recusas e operações. Sem edição nem exclusão pelo painel.', 'shield-check')}"></div>
+
     <section class="content-card">
-        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
-            <h2>Eventos recentes</h2>
-            <span sec:authorize="hasRole('ADMINISTRADOR')" class="status align-self-start">Todos os usuários</span>
-            <span sec:authorize="hasRole('OPERADOR')" class="status align-self-start">Minhas ações</span>
+        <form th:action="@{/auditoria}" method="get" class="row g-2 align-items-end">
+            <div class="col-md-3" sec:authorize="hasRole('ADMINISTRADOR')"><label class="form-label" for="fu">Usuário</label>
+                <input id="fu" name="usuario" th:value="${fUsuario}" class="form-control form-control-sm"></div>
+            <div class="col-md-3"><label class="form-label" for="fr">Resultado</label>
+                <select id="fr" name="resultado" class="form-select form-select-sm">
+                    <option value="">todos</option>
+                    <option th:each="r : ${ {'SUCESSO','RECUSADO','FALHA','RESULTADO_DESCONHECIDO','SOLICITADA','PARCIAL','REPETIDA'} }" th:value="${r}" th:text="${r}" th:selected="${r == fResultado}"></option>
+                </select></div>
+            <div class="col-md-3"><label class="form-label" for="fq">Recurso, ação ou correlação</label>
+                <input id="fq" name="q" th:value="${fQ}" class="form-control form-control-sm"></div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/auditoria/exportar.csv(usuario=${fUsuario}, resultado=${fResultado}, q=${fQ})}">Exportar CSV</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="content-card">
+        <div class="card-head">
+            <h2 th:text="|${page.totalElements} eventos|"></h2>
+            <span sec:authorize="hasRole('ADMINISTRADOR')">escopo: todos os usuários</span>
+            <span sec:authorize="hasRole('OPERADOR')">escopo: suas ações</span>
         </div>
         <div class="table-responsive">
             <table class="custom-table">
-                <thead><tr><th>Horário</th><th>Usuário</th><th>Recurso e ação</th><th>Resultado</th><th>Detalhes</th></tr></thead>
+                <thead><tr><th>Instante</th><th>Usuário</th><th>Recurso</th><th>Ação</th><th>Resultado</th><th>Detalhes</th></tr></thead>
                 <tbody>
-                <tr th:each="evento : ${registros}">
-                    <td class="text-nowrap" th:text="${#temporals.format(evento.instante, 'dd/MM/yyyy HH:mm:ss')}"></td>
-                    <td><strong th:text="${evento.usuario}"></strong><br><small class="text-muted" th:text="${evento.perfil}"></small></td>
-                    <td><strong th:text="${evento.recurso}"></strong><br><small class="text-muted" th:text="${evento.acao}"></small></td>
-                    <td><span class="status" th:classappend="${evento.resultado}" th:text="${#strings.replace(evento.resultado, '_', ' ')}"></span></td>
-                    <td><details><summary>Ver registro</summary>
-                        <p class="mt-2 mb-1" th:text="${evento.detalhesSanitizados}"></p>
-                        <small class="text-muted">Correlação <code th:text="${evento.correlationId}"></code></small>
+                <tr th:each="e : ${registros}">
+                    <td class="mono text-nowrap" th:text="${#temporals.format(e.instante, 'dd/MM HH:mm:ss')}"></td>
+                    <td><span th:text="${e.usuario}"></span> <small class="text-muted" th:text="${e.perfil}"></small></td>
+                    <td><code th:text="${e.recurso}"></code></td>
+                    <td th:text="${e.acao}"></td>
+                    <td><span class="status" th:classappend="${e.resultado}" th:text="${#strings.replace(e.resultado, '_', ' ')}"></span></td>
+                    <td><details><summary class="small">ver</summary>
+                        <p class="small mb-1 mt-1" th:text="${e.detalhesSanitizados}"></p>
+                        <small class="text-muted">correlação <a th:href="@{/auditoria(q=${e.correlationId})}"><code th:text="${e.correlationId}"></code></a></small>
                     </details></td>
                 </tr>
-                <tr th:if="${registros.isEmpty()}"><td colspan="5" class="empty-state">Nenhum evento disponível para o seu perfil.</td></tr>
+                <tr th:if="${registros.isEmpty()}"><td colspan="6" class="empty-state">Nenhum evento.</td></tr>
                 </tbody>
             </table>
         </div>
+        <nav class="d-flex gap-2 mt-2" th:if="${page.totalPages > 1}">
+            <a th:unless="${page.first}" class="btn btn-outline-secondary btn-sm" th:href="@{/auditoria(usuario=${fUsuario}, resultado=${fResultado}, q=${fQ}, pagina=${page.number - 1})}">← Anteriores</a>
+            <span class="note align-self-center" th:text="|página ${page.number + 1} de ${page.totalPages}|"></span>
+            <a th:unless="${page.last}" class="btn btn-outline-secondary btn-sm" th:href="@{/auditoria(usuario=${fUsuario}, resultado=${fResultado}, q=${fQ}, pagina=${page.number + 1})}">Seguintes →</a>
+        </nav>
     </section>
 </main>
 </body>

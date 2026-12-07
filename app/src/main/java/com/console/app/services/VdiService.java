@@ -5,7 +5,10 @@ import com.console.app.repositories.InstanciaVdiRepository;
 import com.console.app.security.RoleCheck;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 @Service
 public class VdiService {
@@ -33,6 +39,17 @@ public class VdiService {
     private static final List<String> ESTADOS_RESERVADOS =
             List.of("SOLICITADA", "EM_CRIACAO", "INICIANDO", "DISPONIVEL", "INTERROMPIDA");
     private static final Set<String> ACOES = Set.of("ligar", "desligar", "excluir");
+    private static final Map<String, Set<String>> TRANSICOES = Map.of(
+            "ligar", Set.of("DESLIGADA"),
+            "desligar", Set.of("DISPONIVEL", "INICIANDO"),
+            "excluir", Set.of("DESLIGADA", "INTERROMPIDA", "FALHA"));
+    private static final Pattern CHAVE_VALIDA = Pattern.compile("^[A-Za-z0-9-]{8,64}$");
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "vdi-provisionamento");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final InstanciaVdiRepository vdiRepository;
     private final AuditoriaService auditoriaService;
@@ -81,9 +98,27 @@ public class VdiService {
                 "slotsMax", CAPACIDADE_MAX_HOST, "cotaUsuario", COTA_MAX_POR_USUARIO);
     }
 
-    public synchronized String solicitarNovaVm(String perfil) {
+    /**
+     * Reserva a vaga e devolve imediatamente; o clone (até ~3 min) roda em segundo plano.
+     * A mesma chave de solicitação devolve a instância já criada (duplo clique, F5, reenvio).
+     * Cota e capacidade são verificadas e a vaga é gravada dentro do mesmo bloco sincronizado,
+     * então duas solicitações simultâneas não ultrapassam o limite.
+     */
+    public synchronized String solicitarNovaVm(String perfil, String chave) {
         Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
         String usuario = autenticacao.getName();
+        String perfilUsuario = autenticacao.getAuthorities().stream().findFirst()
+                .map(a -> a.getAuthority().replace("ROLE_", "")).orElse("?");
+        if (chave == null || !CHAVE_VALIDA.matcher(chave).matches()) {
+            throw new IllegalArgumentException("Solicitação sem identificador válido. Recarregue a página.");
+        }
+        var existente = vdiRepository.findByChaveSolicitacao(chave);
+        if (existente.isPresent()) {
+            InstanciaVdi vm = existente.get();
+            auditoriaService.registrar("VDI:" + vm.getNome(), "SOLICITAR_VM", "REPETIDA",
+                    "Mesma chave de solicitação; nenhuma nova VM criada");
+            return "Esta solicitação já foi registrada como " + vm.getNome() + " (" + vm.getEstado() + ").";
+        }
         String selecionado = perfil.toUpperCase(Locale.ROOT);
         if (!Set.of("BASICO", "AVANCADO").contains(selecionado)) {
             throw new IllegalArgumentException("Perfil de hardware inválido.");
@@ -112,34 +147,76 @@ public class VdiService {
         vm.setRamMb(ram);
         vm.setProprietario(usuario);
         vm.setEstado("EM_CRIACAO");
+        vm.setChaveSolicitacao(chave);
+        vm.setCorrelationId(AuditoriaService.correlacaoAtual());
         vdiRepository.save(vm);
-        String recurso = "VDI:" + vm.getNome();
-        auditoriaService.registrar(recurso, "SOLICITAR_VM", "SOLICITADA", vm.getPerfil());
+        auditoriaService.registrar("VDI:" + vm.getNome(), "SOLICITAR_VM", "SOLICITADA", vm.getPerfil());
 
-        HttpResponse<String> resposta;
+        Long id = vm.getId();
+        executor.submit(() -> provisionar(id, perfilUsuario));
+        return "Instância " + vm.getNome() + " reservada. O clone leva alguns minutos; esta página atualiza sozinha.";
+    }
+
+    /** Executado fora da requisição. Só grava FALHA quando o agente recusa explicitamente. */
+    void provisionar(Long id, String perfilUsuario) {
+        InstanciaVdi vm = vdiRepository.findById(id).orElse(null);
+        if (vm == null) return;
+        String recurso = "VDI:" + vm.getNome();
         try {
-            resposta = enviar(175, Map.of("acao", "criar", "nome", vm.getNome(), "cpus", cpus, "ramMb", ram));
+            HttpResponse<String> resposta = enviar(175, Map.of("acao", "criar", "nome", vm.getNome(),
+                    "cpus", vm.getCpus(), "ramMb", vm.getRamMb()));
             if (resposta.statusCode() == 200) {
                 vm.setUuidVirtualBox(UUID.fromString(mapper.readTree(resposta.body()).path("uuid").asText()).toString());
                 vm.setEstado("INICIANDO");
+                vm.setUltimoErro(null);
                 vdiRepository.save(vm);
-                auditoriaService.registrar(recurso, "PROVISIONAR_VM", "SUCESSO", "Clone iniciado pelo agente.");
-                return "Instância " + vm.getNome() + " iniciada. Atualize para acompanhar o endereço e o acesso RDP.";
+                auditoriaService.registrarComCorrelacao(vm.getCorrelationId(), vm.getProprietario(), perfilUsuario, recurso,
+                        "PROVISIONAR_VM", "SUCESSO", "Clone criado e iniciado pelo agente");
+                return;
             }
+            if (resposta.statusCode() < 500) {
+                String motivo = mensagemAgente(resposta);
+                vm.setEstado("FALHA");
+                vm.setUltimoErro(motivo);
+                vdiRepository.save(vm);
+                auditoriaService.registrarComCorrelacao(vm.getCorrelationId(), vm.getProprietario(), perfilUsuario, recurso,
+                        "PROVISIONAR_VM", "RECUSADO", motivo);
+                return;
+            }
+            vm.setUltimoErro("Agente respondeu HTTP " + resposta.statusCode());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw resultadoDesconhecido(recurso);
+            vm.setUltimoErro("Provisionamento interrompido");
         } catch (IOException | IllegalArgumentException e) {
-            throw resultadoDesconhecido(recurso);
+            vm.setUltimoErro("Sem confirmação do agente: " + e.getMessage());
         }
-        if (resposta.statusCode() >= 500) {
-            throw resultadoDesconhecido(recurso);
-        }
-        vm.setEstado("FALHA");
+        // Resultado desconhecido: a VM pode existir no VirtualBox. Mantém EM_CRIACAO e deixa
+        // atualizarProntidao reconciliar pelo nome (status) em vez de declarar falha às cegas.
         vdiRepository.save(vm);
-        String motivo = mensagemAgente(resposta);
-        auditoriaService.registrar(recurso, "PROVISIONAR_VM", "RECUSADO", motivo);
-        throw new IllegalStateException(motivo);
+        auditoriaService.registrarComCorrelacao(vm.getCorrelationId(), vm.getProprietario(), perfilUsuario, recurso,
+                "PROVISIONAR_VM", "RESULTADO_DESCONHECIDO", vm.getUltimoErro());
+    }
+
+    /** Ao iniciar o painel, confere com o VirtualBox toda instância que estava em andamento ou ativa. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void reconciliarAoIniciar() {
+        if (token.isBlank()) return;
+        List<InstanciaVdi> pendentes = vdiRepository.findByEstadoIn(ESTADOS_RESERVADOS);
+        executor.submit(() -> {
+            for (InstanciaVdi vm : pendentes) {
+                String antes = vm.getEstado();
+                atualizarProntidao(vm);
+                if (!antes.equals(vm.getEstado())) {
+                    auditoriaService.registrarComCorrelacao(vm.getCorrelationId(), "SISTEMA", "SISTEMA", "VDI:" + vm.getNome(),
+                            "RECONCILIAR", "SUCESSO", antes + " -> " + vm.getEstado() + " (confirmado no VirtualBox)");
+                }
+            }
+        });
+    }
+
+    @PreDestroy
+    void encerrar() {
+        executor.shutdownNow();
     }
 
     public void atualizarProntidao(InstanciaVdi vm) {
@@ -147,8 +224,9 @@ public class VdiService {
         try {
             HttpResponse<String> resposta = enviar(5, dadosInstancia(vm, "status"));
             if (resposta.statusCode() == 404) {
-                if ("EM_CRIACAO".equals(vm.getEstado()) && vm.getCriadaEm().isBefore(LocalDateTime.now().minusMinutes(3))) {
+                if ("EM_CRIACAO".equals(vm.getEstado()) && vm.getCriadaEm().isBefore(LocalDateTime.now().minusMinutes(4))) {
                     vm.setEstado("FALHA");
+                    vm.setUltimoErro("Instância não encontrada no VirtualBox 4 min após a solicitação");
                     vdiRepository.save(vm);
                 }
                 return;
@@ -193,6 +271,21 @@ public class VdiService {
         if (token.isBlank()) {
             throw new IllegalStateException("O agente VDI ainda não foi configurado.");
         }
+        if (!TRANSICOES.getOrDefault(acao, Set.of()).contains(vm.getEstado())) {
+            auditoriaService.registrar(recurso, evento, "RECUSADO", "Ação inválida no estado " + vm.getEstado());
+            throw new IllegalStateException("Não é possível " + acao + " uma instância no estado " + vm.getEstado() + ".");
+        }
+        if ("ligar".equals(acao)) {
+            synchronized (this) {
+                // Uma VM desligada não ocupa vaga; ao religar ela volta a disputar a capacidade do host.
+                if (vdiRepository.countByEstadoIn(ESTADOS_RESERVADOS) >= CAPACIDADE_MAX_HOST) {
+                    auditoriaService.registrar(recurso, evento, "RECUSADO", "Capacidade do host atingida");
+                    throw new IllegalStateException("A capacidade de instâncias ativas foi atingida. Desligue outra VM antes.");
+                }
+                vm.setEstado("INICIANDO");
+                vdiRepository.save(vm);
+            }
+        }
 
         HttpResponse<String> resposta;
         try {
@@ -207,6 +300,16 @@ public class VdiService {
         if (resposta.statusCode() != 200) {
             if (resposta.statusCode() >= 500) {
                 throw resultadoDesconhecido(recurso);
+            }
+            if ("ligar".equals(acao)) {
+                vm.setEstado("DESLIGADA");
+                vdiRepository.save(vm);
+            }
+            if ("excluir".equals(acao) && "FALHA".equals(vm.getEstado()) && resposta.statusCode() == 404) {
+                vm.setEstado("EXCLUIDA");
+                vdiRepository.save(vm);
+                auditoriaService.registrar(recurso, evento, "SUCESSO", "Clone com falha não existia no VirtualBox; registro encerrado.");
+                return "Registro de " + vm.getNome() + " encerrado (a VM não chegou a existir no VirtualBox).";
             }
             String motivo = mensagemAgente(resposta);
             auditoriaService.registrar(recurso, evento, "RECUSADO", motivo);

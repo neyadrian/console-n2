@@ -3,12 +3,54 @@ package com.console.app.services;
 import com.jcraft.jsch.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.util.*;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Camada de comunicação com o Debian por SSH.
+ *
+ * - Autenticação por chave quando {@code debian.server.ssh.private-key} aponta para um arquivo; senão, por senha.
+ * - Identidade do servidor verificada contra {@code debian.server.ssh.known-hosts}
+ *   (StrictHostKeyChecking=yes). Sem o arquivo, a conexão é recusada, exceto se
+ *   {@code debian.server.ssh.strict-host-key=false} for configurado explicitamente.
+ * - {@link #sudo(String, int)} envia a senha do sudo pela entrada padrão; ela não aparece na linha de comando.
+ * - Todo comando tem tempo limite e devolve código de saída, stdout e stderr.
+ */
 @Service
 public class SshService {
+
+    public record Resultado(int codigo, String saida, String erro, long duracaoMs) {
+        public boolean ok() { return codigo == 0; }
+        public String mensagem() { return !erro.isBlank() ? erro : (!saida.isBlank() ? saida : "código de saída " + codigo); }
+    }
+
+    public static final int TIMEOUT_PADRAO_MS = 15_000;
+    private static final Pattern HOSTNAME = Pattern.compile("^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$");
+
+    /** Logs que podem ser consultados: id -> comando fixo (sem entrada do usuário além do número de linhas). */
+    private static final Map<String, String> LOGS = Map.of(
+            "geral", "journalctl -n %d --no-pager -o short-iso",
+            "apache2", "tail -n %d /var/log/apache2/access.log /var/log/apache2/error.log",
+            "vsftpd", "journalctl -u vsftpd -n %d --no-pager -o short-iso",
+            "postfix", "journalctl -u postfix -n %d --no-pager -o short-iso",
+            "dovecot", "journalctl -u dovecot -n %d --no-pager -o short-iso",
+            "ssh", "journalctl -u ssh -n %d --no-pager -o short-iso",
+            "bind9", "journalctl -u named -n %d --no-pager -o short-iso",
+            "kea-dhcp4-server", "journalctl -u kea-dhcp4-server -n %d --no-pager -o short-iso",
+            "console-agent", "journalctl -u console-agent -n %d --no-pager -o short-iso",
+            "pki", "tail -n %d /var/log/apache2/error.log"
+    );
+    public static final List<String> LOGS_PERMITIDOS = List.of(
+            "geral", "apache2", "vsftpd", "postfix", "dovecot", "ssh", "bind9", "kea-dhcp4-server", "console-agent", "pki");
 
     @Value("${debian.server.ip:192.168.100.10}")
     private String host;
@@ -16,10 +58,143 @@ public class SshService {
     private int port;
     @Value("${debian.server.ssh.user:vboxuser}")
     private String user;
-    @Value("${debian.server.ssh.password:123456}")
+    @Value("${debian.server.ssh.password:}")
     private String password;
+    @Value("${debian.server.ssh.private-key:}")
+    private String privateKey;
+    @Value("${debian.server.ssh.known-hosts:}")
+    private String knownHosts;
+    @Value("${debian.server.ssh.strict-host-key:true}")
+    private boolean strictHostKey;
 
     private volatile String originalHostname = null;
+
+    // ------------------------------------------------------------------ execução
+
+    public Resultado executar(String comando) {
+        return executar(comando, null, TIMEOUT_PADRAO_MS);
+    }
+
+    /** Executa um script como root. A senha vai pela entrada padrão do sudo. */
+    public Resultado sudo(String script, int timeoutMs) {
+        return executar("sudo -S -p '' bash -c " + aspas(script), password + "\n", timeoutMs);
+    }
+
+    public Resultado sudo(String script) {
+        return sudo(script, TIMEOUT_PADRAO_MS);
+    }
+
+    /** Executa e lança exceção com a mensagem de erro se o código de saída não for 0. */
+    public String sudoOuFalha(String script, int timeoutMs) {
+        Resultado r = sudo(script, timeoutMs);
+        if (!r.ok()) throw new IllegalStateException(r.mensagem());
+        return r.saida();
+    }
+
+    public Resultado executar(String comando, String entrada, int timeoutMs) {
+        long inicio = System.currentTimeMillis();
+        Session session = null;
+        ChannelExec channel = null;
+        try {
+            session = abrirSessao();
+            channel = (ChannelExec) session.openChannel("exec");
+            channel.setCommand(comando);
+            InputStream in = channel.getInputStream();
+            InputStream err = channel.getErrStream();
+            OutputStream out = channel.getOutputStream();
+            channel.connect(5000);
+            if (entrada != null) {
+                out.write(entrada.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            }
+            out.close();
+
+            ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+            ByteArrayOutputStream stderr = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            long limite = inicio + timeoutMs;
+            while (true) {
+                drenar(in, stdout, buf);
+                drenar(err, stderr, buf);
+                if (channel.isClosed()) {
+                    drenar(in, stdout, buf);
+                    drenar(err, stderr, buf);
+                    break;
+                }
+                if (System.currentTimeMillis() > limite) {
+                    // O comando pode ter sido executado: quem chama deve tratar como resultado desconhecido.
+                    return new Resultado(-2, stdout.toString(StandardCharsets.UTF_8).trim(),
+                            "tempo esgotado após " + timeoutMs / 1000 + " s (resultado desconhecido)",
+                            System.currentTimeMillis() - inicio);
+                }
+                Thread.sleep(20);
+            }
+            return new Resultado(channel.getExitStatus(),
+                    stdout.toString(StandardCharsets.UTF_8).trim(),
+                    stderr.toString(StandardCharsets.UTF_8).trim(),
+                    System.currentTimeMillis() - inicio);
+        } catch (Exception e) {
+            return new Resultado(-1, "", "Erro SSH: " + e.getMessage(), System.currentTimeMillis() - inicio);
+        } finally {
+            if (channel != null) channel.disconnect();
+            if (session != null) session.disconnect();
+        }
+    }
+
+    /** Compatibilidade: devolve stdout, ou "Erro SSH: ..." se a conexão falhar. */
+    public String executeCommand(String command) {
+        Resultado r = executar(command);
+        if (r.codigo() == -1) return r.erro();
+        return r.saida();
+    }
+
+    private Session abrirSessao() throws JSchException {
+        JSch jsch = new JSch();
+        if (!privateKey.isBlank() && Files.isReadable(Path.of(privateKey))) {
+            jsch.addIdentity(privateKey);
+        }
+        if (!knownHosts.isBlank() && Files.isReadable(Path.of(knownHosts))) {
+            jsch.setKnownHosts(knownHosts);
+        } else if (strictHostKey) {
+            throw new JSchException("arquivo known_hosts ausente (" + knownHosts + "): identidade do servidor não pode ser verificada");
+        }
+        Session session = jsch.getSession(user, host, port);
+        if (!password.isBlank()) session.setPassword(password);
+        session.setConfig("StrictHostKeyChecking", strictHostKey ? "yes" : "no");
+        session.setConfig("PreferredAuthentications", "publickey,password");
+        session.connect(5000);
+        return session;
+    }
+
+    /** Teste de conexão do módulo SSH: método de autenticação e chave do servidor verificada. */
+    public Map<String, String> testarConexao() {
+        long inicio = System.currentTimeMillis();
+        Session session = null;
+        try {
+            session = abrirSessao();
+            HostKey hk = session.getHostKey();
+            String metodo = (!privateKey.isBlank() && Files.isReadable(Path.of(privateKey))) ? "chave pública (" + Path.of(privateKey).getFileName() + ")" : "senha";
+            ChannelExec ch = (ChannelExec) session.openChannel("exec");
+            ch.setCommand("hostname; whoami");
+            InputStream in = ch.getInputStream();
+            ch.connect(5000);
+            String saida = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+            ch.disconnect();
+            return Map.of(
+                    "ok", "true",
+                    "metodo", metodo,
+                    "hostKey", hk.getType() + " " + hk.getFingerPrint(new JSch()),
+                    "verificacao", strictHostKey ? "conferida com " + knownHosts : "DESLIGADA",
+                    "remoto", saida.replace("\n", " / "),
+                    "duracaoMs", String.valueOf(System.currentTimeMillis() - inicio));
+        } catch (Exception e) {
+            return Map.of("ok", "false", "erro", e.getMessage());
+        } finally {
+            if (session != null) session.disconnect();
+        }
+    }
+
+    // ------------------------------------------------------------------ operações predefinidas
 
     public String getCurrentHostname() {
         return executeCommand("hostname").trim();
@@ -33,157 +208,47 @@ public class SshService {
     }
 
     public String setHostname(String newHostname) {
-        String res = executeCommand("echo '" + password + "' | sudo -S hostnamectl set-hostname " + newHostname);
-        return res.contains("Erro") ? res : "Hostname alterado para: " + newHostname;
+        if (newHostname == null || !HOSTNAME.matcher(newHostname).matches()) {
+            return "Erro: hostname inválido.";
+        }
+        getOriginalHostname();
+        Resultado r = sudo("hostnamectl set-hostname " + newHostname);
+        return r.ok() ? "Hostname alterado para: " + newHostname : "Erro: " + r.mensagem();
     }
 
     public String restoreOriginalHostname() {
         String orig = getOriginalHostname();
-        String res = executeCommand("echo '" + password + "' | sudo -S hostnamectl set-hostname " + orig);
-        return res.contains("Erro") ? res : "Hostname restaurado para: " + orig;
-    }
-
-    public Map<String, String> getMetrics() {
-        Map<String, String> metrics = new HashMap<>();
-        try {
-            // 1. CPU Real
-            String cpuOut = executeCommand("export LC_ALL=C; top -bn1 | grep 'Cpu(s)' | awk '{print 100 - $8}'").trim();
-            if (!cpuOut.matches("[0-9]+(?:\\.[0-9]+)?")) {
-                metrics.put("erro", "O Debian não retornou uma leitura válida de CPU.");
-                return metrics;
-            }
-            metrics.put("cpu", cpuOut + "%");
-
-            // 2. RAM Real (Lê o comando free -m linha a linha)
-            String freeOut = executeCommand("export LC_ALL=C; free -m").trim();
-            String[] freeLines = freeOut.split("\n");
-            for (String line : freeLines) {
-                if (line.contains("Mem:")) {
-                    String[] parts = line.trim().split("\\s+");
-                    if (parts.length >= 3) {
-                        double total = Double.parseDouble(parts[1]);
-                        double used = Double.parseDouble(parts[2]);
-                        int percent = (int) ((used / total) * 100);
-                        metrics.put("ram", percent + "%");
-                        metrics.put("ramDetails", (int)used + " MB / " + (int)total + " MB");
-                    }
-                }
-            }
-
-            // 3. Disco Real (Lê o df -h da raiz)
-            String dfOut = executeCommand("export LC_ALL=C; df -h /").trim();
-            String[] dfLines = dfOut.split("\n");
-            if (dfLines.length >= 2) {
-                String[] dfParts = dfLines[1].trim().split("\\s+");
-                if (dfParts.length >= 4) {
-                    metrics.put("diskUsage", dfParts[2] + " / " + dfParts[1]);
-                }
-            }
-
-            // 4. Uptime e Hostname
-            metrics.put("uptime", executeCommand("uptime -p").replace("up ", "").trim());
-            metrics.put("hostname", executeCommand("hostname").trim());
-
-            // 5. Estado dos Serviços
-            String[] servicos = {"apache2", "vsftpd", "postfix", "dovecot", "ssh", "bind9", "kea-dhcp4-server"};
-            String[] estados = executeCommand("systemctl is-active " + String.join(" ", servicos)).split("\\R");
-            if (estados.length == servicos.length) {
-                for (int i = 0; i < servicos.length; i++) {
-                    metrics.put("svc_" + servicos[i], estados[i]);
-                }
-            }
-
-        } catch (Exception e) {
-            metrics.put("erro", "Falha ao processar métricas: " + e.getMessage());
-        }
-        return metrics;
+        Resultado r = sudo("hostnamectl set-hostname " + aspas(orig));
+        return r.ok() ? "Hostname restaurado para: " + orig : "Erro: " + r.mensagem();
     }
 
     /**
-     * Consulta inteligente dos Logs Técnicos no Debian.
-     * Diferencia o Apache (ficheiro direto via tail) dos demais serviços (journalctl).
+     * Logs por id da lista permitida. A conta técnica está nos grupos adm e systemd-journal,
+     * então a leitura não usa sudo.
      */
-    public String obterLogs(String servico, int quantidadeLinhas) {
-        int qtd = (quantidadeLinhas > 0) ? quantidadeLinhas : 50;
-        String s = (servico != null) ? servico.toLowerCase().trim() : "geral";
-        String comando;
-
-        switch (s) {
-            case "apache2":
-            case "apache":
-            case "http":
-                // O Apache grava no access.log do sistema
-                comando = "echo '" + password + "' | sudo -S tail -n " + qtd + " /var/log/apache2/access.log";
-                break;
-
-            case "vsftpd":
-            case "ftp":
-                // Tenta pelo journalctl, se vazio tenta pelo ficheiro de log direto
-                comando = "echo '" + password + "' | sudo -S journalctl -u vsftpd -n " + qtd + " --no-pager || echo '" + password + "' | sudo -S tail -n " + qtd + " /var/log/vsftpd.log";
-                break;
-
-            case "postfix":
-            case "smtp":
-                comando = "echo '" + password + "' | sudo -S journalctl -u postfix -n " + qtd + " --no-pager";
-                break;
-
-            case "dovecot":
-            case "imap":
-                comando = "echo '" + password + "' | sudo -S journalctl -u dovecot -n " + qtd + " --no-pager";
-                break;
-
-            case "ssh":
-            case "sshd":
-                comando = "echo '" + password + "' | sudo -S journalctl -u ssh -n " + qtd + " --no-pager";
-                break;
-
-            default:
-                // Visão Geral (logs do journalctl)
-                comando = "echo '" + password + "' | sudo -S journalctl -n " + qtd + " --no-pager";
-                break;
-        }
-
-        return executeCommand(comando);
+    public Resultado obterLogs(String servico, int linhas) {
+        String id = LOGS.containsKey(servico) ? servico : "geral";
+        int qtd = Math.min(Math.max(linhas, 10), 2000);
+        return executar("export LC_ALL=C.UTF-8; " + String.format(LOGS.get(id), qtd), null, TIMEOUT_PADRAO_MS);
     }
 
-    public String executeCommand(String command) {
-        Session session = null;
-        ChannelExec channel = null;
-        try {
-            JSch jsch = new JSch();
-            session = jsch.getSession(user, host, port);
-            session.setPassword(password);
-            session.setConfig("StrictHostKeyChecking", "no");
-            session.connect(3000);
+    // ------------------------------------------------------------------ utilitários
 
-            channel = (ChannelExec) session.openChannel("exec");
-            channel.setCommand(command);
-            InputStream in = channel.getInputStream();
-            channel.connect(3000);
-
-            ByteArrayOutputStream outStream = new ByteArrayOutputStream();
-            byte[] tmp = new byte[1024];
-            while (true) {
-                while (in.available() > 0) {
-                    int i = in.read(tmp, 0, 1024);
-                    if (i < 0) break;
-                    outStream.write(tmp, 0, i);
-                }
-                if (channel.isClosed()) {
-                    if (in.available() > 0) continue;
-                    break;
-                }
-                Thread.sleep(50);
-            }
-            return outStream.toString("UTF-8").trim();
-        } catch (Exception e) {
-            return "Erro SSH: " + e.getMessage();
-        } finally {
-            if (channel != null && channel.isConnected()) channel.disconnect();
-            if (session != null && session.isConnected()) session.disconnect();
+    private static void drenar(InputStream is, ByteArrayOutputStream destino, byte[] buf) throws IOException {
+        while (is.available() > 0) {
+            int n = is.read(buf, 0, buf.length);
+            if (n < 0) break;
+            destino.write(buf, 0, n);
         }
     }
+
+    public static String aspas(String s) {
+        return "'" + s.replace("'", "'\\''") + "'";
+    }
+
+    public String getHost() { return host; }
+    public String getUser() { return user; }
 
     public String uploadSftp(String remoteDir, String filename, InputStream inputStream) { return null; }
-    public List<String> listSftp(String remoteDir) { return new ArrayList<>(); }
+    public List<String> listSftp(String remoteDir) { return List.of(); }
 }

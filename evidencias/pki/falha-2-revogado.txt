@@ -1,0 +1,27 @@
+== Registro da CA (index.txt): V=válido R=revogado
+V	271205175005Z		1000	unknown	/C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test
+R	271205175222Z	261205175225Z	1001	unknown	/C=BR/ST=CE/O=ConsoleN2/CN=descartavel.empresa.test
+V	271205180229Z		1002	unknown	/C=BR/ST=CE/O=ConsoleN2/CN=site.empresa.test
+V	271207163534Z		1003	unknown	/CN=console.empresa.test
+
+== CRL publicada
+lastUpdate=Dec  5 17:52:25 2026 GMT
+nextUpdate=Jan  4 17:52:25 2027 GMT
+        Last Update: Dec  5 17:52:25 2026 GMT
+        Next Update: Jan  4 17:52:25 2027 GMT
+    Serial Number: 1001
+        Revocation Date: Dec  5 17:52:25 2026 GMT
+
+== Certificado descartavel.empresa.test em uso
+serial=1001
+subject=C=BR, ST=CE, O=ConsoleN2, CN=descartavel.empresa.test
+
+== Servidor TLS temporário (127.0.0.1:9443) com o certificado revogado
+-- sem consultar a CRL:
+Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+-- com a CRL da CA (como o teste do painel):
+verify error:num=23:certificate revoked
+Verify return code: 23 (certificate revoked)
+servidor temporário encerrado
