@@ -25,25 +25,70 @@ function duracao(seg) {
     return `${m} min`;
 }
 
-function chart(id, series, yMax) {
+const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function rgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Preenchimento em degradê sob cada linha, recalculado quando o gráfico muda de tamanho.
+function degrade(color) {
+    return ({ chart }) => {
+        const area = chart.chartArea;
+        if (!area) return rgba(color, 0);
+        const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+        g.addColorStop(0, rgba(color, .28));
+        g.addColorStop(1, rgba(color, 0));
+        return g;
+    };
+}
+
+function chart(id, series, yMax, sufixo) {
     if (typeof Chart === "undefined") return null;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.color = "#919bab";
     return new Chart($(id), {
         type: "line",
-        data: { labels: [], datasets: series.map(([label, color]) => ({ label, data: [], borderColor: color, borderWidth: 1.5, pointRadius: 0, tension: 0, fill: false })) },
+        data: {
+            labels: [],
+            datasets: series.map(([label, color]) => ({
+                label, data: [], borderColor: color, backgroundColor: degrade(color), fill: "origin",
+                borderWidth: 2, tension: .4, cubicInterpolationMode: "monotone",
+                pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2,
+                pointHoverBackgroundColor: "#141922", pointHoverBorderColor: color
+            }))
+        },
         options: {
-            animation: false, responsive: true, maintainAspectRatio: false,
+            responsive: true, maintainAspectRatio: false,
+            animation: reduzirMovimento ? false : { duration: 750, easing: "easeOutQuart" },
+            transitions: { active: { animation: { duration: 150 } } },
             interaction: { mode: "index", intersect: false },
+            layout: { padding: { top: 6 } },
             scales: {
                 x: { display: false },
-                y: { min: 0, max: yMax, grid: { color: "#2b3035" }, border: { display: false }, ticks: { color: "#8d959e", font: { size: 11 }, maxTicksLimit: 5 } }
+                y: {
+                    min: 0, max: yMax, suggestedMax: yMax ? undefined : 20,
+                    grid: { color: "rgba(255,255,255,.05)", drawTicks: false },
+                    border: { display: false },
+                    ticks: { padding: 8, font: { size: 11 }, maxTicksLimit: 5, callback: v => v + (sufixo || "") }
+                }
             },
-            plugins: { legend: { display: false }, tooltip: { displayColors: false } }
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: "#1a202b", borderColor: "#313a4a", borderWidth: 1, padding: 10, cornerRadius: 8,
+                    titleColor: "#e9ecf2", bodyColor: "#c9d0dc", boxWidth: 8, boxHeight: 8, usePointStyle: true,
+                    titleFont: { weight: "500" },
+                    callbacks: { label: c => ` ${c.dataset.label}: ${num(c.parsed.y)}` }
+                }
+            }
         }
     });
 }
 
-const cpuRam = chart("recursosChart", [["CPU %", "#6ea8fe"], ["Memória %", "#c9a0ff"]], 100);
-const latChart = chart("latenciaChart", [["ms", "#8d959e"]], undefined);
+const cpuRam = chart("recursosChart", [["CPU %", "#7b9bff"], ["Memória %", "#4cc9b0"]], 100, "%");
+const latChart = chart("latenciaChart", [["ms", "#e3b24f"]], undefined, " ms");
 
 function push(c, label, values) {
     if (!c || c.data.labels.at(-1) === label) return;
@@ -56,10 +101,28 @@ function push(c, label, values) {
     c.update();
 }
 
+// Números deslizam do valor anterior ao novo em vez de trocar de uma vez.
+const atuais = {};
+function animarNumero(id, alvo, sufixo, casas = 1) {
+    const el = $(id);
+    const de = atuais[id] ?? alvo;
+    atuais[id] = alvo;
+    const escreve = v => { el.innerHTML = `${num(v, casas)}<small>${sufixo}</small>`; };
+    if (reduzirMovimento || de === alvo) { escreve(alvo); return; }
+    const inicio = performance.now(), dur = 700;
+    const passo = agora => {
+        const p = Math.min(1, (agora - inicio) / dur), e = 1 - Math.pow(1 - p, 3);
+        escreve(de + (alvo - de) * e);
+        if (p < 1 && atuais[id] === alvo) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+}
+
 function meter(id, pct) {
     const el = $(id);
+    el.dataset.base ??= el.className;
     el.style.width = Math.min(100, Math.max(0, pct)) + "%";
-    el.className = pct >= 90 ? "crit" : pct >= 75 ? "high" : "";
+    el.className = pct >= 90 ? "crit" : pct >= 75 ? "high" : el.dataset.base;
 }
 
 function setStatus(el, state, text) {
@@ -76,9 +139,9 @@ function render(data) {
 
     if (data.ultimaColetaValida) {
         $("srv-hostname").textContent = data.hostname;
-        $("val-cpu").innerHTML = `${num(data.cpuPct)}<small>%</small>`;
-        $("val-ram").innerHTML = `${num(data.ramPct)}<small>%</small>`;
-        $("val-disk").innerHTML = `${num(data.discoPct)}<small>%</small>`;
+        animarNumero("val-cpu", data.cpuPct, "%");
+        animarNumero("val-ram", data.ramPct, "%");
+        animarNumero("val-disk", data.discoPct, "%");
         $("val-uptime").textContent = duracao(data.uptimeSeg);
         $("det-ram").textContent = `${gib(data.ramUsadaMb)} de ${gib(data.ramTotalMb)} GiB (sem cache)`;
         $("det-disk").textContent = `${gib(data.discoUsadoMb)} de ${gib(data.discoTotalMb)} GiB`;
@@ -100,10 +163,11 @@ function render(data) {
     const http = data.http || {};
     const httpOk = http.status >= 200 && http.status < 400;
     if (http.status) {
-        $("http-latency").innerHTML = `${http.latenciaMs}<small> ms</small>`;
+        animarNumero("http-latency", http.latenciaMs, " ms", 0);
         setStatus($("http-status"), httpOk ? "active" : "failed", `HTTP ${http.status}`);
         push(latChart, hora(http.medidoEm), [http.latenciaMs]);
     } else if (http.medidoEm) {
+        delete atuais["http-latency"];
         $("http-latency").textContent = "sem resposta";
         setStatus($("http-status"), "failed", "sem conexão em 2 s");
     }

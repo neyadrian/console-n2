@@ -3,9 +3,9 @@
 <head th:replace="~{fragments/chrome :: head('Entrar')}"></head>
 <body class="login-page">
 <main class="form-signin content-card">
-    <span class="brand-icon"><i class="bi bi-hdd-network" aria-hidden="true"></i></span>
+    <span th:replace="~{fragments/chrome :: logo('lg')}"></span>
     <h1>Console N2</h1>
-    <p class="text-muted mb-4">Acesso ao laboratório de redes</p>
+    <p class="text-muted mb-4">Administração dos serviços de rede do laboratório</p>
     <div th:if="${param.error}" class="alert alert-danger" role="alert">Usuário ou senha inválidos.</div>
     <div th:if="${param.logout}" class="alert alert-success" role="status">Sessão encerrada.</div>
     <div th:if="${param.bloqueado}" class="alert alert-danger" role="alert">Muitas tentativas sem sucesso. Novas tentativas a partir deste endereço ou para este usuário ficam bloqueadas por 10 minutos.</div>

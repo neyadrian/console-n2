@@ -18,7 +18,7 @@ Os serviços da empresa do cenário eram operados por comandos manuais que pouca
 | DHCP (Kea) | Concessões reais e reservas com validação de conflito |
 | Laboratório virtual | Desktops Debian (GNOME via XRDP) criados por clone vinculado no VirtualBox do host, dois perfis, cota, capacidade, prontidão RDP verificada, ligar/desligar/excluir, reconciliação |
 | PKI (serviço exclusivo) | CA interna: emitir, renovar, revogar, CRL publicada, teste de confiança TLS; experimento HTTP × HTTPS |
-| Arquivos, e-mail, SSH | FTP com SHA-256; e-mail com três evidências (SMTP, Enviados, entrega) e caixas por usuário; SSH por chave com host verificado e recuperação pelo agente |
+| Arquivos, e-mail, SSH | FTP com SHA-256; webmail com escolha da caixa, leitura, resposta encadeada e três evidências de envio (SMTP, Enviados, entrega), só nas caixas atribuídas ao usuário; SSH por chave com host verificado e recuperação pelo agente |
 | Logs, auditoria, usuários | Logs com filtros e paginação; auditoria com correlação, filtros e CSV; gestão de contas e perfis |
 
 ## Arquitetura resumida

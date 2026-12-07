@@ -41,7 +41,7 @@ O contexto de aplicação proposto é o Campus Acopiara do IFCE: um servidor loc
 | Visão geral | Métricas por SSH | Coleta única a cada 4 s, horário e origem da medida, marcação de dado desatualizado após 3 ciclos |
 | Serviços | Estado | Tarefas com identificador, chave de idempotência, recusa de concorrência, verificação posterior, resultado desconhecido e reconciliação; configuração versionada com restauração |
 | FTP | Upload/listagem/download, SHA-256 | Mantido |
-| E-mail | Envio e leitura | Três evidências separadas (SMTP, Enviados, entrega), caixas atribuídas por usuário |
+| E-mail | Envio e leitura | Webmail: escolha entre as caixas atribuídas, leitura da mensagem completa, resposta encadeada (`In-Reply-To`/`References`); três evidências separadas (SMTP, Enviados, entrega) |
 | SSH | Hostname | Teste por chave com host verificado, `MaxAuthTries` validado, recuperação do SSH parado pelo agente |
 | DNS | — | Zona direta e reversa, CRUD de registros, serial, validação, restauração |
 | DHCP | — | Kea na interface `lab`, concessões reais, reservas com validação e restauração |

@@ -43,7 +43,8 @@ Campos de `/api/monitor`:
 | `/pki/emitir` | POST | admin, operador | `cn` `^[a-zA-Z0-9.-]{3,64}$`, SAN DNS/IP opcionais, `dias` 30–825, `instalarApache` | Certificado assinado; Apache testado antes de reiniciar |
 | `/pki/renovar`, `/pki/revogar` | POST | admin, operador | `serial` hexadecimal | CRL regenerada e publicada |
 | `/pki?testeHost=&testePorta=` | GET | todos | host `^[a-zA-Z0-9.-]+$`, porta 443 ou 8443 | Saída do `openssl s_client` com cadeia, nome e CRL |
-| `/email/enviar` | POST | admin, operador com a caixa atribuída | `remetente` atribuído, `destinatario` e-mail válido, assunto ≤ 150, texto ≤ 5000 | Três evidências separadas |
+| `/email?conta=&pasta=&uid=&responder=` | GET | todos, só caixas atribuídas | `conta` atribuída ao usuário, `pasta` ∈ {INBOX, Sent}, `uid` IMAP numérico | Lista as 30 últimas; abrir marca como lida (auditoria `LER_MENSAGEM`, sem corpo); `responder` pré-preenche destinatário, `Re:` e citação |
+| `/email/enviar` | POST | admin, operador com a caixa atribuída | `remetente` atribuído, `destinatario` e-mail válido, assunto ≤ 150, texto ≤ 5000; resposta: `emRespostaA` e `referencias` no formato `<id>` | Três evidências separadas; resposta leva `In-Reply-To`/`References` (auditoria `RESPONDER`) |
 | `/arquivos/upload` | POST | admin, operador | Arquivo ≤ 25 MB, nome sem caminho | FTP + SHA-256 comparado |
 | `/ssh/hostname`, `/ssh/restore` | POST | admin | Hostname RFC 1123 | `hostnamectl` |
 | `/usuarios/criar`, `/{id}/atualizar`, `/{id}/senha` | POST | admin | perfil na lista, caixas na lista, senha 8–72 | Auditado |

@@ -5,71 +5,132 @@
 <div th:replace="~{fragments/chrome :: sidebar('email')}"></div>
 <main class="main-wrapper" id="conteudo">
     <div th:replace="~{fragments/chrome :: userbar}"></div>
-    <div th:replace="~{fragments/chrome :: heading('E-mail', 'Postfix (SMTP 25) e Dovecot (IMAP 143) com as caixas de teste atribuídas a você.', 'envelope')}"></div>
+    <div th:replace="~{fragments/chrome :: heading('E-mail', 'Leia, envie e responda mensagens das caixas de teste atribuídas a você (Postfix SMTP 25 e Dovecot IMAP 143).', 'envelope')}"></div>
     <div th:replace="~{fragments/chrome :: feedback}"></div>
 
     <section class="content-card" th:if="${envio}">
-        <div class="card-head"><h2>Resultado do envio</h2><span class="mono" th:text="${envio.id}"></span></div>
-        <dl class="facts mb-0">
-            <dt>1. SMTP</dt><dd><span class="status" th:classappend="${envio.smtpAceito} ? 'active' : 'failed'" th:text="${envio.smtpDetalhe}"></span></dd>
-            <dt>2. Enviados</dt><dd><span class="status" th:classappend="${envio.copiaEnviados} ? 'active' : 'failed'" th:text="${envio.copiaDetalhe}"></span></dd>
-            <dt>3. Entrega</dt><dd><span class="status" th:classappend="${envio.entregue} ? 'active' : 'inactive'" th:text="${envio.entregaDetalhe}"></span></dd>
+        <div class="card-head"><h2><i class="bi bi-send-check me-2" aria-hidden="true"></i>Mensagem enviada</h2><span class="mono" th:text="${envio.id}"></span></div>
+        <dl class="check-steps">
+            <div><dt>1. SMTP</dt><dd><span class="status" th:classappend="${envio.smtpAceito} ? 'active' : 'failed'" th:text="${envio.smtpDetalhe}"></span></dd></div>
+            <div><dt>2. Enviados</dt><dd><span class="status" th:classappend="${envio.copiaEnviados} ? 'active' : 'failed'" th:text="${envio.copiaDetalhe}"></span></dd></div>
+            <div><dt>3. Entrega</dt><dd><span class="status" th:classappend="${envio.entregue} ? 'active' : 'inactive'" th:text="${envio.entregaDetalhe}"></span></dd></div>
         </dl>
     </section>
 
     <section class="content-card" th:if="${semCaixa}">
         <h2>Nenhuma caixa atribuída</h2>
-        <p class="text-muted mb-0">Seu usuário não tem caixas de teste. O administrador pode atribuí-las em Usuários.</p>
+        <p class="text-muted mb-0">Seu usuário não tem caixas de e-mail. O administrador pode atribuí-las em Usuários.</p>
     </section>
 
-    <div class="split" th:unless="${semCaixa}">
-        <section class="content-card">
-            <div class="card-head">
-                <h2>Caixa <span class="mono" th:text="${contaSelecionada + '@empresa.test'}"></span></h2>
-                <div class="d-flex gap-1">
-                    <a th:each="c : ${caixas}" th:href="@{/email(conta=${c}, pasta=${pastaSelecionada})}" th:text="${c}"
-                       class="btn btn-sm" th:classappend="${c == contaSelecionada} ? 'btn-outline-primary' : 'btn-outline-secondary'"></a>
-                </div>
-            </div>
-            <div class="d-flex gap-2 mb-2">
-                <a th:href="@{/email(conta=${contaSelecionada}, pasta='INBOX')}" class="btn btn-sm" th:classappend="${pastaSelecionada == 'INBOX'} ? 'btn-outline-primary' : 'btn-outline-secondary'">Recebidas</a>
-                <a th:href="@{/email(conta=${contaSelecionada}, pasta='Sent')}" class="btn btn-sm" th:classappend="${pastaSelecionada == 'Sent'} ? 'btn-outline-primary' : 'btn-outline-secondary'">Enviados</a>
-            </div>
-            <div th:if="${erroImap}" class="alert alert-danger py-2" th:text="${erroImap}"></div>
-            <div class="table-responsive">
-                <table class="custom-table">
-                    <thead><tr><th>Data</th><th>De</th><th>Assunto</th></tr></thead>
-                    <tbody>
-                    <tr th:each="m : ${mensagens}">
-                        <td class="mono text-nowrap" th:text="${m.data}"></td>
-                        <td><small th:text="${m.de}"></small></td>
-                        <td><span th:text="${m.assunto}"></span><br><small class="text-muted" th:text="${m.trecho}"></small></td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(mensagens)}"><td colspan="3" class="empty-state">Pasta vazia.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+    <div class="mail" th:unless="${semCaixa}">
+        <aside class="mail-side">
+            <section class="content-card" aria-labelledby="t-caixas">
+                <h2 id="t-caixas">Caixas</h2>
+                <nav class="mailbox-list">
+                    <a th:each="c : ${caixas}" class="mailbox" th:classappend="${c.nome == contaSelecionada} ? 'active'"
+                       th:href="@{/email(conta=${c.nome}, pasta='INBOX')}"
+                       th:attr="aria-current=${c.nome == contaSelecionada} ? 'true' : null">
+                        <span class="avatar" th:text="${#strings.substring(c.nome, 0, 1)}">a</span>
+                        <span class="who"><strong th:text="${c.nome}">aluno</strong><small th:text="${c.endereco}">aluno@empresa.test</small></span>
+                        <span class="count" th:if="${c.naoLidas > 0}" th:text="${c.naoLidas}"
+                              th:attr="aria-label=|${c.naoLidas} não lidas|">2</span>
+                    </a>
+                </nav>
+            </section>
+            <section class="content-card" aria-labelledby="t-pastas">
+                <h2 id="t-pastas">Pastas</h2>
+                <nav class="folder-list">
+                    <a class="folder" th:classappend="${pastaSelecionada == 'INBOX'} ? 'active'" th:href="@{/email(conta=${contaSelecionada}, pasta='INBOX')}">
+                        <i class="bi bi-inbox" aria-hidden="true"></i>Recebidas
+                        <th:block th:each="c : ${caixas}" th:if="${c.nome == contaSelecionada and c.naoLidas > 0}">
+                            <span class="count" th:text="${c.naoLidas}"></span>
+                        </th:block>
+                    </a>
+                    <a class="folder" th:classappend="${pastaSelecionada == 'Sent'} ? 'active'" th:href="@{/email(conta=${contaSelecionada}, pasta='Sent')}">
+                        <i class="bi bi-send" aria-hidden="true"></i>Enviados
+                    </a>
+                </nav>
+                <a th:if="${podeEnviar}" class="btn btn-primary btn-sm w-100 mt-3" th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada}, novo=true)}">
+                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Nova mensagem
+                </a>
+            </section>
+        </aside>
 
-        <section class="content-card">
-            <h2>Enviar mensagem de teste</h2>
-            <form th:if="${podeEnviar}" th:action="@{/email/enviar}" method="post">
-                <div class="mb-2"><label class="form-label" for="rem">De</label>
-                    <select id="rem" name="remetente" class="form-select form-select-sm">
-                        <option th:each="c : ${caixas}" th:value="${c}" th:text="${c + '@empresa.test'}" th:selected="${c == contaSelecionada}"></option>
-                    </select></div>
-                <div class="mb-2"><label class="form-label" for="dest">Para</label>
-                    <input id="dest" name="destinatario" type="email" class="form-control form-control-sm" required
-                           th:value="${contaSelecionada == 'aluno' ? 'suporte@empresa.test' : 'aluno@empresa.test'}"></div>
-                <div class="mb-2"><label class="form-label" for="ass">Assunto</label>
-                    <input id="ass" name="assunto" class="form-control form-control-sm" maxlength="150" value="Teste N2" required></div>
-                <div class="mb-3"><label class="form-label" for="msg">Mensagem</label>
-                    <textarea id="msg" name="mensagem" rows="4" maxlength="5000" class="form-control form-control-sm" required>Mensagem de validação do console.</textarea></div>
-                <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
-                <p class="note mt-2 mb-0">O assunto recebe um identificador. O painel confirma separadamente a aceitação SMTP, a cópia em Enviados e a entrega na caixa de destino.</p>
-            </form>
-            <p th:unless="${podeEnviar}" class="text-muted mb-0">Seu perfil só consulta.</p>
-        </section>
+        <div class="mail-main">
+            <article class="content-card" th:if="${aberta}">
+                <div class="reader-head">
+                    <span class="avatar" th:text="${#strings.substring(aberta.deNome, 0, 1)}">s</span>
+                    <div class="flex-grow-1" style="min-width:0">
+                        <h2 th:text="${#strings.isEmpty(aberta.assunto)} ? '(sem assunto)' : ${aberta.assunto}">Assunto</h2>
+                        <div class="reader-meta">
+                            <div><strong th:text="${aberta.deNome}">suporte</strong> &lt;<span th:text="${aberta.deEndereco}"></span>&gt;</div>
+                            <div>para <span th:text="${aberta.para}"></span> · <span th:text="${aberta.data}"></span></div>
+                        </div>
+                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada})}" aria-label="Fechar mensagem"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
+                </div>
+                <pre class="reader-body" th:text="${#strings.isEmpty(aberta.corpo)} ? '(mensagem sem texto)' : ${aberta.corpo}"></pre>
+                <div class="reader-actions" th:if="${podeEnviar and pastaSelecionada == 'INBOX' and !#strings.isEmpty(aberta.deEndereco)}">
+                    <a class="btn btn-primary btn-sm" th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada}, uid=${aberta.uid}, responder=true)} + '#compor'">
+                        <i class="bi bi-reply me-1" aria-hidden="true"></i>Responder
+                    </a>
+                </div>
+            </article>
+
+            <section class="content-card compose" id="compor" th:if="${podeEnviar and compor}">
+                <div class="card-head">
+                    <h2 th:text="${rascunho.resposta} ? 'Responder' : 'Nova mensagem'">Nova mensagem</h2>
+                    <span class="reply-tag" th:if="${rascunho.resposta}"><i class="bi bi-reply" aria-hidden="true"></i>em resposta a <span th:text="${rascunho.para}"></span></span>
+                </div>
+                <form th:action="@{/email/enviar}" method="post">
+                    <input type="hidden" name="emRespostaA" th:value="${rascunho.emRespostaA}">
+                    <input type="hidden" name="referencias" th:value="${rascunho.referencias}">
+                    <div class="row-2 mb-2">
+                        <div><label class="form-label" for="rem">De</label>
+                            <select id="rem" name="remetente" class="form-select form-select-sm" th:disabled="${rascunho.resposta}">
+                                <option th:each="c : ${caixas}" th:value="${c.nome}" th:text="${c.endereco}" th:selected="${c.nome == contaSelecionada}"></option>
+                            </select>
+                            <input th:if="${rascunho.resposta}" type="hidden" name="remetente" th:value="${contaSelecionada}">
+                        </div>
+                        <div><label class="form-label" for="dest">Para</label>
+                            <input id="dest" name="destinatario" type="email" class="form-control form-control-sm" required th:value="${rascunho.para}"></div>
+                    </div>
+                    <div class="mb-2"><label class="form-label" for="ass">Assunto</label>
+                        <input id="ass" name="assunto" class="form-control form-control-sm" maxlength="150" required th:value="${rascunho.assunto}"></div>
+                    <div class="mb-3"><label class="form-label" for="msg">Mensagem</label>
+                        <textarea id="msg" name="mensagem" rows="8" maxlength="5000" class="form-control form-control-sm" required
+                                  th:attr="data-resposta=${rascunho.resposta} ? 'true' : null" th:text="${rascunho.corpo}"></textarea></div>
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send me-1" aria-hidden="true"></i>Enviar</button>
+                        <a th:if="${rascunho.resposta}" class="btn btn-outline-secondary btn-sm" th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada}, uid=${aberta.uid})}">Cancelar</a>
+                        <span class="note">O painel confirma a aceitação SMTP, a cópia em Enviados e a entrega na caixa de destino.</span>
+                    </div>
+                </form>
+            </section>
+
+            <section class="content-card">
+                <div class="card-head">
+                    <h2><span th:text="${pastaSelecionada == 'Sent'} ? 'Enviados' : 'Recebidas'">Recebidas</span> · <span class="text-muted fw-normal" th:text="${enderecoSelecionado}"></span></h2>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada})}"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Atualizar</a>
+                </div>
+                <div th:if="${erroImap}" class="alert alert-danger py-2" th:text="${erroImap}"></div>
+                <p th:if="${#lists.isEmpty(mensagens)}" class="empty-state mb-0">Nenhuma mensagem nesta pasta.</p>
+                <ul class="msg-list" th:unless="${#lists.isEmpty(mensagens)}">
+                    <li th:each="m : ${mensagens}" class="msg-item"
+                        th:classappend="${(!m.lida and pastaSelecionada == 'INBOX') ? 'unread ' : ''} + ${(aberta != null and aberta.uid == m.uid) ? 'open' : ''}">
+                        <a th:href="@{/email(conta=${contaSelecionada}, pasta=${pastaSelecionada}, uid=${m.uid})}">
+                            <span class="avatar" th:text="${#strings.substring(m.deNome, 0, 1)}">s</span>
+                            <span style="min-width:0">
+                                <span class="line1"><span class="from"><span th:if="${pastaSelecionada == 'Sent'}" class="text-muted">para </span><span th:text="${m.deNome}">suporte</span></span></span>
+                                <span class="subject d-block" th:text="${#strings.isEmpty(m.assunto)} ? '(sem assunto)' : ${m.assunto}">Assunto</span>
+                                <span class="snippet d-block" th:text="${m.trecho}"></span>
+                            </span>
+                            <span class="when" th:text="${m.data}">07/12 14:00</span>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+        </div>
     </div>
 </main>
 </body>

@@ -26,3 +26,13 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => location.reload(), 10000);
     }
 });
+
+// E-mail: ao responder, o cursor fica no topo, acima da mensagem citada.
+document.addEventListener("DOMContentLoaded", () => {
+    const resposta = document.querySelector("textarea[data-resposta]");
+    if (resposta) {
+        resposta.focus({ preventScroll: false });
+        resposta.setSelectionRange(0, 0);
+        resposta.scrollTop = 0;
+    }
+});

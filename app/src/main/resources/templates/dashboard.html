@@ -23,27 +23,27 @@
 
     <div id="stale-banner" class="stale-banner d-none" role="alert"></div>
 
-    <section class="content-card resources" id="resources" aria-label="Recursos do servidor">
+    <section class="resources" id="resources" aria-label="Recursos do servidor">
         <div class="resource">
-            <div class="label">CPU</div>
+            <div class="label"><i class="bi bi-cpu" aria-hidden="true"></i>CPU</div>
             <div class="value" id="val-cpu">—</div>
             <div class="meter"><span id="bar-cpu"></span></div>
             <div class="detail">média em janela de 500 ms</div>
         </div>
         <div class="resource">
-            <div class="label">Memória</div>
+            <div class="label"><i class="bi bi-memory teal" aria-hidden="true"></i>Memória</div>
             <div class="value" id="val-ram">—</div>
-            <div class="meter"><span id="bar-ram"></span></div>
+            <div class="meter"><span id="bar-ram" class="teal"></span></div>
             <div class="detail" id="det-ram">usada / total</div>
         </div>
         <div class="resource">
-            <div class="label">Disco (/)</div>
+            <div class="label"><i class="bi bi-device-hdd amber" aria-hidden="true"></i>Disco (/)</div>
             <div class="value" id="val-disk">—</div>
             <div class="meter"><span id="bar-disk"></span></div>
             <div class="detail" id="det-disk">usado / total</div>
         </div>
         <div class="resource">
-            <div class="label">Ligado há</div>
+            <div class="label"><i class="bi bi-clock-history green" aria-hidden="true"></i>Ligado há</div>
             <div class="value" id="val-uptime">—</div>
             <div class="detail" id="det-uptime">desde o último boot</div>
         </div>
@@ -54,13 +54,13 @@
         <section class="content-card">
             <div class="card-head">
                 <h2>CPU e memória</h2>
-                <div class="legend"><span><i style="background:#6ea8fe"></i>CPU %</span><span><i style="background:#c9a0ff"></i>Memória %</span></div>
+                <div class="legend"><span><i style="background:#7b9bff"></i>CPU %</span><span><i style="background:#4cc9b0"></i>Memória %</span></div>
             </div>
             <div class="chart-box"><canvas id="recursosChart" role="img" aria-label="Últimas leituras de CPU e memória, em porcentagem"></canvas></div>
             <p class="note mb-0 mt-2">Últimas 30 leituras válidas (≈ 2 min).</p>
         </section>
         <section class="content-card">
-            <div class="card-head"><h2>Apache</h2><span id="http-when"></span></div>
+            <div class="card-head"><h2>Apache · tempo de resposta</h2><span id="http-when"></span></div>
             <div class="probe-value" id="http-latency">—</div>
             <dl class="facts">
                 <dt>Resposta</dt><dd><span id="http-status" class="status">—</span></dd>
