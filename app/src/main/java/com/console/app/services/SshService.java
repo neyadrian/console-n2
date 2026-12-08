@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
  * - Identidade do servidor verificada contra {@code debian.server.ssh.known-hosts}
  *   (StrictHostKeyChecking=yes). Sem o arquivo, a conexão é recusada, exceto se
  *   {@code debian.server.ssh.strict-host-key=false} for configurado explicitamente.
- * - {@link #sudo(String, int)} envia a senha do sudo pela entrada padrão; ela não aparece na linha de comando.
+ * - Operações privilegiadas só pelo {@link #priv(int, String, String...)}: {@code sudo -n} de um programa fixo
+ *   com lista permitida (n2-priv); a conta técnica não tem senha de sudo nem shell como root.
  * - Todo comando tem tempo limite e devolve código de saída, stdout e stderr.
  */
 @Service
@@ -56,7 +57,7 @@ public class SshService {
     private String host;
     @Value("${debian.server.ssh.port:22}")
     private int port;
-    @Value("${debian.server.ssh.user:vboxuser}")
+    @Value("${debian.server.ssh.user:console-exec}")
     private String user;
     @Value("${debian.server.ssh.password:}")
     private String password;
@@ -75,18 +76,29 @@ public class SshService {
         return executar(comando, null, TIMEOUT_PADRAO_MS);
     }
 
-    /** Executa um script como root. A senha vai pela entrada padrão do sudo. */
-    public Resultado sudo(String script, int timeoutMs) {
-        return executar("sudo -S -p '' bash -c " + aspas(script), password + "\n", timeoutMs);
+    /** Programa privilegiado no Debian: a única coisa que a conta técnica pode executar como root (sudoers). */
+    public static final String N2_PRIV = "/usr/local/lib/console-n2/n2-priv";
+    private static final Pattern OPERACAO = Pattern.compile("^[a-z][a-z0-9-]{1,30}$");
+
+    /**
+     * Executa uma operação fixa do n2-priv como root (§7.1: sem sudo irrestrito).
+     * O painel não envia scripts: envia o nome da operação e argumentos, que o n2-priv valida de novo.
+     * {@code sudo -n} nunca pede senha; sem a regra do sudoers, a operação falha.
+     */
+    public Resultado priv(int timeoutMs, String operacao, String... argumentos) {
+        if (!OPERACAO.matcher(operacao).matches()) throw new IllegalArgumentException("operação inválida");
+        StringBuilder cmd = new StringBuilder("sudo -n ").append(N2_PRIV).append(' ').append(operacao);
+        for (String a : argumentos) cmd.append(' ').append(aspas(a));
+        return executar(cmd.toString(), null, timeoutMs);
     }
 
-    public Resultado sudo(String script) {
-        return sudo(script, TIMEOUT_PADRAO_MS);
+    public Resultado priv(String operacao, String... argumentos) {
+        return priv(TIMEOUT_PADRAO_MS, operacao, argumentos);
     }
 
     /** Executa e lança exceção com a mensagem de erro se o código de saída não for 0. */
-    public String sudoOuFalha(String script, int timeoutMs) {
-        Resultado r = sudo(script, timeoutMs);
+    public String privOuFalha(int timeoutMs, String operacao, String... argumentos) {
+        Resultado r = priv(timeoutMs, operacao, argumentos);
         if (!r.ok()) throw new IllegalStateException(r.mensagem());
         return r.saida();
     }
@@ -212,13 +224,13 @@ public class SshService {
             return "Erro: hostname inválido.";
         }
         getOriginalHostname();
-        Resultado r = sudo("hostnamectl set-hostname " + newHostname);
+        Resultado r = priv("hostname-definir", newHostname);
         return r.ok() ? "Hostname alterado para: " + newHostname : "Erro: " + r.mensagem();
     }
 
     public String restoreOriginalHostname() {
         String orig = getOriginalHostname();
-        Resultado r = sudo("hostnamectl set-hostname " + aspas(orig));
+        Resultado r = priv("hostname-definir", orig);
         return r.ok() ? "Hostname restaurado para: " + orig : "Erro: " + r.mensagem();
     }
 

@@ -36,6 +36,7 @@ public class VdiService {
 
     private static final int COTA_MAX_POR_USUARIO = 1;
     private static final int CAPACIDADE_MAX_HOST = 2;
+    private final Map<Long, Map<String, Object>> consumo = new java.util.concurrent.ConcurrentHashMap<>();
     private static final List<String> ESTADOS_RESERVADOS =
             List.of("SOLICITADA", "EM_CRIACAO", "INICIANDO", "DISPONIVEL", "INTERROMPIDA");
     private static final Set<String> ACOES = Set.of("ligar", "desligar", "excluir");
@@ -85,7 +86,9 @@ public class VdiService {
                             "agenteOnline", true, "baseDisponivel", inventario.path("baseDisponivel").asBoolean(),
                             "slotsUsados", ocupadas, "slotsMax", CAPACIDADE_MAX_HOST, "cotaUsuario", COTA_MAX_POR_USUARIO,
                             "discoLivreGb", inventario.path("discoLivreGb").asDouble(),
-                            "ramLivreMb", inventario.path("ramLivreMb").asInt()
+                            "ramLivreMb", inventario.path("ramLivreMb").asInt(),
+                            "cpusHost", inventario.path("cpusHost").asInt(),
+                            "vmsAtivas", inventario.path("vmsAtivas").asInt()
                     );
                 }
             } catch (InterruptedException e) {
@@ -202,16 +205,8 @@ public class VdiService {
     public void reconciliarAoIniciar() {
         if (token.isBlank()) return;
         List<InstanciaVdi> pendentes = vdiRepository.findByEstadoIn(ESTADOS_RESERVADOS);
-        executor.submit(() -> {
-            for (InstanciaVdi vm : pendentes) {
-                String antes = vm.getEstado();
-                atualizarProntidao(vm);
-                if (!antes.equals(vm.getEstado())) {
-                    auditoriaService.registrarComCorrelacao(vm.getCorrelationId(), "SISTEMA", "SISTEMA", "VDI:" + vm.getNome(),
-                            "RECONCILIAR", "SUCESSO", antes + " -> " + vm.getEstado() + " (confirmado no VirtualBox)");
-                }
-            }
-        });
+        // atualizarProntidao audita cada mudança de estado (RECONCILIAR).
+        executor.submit(() -> pendentes.forEach(this::atualizarProntidao));
     }
 
     @PreDestroy
@@ -219,7 +214,22 @@ public class VdiService {
         executor.shutdownNow();
     }
 
+    /**
+     * Consulta o agente e grava o estado confirmado no VirtualBox. Toda transição descoberta aqui
+     * (ex.: EM_CRIACAO → INTERROMPIDA/FALHA, INICIANDO → DISPONIVEL) vai para a auditoria como RECONCILIAR.
+     */
     public void atualizarProntidao(InstanciaVdi vm) {
+        String antes = vm.getEstado();
+        consultarEstado(vm);
+        if (!antes.equals(vm.getEstado())) {
+            String motivo = vm.getUltimoErro() != null && List.of("FALHA", "INTERROMPIDA").contains(vm.getEstado())
+                    ? "; " + vm.getUltimoErro() : "";
+            auditoriaService.registrarComCorrelacao(vm.getCorrelationId(), "SISTEMA", "SISTEMA", "VDI:" + vm.getNome(),
+                    "RECONCILIAR", "SUCESSO", antes + " -> " + vm.getEstado() + " (confirmado no VirtualBox)" + motivo);
+        }
+    }
+
+    private void consultarEstado(InstanciaVdi vm) {
         if (token.isBlank() || List.of("EXCLUIDA", "FALHA").contains(vm.getEstado())) return;
         try {
             HttpResponse<String> resposta = enviar(5, dadosInstancia(vm, "status"));
@@ -247,12 +257,31 @@ public class VdiService {
                 vm.setIpAtribuido(ip);
                 vm.setEstado(ip != null && testarRdp(ip) ? "DISPONIVEL" : "INICIANDO");
             }
+            registrarConsumo(vm, "running".equals(estado) ? resultado.path("consumo") : null);
             vdiRepository.save(vm);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException | IllegalArgumentException e) {
             // O estado persistido permite consultar novamente quando o agente responder.
         }
+    }
+
+    /**
+     * Consumo medido (VBoxManage metrics, via agente) da última consulta de cada instância ligada.
+     * Fica só em memória: é uma leitura do momento, não um dado de negócio; some quando a VM para.
+     */
+    public Map<Long, Map<String, Object>> consumoMedido() {
+        return Map.copyOf(consumo);
+    }
+
+    private void registrarConsumo(InstanciaVdi vm, JsonNode medido) {
+        if (medido == null || !medido.isObject() || medido.isEmpty()) {
+            consumo.remove(vm.getId());
+            return;
+        }
+        Map<String, Object> valores = new java.util.HashMap<>(mapper.convertValue(medido, Map.class));
+        valores.put("medidoEm", LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
+        consumo.put(vm.getId(), valores);
     }
 
     public String operarInstancia(Long id, String acao) {

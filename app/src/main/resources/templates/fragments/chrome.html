@@ -23,6 +23,7 @@
         <div class="nav-heading">Infraestrutura</div>
         <ul class="nav-list">
             <li th:replace="~{fragments/chrome :: item(${active}, 'dashboard', @{/dashboard}, 'grid-1x2', 'Visão geral')}"></li>
+            <li th:replace="~{fragments/chrome :: item(${active}, 'servidores', @{/servidores}, 'hdd-rack', 'Servidores')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'servicos', @{/servicos}, 'hdd-stack', 'Serviços')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'dns', @{/dns}, 'diagram-3', 'DNS')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'dhcp', @{/dhcp}, 'ethernet', 'DHCP')}"></li>
@@ -36,6 +37,7 @@
             <li th:replace="~{fragments/chrome :: item(${active}, 'ssh', @{/ssh}, 'terminal', 'Acesso SSH')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'tarefas', @{/tarefas}, 'list-check', 'Tarefas')}"></li>
             <li th:replace="~{fragments/chrome :: item(${active}, 'logs', @{/logs}, 'journal-text', 'Logs técnicos')}"></li>
+            <li th:replace="~{fragments/chrome :: item(${active}, 'notificacoes', @{/notificacoes}, 'bell', 'Notificações')}"></li>
             <li sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')">
                 <a class="nav-item-link" th:classappend="${active == 'auditoria'} ? 'active'"
                    th:attr="aria-current=${active == 'auditoria'} ? 'page' : null" th:href="@{/auditoria}">
@@ -70,10 +72,38 @@
 </li>
 
 <header th:fragment="userbar" class="top-navbar">
-    <div class="server-context">
+    <a class="server-context" th:href="@{/servidores}" title="Servidor selecionado (ver Servidores)">
         <i class="bi bi-hdd-rack" aria-hidden="true"></i>
         <div><small>Servidor</small> <strong>Debian-Servidor <span class="mono" th:text="${servidorIp}">192.168.100.10</span></strong></div>
-    </div>
+    </a>
+    <div class="topbar-actions">
+    <details class="notif-menu" th:if="${notif != null}">
+        <summary class="notif-bell" th:attr="aria-label=|Notificações: ${notif.naoVistas} novas|">
+            <i class="bi" th:classappend="${notif.naoVistas > 0} ? 'bi-bell-fill' : 'bi-bell'" aria-hidden="true"></i>
+            <span class="notif-count" th:if="${notif.naoVistas > 0}" th:text="${notif.naoVistas > 9} ? '9+' : ${notif.naoVistas}">2</span>
+        </summary>
+        <div class="notif-dropdown">
+            <div class="notif-head"><strong>Notificações</strong><small>últimas 24 h</small></div>
+            <ul class="notif-list">
+                <li th:each="n : ${notif.alertasAtivos}" class="notif-item" th:classappend="${n.nivel}">
+                    <a th:href="@{${n.link}}"><span class="notif-dot"></span>
+                        <span><strong th:text="${n.titulo}">Serviço parado</strong><small th:text="|agora · ${n.detalhe}|"></small></span></a>
+                </li>
+                <li th:each="n : ${notif.recentes}" class="notif-item" th:classappend="${n.nivel}">
+                    <a th:href="@{${n.link}}"><span class="notif-dot"></span>
+                        <span><strong th:text="${n.titulo}">Evento</strong><small th:text="|${n.quando} · ${n.detalhe}|"></small></span></a>
+                </li>
+                <li th:if="${#lists.isEmpty(notif.alertasAtivos) and #lists.isEmpty(notif.recentes)}" class="notif-empty">Nada novo nas últimas 24 h.</li>
+            </ul>
+            <div class="notif-foot">
+                <a th:href="@{/notificacoes}">Ver todas</a>
+                <form th:action="@{/notificacoes/vistas}" method="post">
+                    <input type="hidden" name="voltar" th:value="${caminhoAtual}">
+                    <button type="submit" class="btn btn-link btn-sm p-0">Marcar como vistas</button>
+                </form>
+            </div>
+        </div>
+    </details>
     <details class="user-menu">
         <summary class="user-chip">
             <i class="bi bi-person-circle" aria-hidden="true"></i>
@@ -88,6 +118,7 @@
             </form>
         </div>
     </details>
+    </div>
 </header>
 
 <div th:fragment="heading(title, subtitle, icon)" class="page-heading">

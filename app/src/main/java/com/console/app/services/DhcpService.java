@@ -8,7 +8,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Pattern;
-import java.nio.charset.StandardCharsets;
 
 @Service
 public class DhcpService {
@@ -23,8 +22,6 @@ public class DhcpService {
     private AlteracaoRedeService alteracaoRede;
 
 
-    private static final String KEA_CONF = "/etc/kea/kea-dhcp4.conf";
-    private static final String KEA_LEASES = "/var/lib/kea/kea-leases4.csv";
 
     private static final Pattern MAC_PATTERN =
             Pattern.compile("^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$");
@@ -50,21 +47,7 @@ public class DhcpService {
 
         dados.put("concessoes", new ArrayList<>(lerConcessoes().values()));
 
-        String pythonReservas = """
-                import json
-
-                cfg = json.load(open('%s'))
-                reservas = cfg['Dhcp4']['subnet4'][0].get('reservations', [])
-
-                for r in reservas:
-                    print(
-                        r.get('hw-address', '') + '|' +
-                        r.get('ip-address', '') + '|' +
-                        r.get('hostname', '')
-                    )
-                """.formatted(KEA_CONF);
-
-        String resOut = executarPythonSudo(pythonReservas).trim();
+        String resOut = executarPriv("dhcp-reservas").trim();
 
         List<Map<String, String>> reservas = new ArrayList<>();
 
@@ -113,7 +96,7 @@ public class DhcpService {
 
     private Map<String, Map<String, String>> lerConcessoes() {
         Map<String, Map<String, String>> concessoes = new LinkedHashMap<>();
-        String csvOut = executarScriptSudo("cat " + KEA_LEASES).trim();
+        String csvOut = executarPriv("dhcp-concessoes").trim();
 
         if (!csvOut.isEmpty() && !csvOut.contains("Erro SSH")) {
 
@@ -245,38 +228,9 @@ public class DhcpService {
         return "Versão anterior do Kea restaurada e aplicada.";
     }
 
-    private String executarPythonSudo(String pythonScript) {
-
-        return executarScriptSudo(
-                comandoPython(pythonScript) + "\necho OK"
-        );
-    }
-
-    private String comandoPython(String pythonScript) {
-
-        String base64 = Base64.getEncoder().encodeToString(
-                pythonScript.getBytes(StandardCharsets.UTF_8)
-        );
-
-        return "python3 -c "
-                + shellQuote(
-                "import base64; exec(base64.b64decode('"
-                        + base64
-                        + "'))"
-        );
-    }
-
-    private String executarScriptSudo(String script) {
-        SshService.Resultado r = sshService.sudo(script);
+    /** Leituras que exigem root (concessões e reservas do Kea) passam pelas operações fixas do n2-priv. */
+    private String executarPriv(String operacao) {
+        SshService.Resultado r = sshService.priv(operacao);
         return r.codigo() == -1 ? r.erro() : r.saida();
-    }
-
-    private String shellQuote(String texto) {
-
-        if (texto == null) {
-            return "''";
-        }
-
-        return "'" + texto.replace("'", "'\\''") + "'";
     }
 }

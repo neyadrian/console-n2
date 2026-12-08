@@ -41,7 +41,7 @@ public class ServicoConfigService {
         String dovecotMax = sshService.executeCommand("doveconf -h mail_max_userip_connections 2>/dev/null || grep -E '^\\s*mail_max_userip_connections' /etc/dovecot/conf.d/20-imap.conf | awk '{print $3}'").trim();
         configs.put("dovecot_max_conn", dovecotMax.isEmpty() ? "10 (padrão)" : dovecotMax);
 
-        String sshTries = sshService.sudo("sshd -T | grep -i '^maxauthtries ' | awk '{print $2}'").saida().trim();
+        String sshTries = sshService.priv("config-ler-ssh").saida().trim();
         configs.put("ssh_max_tries", sshTries.isEmpty() ? "6" : sshTries);
 
         return configs;
@@ -50,10 +50,6 @@ public class ServicoConfigService {
     public String alterarConfiguracao(String servico, String parametro, int novoValor) {
         String usuarioAtual = SecurityContextHolder.getContext().getAuthentication().getName();
         String valorAnterior = "";
-        String cmdBackup = "";
-        String cmdAplicar = "";
-        String cmdValidar = "true";
-        String cmdRollback = "";
 
         switch (servico + ":" + parametro) {
             case "vsftpd:max_clients":
@@ -63,9 +59,6 @@ public class ServicoConfigService {
                 }
                 valorAnterior = sshService.executeCommand("grep -E '^max_clients=' /etc/vsftpd.conf | cut -d'=' -f2").trim();
                 if (valorAnterior.isEmpty()) valorAnterior = "50";
-                cmdBackup = "cp /etc/vsftpd.conf /etc/vsftpd.conf.bak_n2";
-                cmdAplicar = "grep -q '^max_clients=' /etc/vsftpd.conf && sed -i 's/^max_clients=.*/max_clients=" + novoValor + "/' /etc/vsftpd.conf || echo 'max_clients=" + novoValor + "' >> /etc/vsftpd.conf";
-                cmdRollback = "cp /etc/vsftpd.conf.bak_n2 /etc/vsftpd.conf";
                 break;
 
             case "postfix:message_size_limit":
@@ -74,10 +67,6 @@ public class ServicoConfigService {
                     throw new IllegalArgumentException("message_size_limit deve estar entre 1048576 (1MB) e 104857600 (100MB).");
                 }
                 valorAnterior = sshService.executeCommand("postconf -h message_size_limit").trim();
-                cmdBackup = "cp /etc/postfix/main.cf /etc/postfix/main.cf.bak_n2";
-                cmdAplicar = "postconf -e 'message_size_limit = " + novoValor + "'";
-                cmdValidar = "postfix check";
-                cmdRollback = "cp /etc/postfix/main.cf.bak_n2 /etc/postfix/main.cf";
                 break;
 
             case "dovecot:mail_max_userip_connections":
@@ -86,10 +75,6 @@ public class ServicoConfigService {
                     throw new IllegalArgumentException("mail_max_userip_connections deve estar entre 1 e 100.");
                 }
                 valorAnterior = sshService.executeCommand("doveconf -h mail_max_userip_connections").trim();
-                cmdBackup = "cp /etc/dovecot/conf.d/20-imap.conf /etc/dovecot/conf.d/20-imap.conf.bak_n2";
-                cmdAplicar = "grep -q '^\\s*mail_max_userip_connections' /etc/dovecot/conf.d/20-imap.conf && sed -i 's/^#*\\s*mail_max_userip_connections.*/  mail_max_userip_connections = " + novoValor + "/' /etc/dovecot/conf.d/20-imap.conf || sed -i '/protocol imap {/a \\  mail_max_userip_connections = " + novoValor + "' /etc/dovecot/conf.d/20-imap.conf";
-                cmdValidar = "doveconf -n > /dev/null";
-                cmdRollback = "cp /etc/dovecot/conf.d/20-imap.conf.bak_n2 /etc/dovecot/conf.d/20-imap.conf";
                 break;
 
             case "ssh:MaxAuthTries":
@@ -97,20 +82,15 @@ public class ServicoConfigService {
                     auditoriaService.registrar("CONFIG:ssh", "ALTERAR_MAX_AUTH_TRIES", "RECUSADO", "Valor fora da faixa (1-20): " + novoValor);
                     throw new IllegalArgumentException("MaxAuthTries deve estar entre 1 e 20.");
                 }
-                valorAnterior = sshService.sudo("sshd -T | grep -i '^maxauthtries ' | awk '{print $2}'").saida().trim();
-                cmdBackup = "cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak_n2";
-                cmdAplicar = "grep -qE '^#*MaxAuthTries' /etc/ssh/sshd_config && sed -i 's/^#*MaxAuthTries.*/MaxAuthTries " + novoValor + "/' /etc/ssh/sshd_config || echo 'MaxAuthTries " + novoValor + "' >> /etc/ssh/sshd_config";
-                cmdValidar = "sshd -t"; // Valida a sintaxe antes de reiniciar o SSH!
-                cmdRollback = "cp /etc/ssh/sshd_config.bak_n2 /etc/ssh/sshd_config";
+                valorAnterior = sshService.priv("config-ler-ssh").saida().trim();
                 break;
 
             default:
                 throw new IllegalArgumentException("Parâmetro de configuração não suportado.");
         }
 
-        // backup -> aplica -> valida; se a validação falhar, restaura o arquivo e sai com código 1.
-        String script = cmdBackup + " && " + cmdAplicar + " && { " + cmdValidar + " || { " + cmdRollback + "; exit 1; }; }";
-        SshService.Resultado r = sshService.sudo(script, 30_000);
+        // backup -> aplica -> valida no n2-priv; validação recusada restaura o arquivo e sai com código 1.
+        SshService.Resultado r = sshService.priv(30_000, "config-aplicar", servico, parametro, String.valueOf(novoValor));
         if (r.codigo() == -2 || r.codigo() == -1) {
             auditoriaService.registrar("CONFIG:" + servico, "ALTERAR_" + parametro.toUpperCase(), "RESULTADO_DESCONHECIDO", r.mensagem());
             throw new IllegalStateException("Sem confirmação do Debian (" + r.mensagem() + "). Confira o valor atual antes de repetir.");
@@ -126,7 +106,7 @@ public class ServicoConfigService {
         // Verificação posterior: o serviço precisa voltar ativo; se não voltar, restaura e reinicia.
         String estado = sshService.executar("sleep 1; systemctl is-active " + servico).saida().trim();
         if (!"active".equals(estado)) {
-            sshService.sudo(cmdRollback + " && systemctl restart " + servico, 30_000);
+            sshService.priv(30_000, "config-restaurar", servico);
             auditoriaService.registrar("CONFIG:" + servico, "ALTERAR_" + parametro.toUpperCase(), "FALHA",
                     "Serviço ficou '" + estado + "' após reiniciar; configuração anterior restaurada.");
             throw new IllegalStateException(servico + " não voltou ativo com o novo valor; a configuração anterior foi restaurada.");

@@ -17,7 +17,7 @@ Esta categoria não repete a base nem os outros incrementos: o HTTPS do painel �
 
 ## Arquitetura do módulo
 
-- `PkiService` executa cada operação como um script curto via `SshService.sudo`, montado só com valores validados (CN `^[a-zA-Z0-9.-]{3,64}$`, IPv4, serial hexadecimal). Cada operação audita `PKI:<cn>` ou `PKI:SERIAL-<n>`.
+- `PkiService` chama operações fixas do `n2-priv` (`pki-ca-info`, `pki-indice`, `pki-inicializar`, `pki-emitir`, `pki-revogar`, `pki-renovar`, `pki-raiz`, `pki-testar-tls`) via `SshService.priv`; os argumentos (CN `^[a-zA-Z0-9.-]{3,64}$`, IPv4, serial hexadecimal, validade 30–825) são validados no painel e de novo no `n2-priv`. Cada operação audita `PKI:<cn>` ou `PKI:SERIAL-<n>`.
 - Estado da CA: `index.txt` (V/R/E), `serial`, `crlnumber`, `newcerts/<serial>.pem`. O painel lê esse registro; não há cópia no banco.
 - A CRL tem validade de 30 dias (`default_crl_days`) e é regenerada em toda revogação/renovação. Ela e o certificado raiz são publicados pelo Apache em `/pki/`, onde clientes podem buscá-los.
 - O certificado do próprio painel (`console.empresa.test`, serial 1003) foi emitido por esta CA no `instalar.sh`.

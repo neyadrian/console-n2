@@ -53,13 +53,29 @@ class AgenteVdi:
         self.pasta_estado = pasta_estado
         self.pasta_estado.mkdir(exist_ok=True)
         self.mutacao = threading.Lock()
+        self.recuperar_interrompidas()
+
+    def recuperar_interrompidas(self):
+        """Na partida nenhuma criação está em andamento: um cadastro ainda em "criando" é de um
+        agente encerrado no meio da clonagem. Passa a "interrompida" para o painel mostrar o
+        estado real e permitir a exclusão controlada dos recursos parciais."""
+        for manifesto in self.pasta_estado.glob("LAB-*.json"):
+            try:
+                registro = json.loads(manifesto.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                logging.warning("Cadastro ilegível ignorado: %s", manifesto.name)
+                continue
+            if registro.get("fase") == "criando":
+                registro["fase"] = "interrompida"
+                self.salvar(registro)
+                logging.warning("Criação de %s interrompida por encerramento do agente; marcada para limpeza", registro.get("nome"))
 
     # Comandos só de leitura: o VBoxSVC às vezes recusa uma chamada enquanto
     # está ocupado (ex.: GUI do VirtualBox aberta); repetir é seguro.
-    LEITURA = {"showvminfo", "snapshot", "list", "guestproperty"}
+    LEITURA = {"showvminfo", "snapshot", "list", "guestproperty", "metrics"}
 
     def vboxmanage(self, *argumentos, timeout=12):
-        leitura = argumentos[0] in self.LEITURA and "take" not in argumentos
+        leitura = argumentos[0] in self.LEITURA and not {"take", "set", "delete", "setup"} & set(argumentos)
         tentativas = 3 if leitura else 1
         for tentativa in range(1, tentativas + 1):
             try:
@@ -168,6 +184,9 @@ class AgenteVdi:
             self.vboxmanage("modifyvm", uuid, f"--cpus={cpus}", f"--memory={ram}",
                             "--nic1=intnet", "--intnet1=lab", "--cable-connected1=on")
             self.ejetar_isos(uuid, self.vm_do_agente(registro))
+            # Identidade do convidado: o serviço n2-identidade da base lê esta propriedade no
+            # primeiro boot e aplica hostname, machine-id e chaves SSH/RDP próprios.
+            self.vboxmanage("guestproperty", "set", uuid, "/ConsoleN2/Hostname", nome.lower())
             info = self.vm_do_agente(registro)
             if not info.get("macaddress1") or info["macaddress1"] == base.get("macaddress1"):
                 raise ErroAgente(409, "O clone não recebeu um MAC próprio.")
@@ -181,6 +200,45 @@ class AgenteVdi:
             self.salvar(registro)
             raise ErroAgente(503, "Provisionamento interrompido. Consulte a instância antes de repetir.")
 
+    # A CPU vista pelo convidado (Guest/CPU/Load/*) veio inconsistente com as Guest Additions deste
+    # kernel (Kernel 100 %, Idle 0 % com a VM ociosa); a CPU confiável é a do processo da VM no host.
+    METRICAS = ("CPU/Load/User", "CPU/Load/Kernel", "RAM/Usage/Used", "Disk/Usage/Used",
+                "Guest/RAM/Usage/Total", "Guest/RAM/Usage/Free")
+    PERIODO_METRICAS = 5
+
+    def consumo(self, uuid):
+        """Consumo medido pelo VirtualBox (VBoxManage metrics, média do último período de 5 s):
+        CPU e memória residente do processo da VM no host, memória em uso vista pelo convidado
+        (Guest Additions; "Free" já inclui o cache) e espaço real dos discos. A coleta é ligada na primeira consulta da VM;
+        até o primeiro período fechar, os valores vêm vazios."""
+        try:
+            saida = self.vboxmanage("metrics", "query", uuid, ",".join(self.METRICAS))
+        except subprocess.SubprocessError:
+            return {}
+        valores = {}
+        for linha in saida.splitlines():
+            m = re.match(r"^\S+\s+(\S+)\s+([\d.]+)\s*(%|kB|MB)?\s*$", linha.strip())
+            if m and m.group(1) in self.METRICAS:
+                valores[m.group(1)] = float(m.group(2))
+        if not valores:
+            try:
+                self.vboxmanage("metrics", "setup", "--period", str(self.PERIODO_METRICAS), "--samples", "1", uuid)
+            except subprocess.SubprocessError:
+                pass
+            return {}
+        consumo = {"fonte": "VBoxManage metrics", "periodoS": self.PERIODO_METRICAS}
+        if "CPU/Load/User" in valores:
+            consumo["cpuHostPct"] = round(valores["CPU/Load/User"] + valores.get("CPU/Load/Kernel", 0), 1)
+        if "RAM/Usage/Used" in valores:
+            consumo["ramHostMb"] = round(valores["RAM/Usage/Used"] / 1024)
+        if "Disk/Usage/Used" in valores:
+            consumo["discoMb"] = round(valores["Disk/Usage/Used"])
+        total = valores.get("Guest/RAM/Usage/Total")
+        if total and "Guest/RAM/Usage/Free" in valores:
+            consumo["ramConvidadoTotalMb"] = round(total / 1024)
+            consumo["ramConvidadoUsadaMb"] = round(max(total - valores["Guest/RAM/Usage/Free"], 0) / 1024)
+        return consumo
+
     def operar(self, acao, nome, uuid_requisitado):
         registro = self.carregar(nome)
         uuid = registro["uuid"]
@@ -193,14 +251,29 @@ class AgenteVdi:
         if acao == "excluir" and registro["fase"] == "interrompida":
             cadastradas = self.vboxmanage("list", "vms")
             if f"{{{uuid}}}" not in cadastradas:
+                # Clone não chegou a ser registrado: remove só a pasta exclusiva da instância, se sobrou.
+                pasta = (self.pasta_vms / nome).resolve()
+                if pasta.parent == self.pasta_vms and pasta.is_dir():
+                    shutil.rmtree(pasta)
+                    logging.info("Pasta parcial de %s removida", nome)
                 arquivo = self.pasta_estado.parent / "arquivadas"
                 arquivo.mkdir(exist_ok=True)
                 os.replace(self.manifesto(nome), arquivo / f"{nome}-{uuid}.json")
                 return {"uuid": uuid, "estado": "excluida"}
+            # Registrado, mas nunca entregue ao usuário: pode ser desligado sem ACPI antes da exclusão.
+            if self.vm_do_agente(registro).get("VMState") not in VM_PARADA:
+                self.vboxmanage("controlvm", uuid, "poweroff", timeout=30)
+                for _ in range(15):
+                    time.sleep(1)
+                    if self.vm_do_agente(registro).get("VMState") in VM_PARADA:
+                        break
         info = self.vm_do_agente(registro)
         estado = info.get("VMState")
         if acao == "status":
-            return {"uuid": uuid, "estado": estado, "mac": info.get("macaddress1", ""), "ip": ""}
+            resposta = {"uuid": uuid, "estado": estado, "mac": info.get("macaddress1", ""), "ip": ""}
+            if estado == "running":
+                resposta["consumo"] = self.consumo(uuid)
+            return resposta
         if acao == "ligar":
             if estado == "running":
                 return {"uuid": uuid, "estado": estado}

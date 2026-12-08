@@ -23,6 +23,6 @@ Evidências (capturas, saídas de comandos, CSV do experimento) ficam em [`../ev
 ## Convenções
 
 - **Máquinas:** Windows (host físico, `192.168.56.1`), Debian-Servidor (`192.168.100.10` na rede `lab`, `192.168.56.10` na host-only), Ubuntu-Cliente (`192.168.100.20`).
-- **Usuários técnicos:** `vboxuser` (executa o painel e é a conta SSH do backend), `console-agent` (agente de serviços, sem shell), conta Windows dona do VirtualBox (agente VDI).
+- **Usuários técnicos:** `console-n2` (executa o painel; sem shell, sem sudo), `console-exec` (conta SSH do backend; sudo só para o `n2-priv`), `console-agent` (agente de serviços, sem shell), `vboxuser` (administrador humano), conta Windows dona do VirtualBox (agente VDI).
 - Comandos indicam sempre em qual máquina e com qual usuário rodam.
 - Nenhum documento contém senha, token ou chave. Onde um valor é necessário, aparece como `<valor>` ou é lido de `/etc/console-n2/console.env`.

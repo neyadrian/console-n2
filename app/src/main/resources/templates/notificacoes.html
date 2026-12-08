@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/chrome :: head('Notificações')}"></head>
+<body>
+<div th:replace="~{fragments/chrome :: sidebar('notificacoes')}"></div>
+<main class="main-wrapper" id="conteudo">
+    <div th:replace="~{fragments/chrome :: userbar}"></div>
+    <div th:replace="~{fragments/chrome :: heading('Notificações', 'Alertas atuais do servidor e eventos dos últimos 7 dias que pedem atenção: falhas, recusas, resultados sem confirmação, tarefas concluídas e estados reconciliados.', 'bell')}"></div>
+
+    <section class="content-card">
+        <div class="card-head"><h2>Alertas ativos</h2><small class="text-muted">estado da última coleta do Debian</small></div>
+        <p th:if="${#lists.isEmpty(lista.alertasAtivos)}" class="empty-state mb-0"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Nenhum alerta: coleta respondendo e todos os serviços ativos.</p>
+        <ul class="notif-list page" th:unless="${#lists.isEmpty(lista.alertasAtivos)}">
+            <li th:each="n : ${lista.alertasAtivos}" class="notif-item" th:classappend="${n.nivel}">
+                <a th:href="@{${n.link}}"><span class="notif-dot"></span><span><strong th:text="${n.titulo}"></strong><small th:text="${n.detalhe}"></small></span></a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="content-card">
+        <div class="card-head"><h2>Eventos</h2>
+            <form th:action="@{/notificacoes/vistas}" method="post"><input type="hidden" name="voltar" value="/notificacoes">
+                <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all me-1" aria-hidden="true"></i>Marcar como vistas</button></form>
+        </div>
+        <p th:if="${#lists.isEmpty(lista.recentes)}" class="empty-state mb-0">Nenhum evento nos últimos 7 dias.</p>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(lista.recentes)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Quando</th><th>Nível</th><th>Evento</th><th>Detalhe</th><th sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')">Auditoria</th></tr></thead>
+                <tbody>
+                <tr th:each="n : ${lista.recentes}">
+                    <td class="mono small text-nowrap" th:text="${n.quando}"></td>
+                    <td><span class="status" th:classappend="${n.nivel == 'erro'} ? 'failed' : (${n.nivel == 'aviso'} ? 'inactive' : 'active')"
+                              th:text="${n.nivel}"></span></td>
+                    <td><a th:href="@{${n.link}}" th:text="${n.titulo}"></a></td>
+                    <td class="small text-muted" th:text="${n.detalhe}"></td>
+                    <td sec:authorize="hasAnyRole('ADMINISTRADOR', 'OPERADOR')"><a class="small" th:href="@{/auditoria(q=${n.correlacao})}">correlação</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="note mt-3 mb-0">Administradores veem os eventos de todos os usuários; os demais perfis, só os próprios e os do sistema sobre suas instâncias. A fonte é a auditoria (somente leitura).</p>
+    </section>
+</main>
+</body>
+</html>

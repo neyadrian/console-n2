@@ -1,0 +1,83 @@
+Sudo restrito do painel (§7.1, RNF-SEG-05): coleta de 08/12/2026, Debian 192.168.100.10.
+Antes: o painel rodava como vboxuser e fazia "sudo -S bash -c <script>" com a senha
+de vboxuser guardada em console.env (sudo irrestrito).
+Depois: o painel roda como console-n2, sem sudo. O SSH usa console-exec, cujo único sudo é n2-priv.
+
+== Processo do painel
+console+   15015 /usr/bin/java -Xmx384m -jar /opt/console-n2/app.jar
+User=console-n2
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+console-n2:x:996:983::/var/lib/console-n2:/usr/sbin/nologin
+console-exec:x:995:982::/var/lib/console-exec:/bin/bash
+
+== sudo da conta do painel (console-n2)
+User console-n2 is not allowed to run sudo on debian-servidor.
+
+== Regra sudoers (/etc/sudoers.d/console-n2)
+Defaults:console-exec !requiretty
+console-exec ALL=(root) NOPASSWD: /usr/local/lib/console-n2/n2-priv
+-rw-r--r-- 1 root root  8701 alterar_rede.py
+-rw-r--r-- 1 root root  1083 ca-n2-openssl.cnf
+-rwxr-xr-x 1 root root 11051 n2-priv
+
+== console.env sem senha de sudo
+grep -c DEBIAN_SSH_PASSWORD /etc/console-n2/console.env -> 0
+DEBIAN_SSH_USER=console-exec
+
+== Teste com a chave do painel, conta console-exec
+$ id
+uid=995(console-exec) gid=982(console-exec) groups=982(console-exec),4(adm),999(systemd-journal)
+  -> código 0
+$ sudo -n bash -c id
+sudo: a password is required
+  -> código 1
+$ sudo -n cat /etc/shadow
+sudo: a password is required
+  -> código 1
+$ sudo -n n2-priv qualquer
+n2-priv: operação não permitida: qualquer
+  -> código 2
+$ sudo -n n2-priv hostname-definir 'x;id'
+n2-priv: hostname inválido
+  -> código 2
+$ sudo -n n2-priv config-aplicar ssh MaxAuthTries 99
+n2-priv: valor fora da faixa (1-20)
+  -> código 2
+$ sudo -n n2-priv config-aplicar vsftpd listen_port 21
+n2-priv: parâmetro não permitido
+  -> código 2
+$ sudo -n n2-priv pki-revogar '../x'
+n2-priv: serial inválido
+  -> código 2
+$ sudo -n n2-priv config-ler-ssh
+6
+  -> código 0
+$ sudo -n n2-priv pki-https
+ATIVO (443)
+  -> código 0
+
+== A chave do painel não vale para vboxuser; console-exec não aceita senha
+vboxuser@192.168.100.10: Permission denied (publickey,password,keyboard-interactive).
+console-exec@192.168.100.10: Permission denied (publickey).
+
+== Reteste funcional pelo painel (HTTPS 8443, usuário admin)
+Acesso SSH:        conta console-exec, chave pública, host key verificada
+Hostname:          'Hostname alterado para: debian-teste-priv' -> 'Hostname restaurado para: debian-servidor'
+DNS salvar:        'Registro DNS testepriv.empresa.test aplicado e zona confirmada.'
+DNS remover:       'Registro DNS testepriv removido e zona confirmada.'
+DHCP página:       reservas (ubuntu-cliente) e concessões ativas listadas
+DHCP reservar:     'Reserva DHCP salva e configuração do Kea aplicada.'
+DHCP remover:      'Reserva removida. Concessões vigentes mantêm a validade.'
+Config ssh 5:      'MaxAuthTries de ssh atualizada de 6 para 5; serviço reiniciado e ativo; nova conexão SSH confirmada.'
+Config ssh 6:      'MaxAuthTries de ssh atualizada de 5 para 6; ...; nova conexão SSH confirmada.'
+Config 900:        recusado: 'max_clients deve estar entre 1 e 500.'
+PKI estado:        CA ativa, HTTPS ATIVO (443)
+PKI emitir:        'Certificado X.509 emitido com sucesso para teste-priv.empresa.test.' (serial 1007)
+PKI renovar:       'renovado: serial 1008 emitido e 1007 revogado (substituído).'
+PKI revogar:       'Certificado serial 1008 revogado e CRL atualizada com sucesso.'
+TLS site:443:      Verify return code: 0 (ok)
+CA PEM:            HTTP 200, -----BEGIN CERTIFICATE-----
+Logs ssh:          linhas do journal lidas sem sudo (grupos adm/systemd-journal)
+Monitor:           /api/monitor 200, fonte "SSH console-exec@192.168.100.10", sshOk=true, 7 serviços active

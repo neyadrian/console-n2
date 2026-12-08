@@ -1,9 +1,7 @@
 package com.console.app.services;
 
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -16,28 +14,22 @@ public class AlteracaoRedeService {
 
     private final SshService sshService;
     private final AuditoriaService auditoriaService;
-    private final String executor;
 
-    public AlteracaoRedeService(SshService sshService, AuditoriaService auditoriaService) throws IOException {
+    public AlteracaoRedeService(SshService sshService, AuditoriaService auditoriaService) {
         this.sshService = sshService;
         this.auditoriaService = auditoriaService;
-        try (var script = new ClassPathResource("scripts/alterar_rede.py").getInputStream()) {
-            executor = Base64.getEncoder().encodeToString(script.readAllBytes());
-        }
     }
 
     public void executar(String recurso, String evento, String detalhe, String modulo, String operacao, String... argumentos) {
-        StringBuilder comando = new StringBuilder("/usr/bin/python3 -c ")
-                .append(aspasShell("import base64; exec(base64.b64decode('" + executor + "'))"))
-                .append(" ").append(aspasShell(modulo))
-                .append(" ").append(aspasShell(operacao));
-        for (String argumento : argumentos) {
-            String codificado = Base64.getEncoder().encodeToString(argumento.getBytes(StandardCharsets.UTF_8));
-            comando.append(" ").append(aspasShell(codificado));
+        // alterar_rede.py fica instalado no Debian (root) e é chamado pelo n2-priv ("rede"); os argumentos
+        // vão em base64 e são decodificados e validados lá. O painel não envia código.
+        String[] args = new String[argumentos.length + 2];
+        args[0] = modulo;
+        args[1] = operacao;
+        for (int i = 0; i < argumentos.length; i++) {
+            args[i + 2] = Base64.getEncoder().encodeToString(argumentos[i].getBytes(StandardCharsets.UTF_8));
         }
-
-        // A senha do sudo vai pela entrada padrão (SshService.sudo), não pela linha de comando.
-        String resposta = sshService.sudo(comando.toString(), 60_000).saida().trim();
+        String resposta = sshService.priv(60_000, "rede", args).saida().trim();
         if (SUCESSO.equals(resposta)) {
             auditoriaService.registrar(recurso, evento, "SUCESSO", detalhe);
             return;
@@ -55,9 +47,5 @@ public class AlteracaoRedeService {
         String mensagem = "O Debian não confirmou a alteração. Confira o estado do serviço antes de tentar novamente.";
         auditoriaService.registrar(recurso, evento, "RESULTADO_DESCONHECIDO", mensagem);
         throw new IllegalStateException(mensagem);
-    }
-
-    private String aspasShell(String valor) {
-        return "'" + valor.replace("'", "'\\''") + "'";
     }
 }

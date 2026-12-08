@@ -7,7 +7,7 @@ flowchart TB
     subgraph Navegador
         UI["Páginas Thymeleaf<br/>console.js · dashboard.js · tarefa.js"]
     end
-    subgraph Backend["Console N2 (Spring Boot, Debian, usuário vboxuser)"]
+    subgraph Backend["Console N2 (Spring Boot, Debian, usuário console-n2)"]
         SEC["Segurança<br/>SecurityConfig · FiltroSessao · LimitadorLogin"]
         CTRL["Controladores<br/>Web · Tarefa · Usuario · Logs · Auditoria · Email · Ftp · Ssh · MonitorApi"]
         SRV["Serviços de domínio<br/>TarefaService · VdiService · PkiService · DnsService · DhcpService<br/>ServicoConfigService · EmailService · FtpService · UsuarioService · AuditoriaService"]
@@ -17,7 +17,7 @@ flowchart TB
     end
     subgraph Debian["Debian (mesma VM, outro processo/usuário)"]
         AG["console-agent (usuário console-agent)"]
-        SSHD["sshd → sudo"]
+        SSHD["sshd (console-exec) → sudo n2-priv"]
         SVCS["systemd: apache2, vsftpd, postfix, dovecot, ssh, bind9, kea"]
     end
     subgraph Windows
@@ -39,10 +39,10 @@ Responsabilidades separadas, como pede o §3: o navegador só apresenta; o backe
 | Fronteira | Proteção |
 | --- | --- |
 | Navegador → backend | HTTPS (TLS 1.3 observado), sessão em cookie `Secure; HttpOnly; SameSite=Strict`, CSRF em todo POST, CSP restrita a `self` e `cdn.jsdelivr.net`, autorização por rota e por recurso |
-| Backend → SSH | Chave ed25519 dedicada (`from="192.168.100.10,127.0.0.1"`, sem encaminhamentos), host verificado por `known_hosts`, senha do sudo enviada por stdin (nunca na linha de comando) |
+| Backend → SSH | Chave ed25519 dedicada (`from="192.168.100.10,127.0.0.1"`, sem encaminhamentos), host verificado por `known_hosts`, conta `console-exec` cujo único sudo é o `n2-priv` (lista fixa de operações, argumentos revalidados, sem senha e sem shell root) |
 | Backend → agente Debian | Token de 256 bits comparado em tempo constante, origem limitada a `127.0.0.1` e `192.168.100.10`, lista de serviços/ações, usuário sem root |
 | Backend → agente VDI | Token de 256 bits, origem limitada a `192.168.56.10`, rede host-only sem rota externa, nomes/UUIDs/perfis validados no agente |
-| Aplicação → banco | Arquivo do usuário `vboxuser` com `UMask=0077`; consultas JPA parametrizadas |
+| Aplicação → banco | Arquivo do usuário `console-n2` (`/var/lib/console-n2`, `0600`, `UMask=0077`); consultas JPA parametrizadas |
 
 ## Implantação
 
@@ -52,10 +52,10 @@ flowchart LR
         T["Tarefa ConsoleN2-VdiAgent<br/>pythonw vdi_agent.py --config config.json"]
     end
     subgraph D["Debian-Servidor"]
-        U1["console-n2.service<br/>User=vboxuser<br/>java -jar app.jar<br/>EnvironmentFile=/etc/console-n2/console.env"]
+        U1["console-n2.service<br/>User=console-n2<br/>java -jar /opt/console-n2/app.jar<br/>EnvironmentFile=/etc/console-n2/console.env"]
         U2["console-agent.service<br/>User=console-agent<br/>python3 /opt/console-agent/agent.py"]
-        F1["/home/vboxuser/console-n2-etapa/<br/>app.jar · console_n2.db · backups"]
-        F2["/etc/console-n2/ (root:vboxuser 0750)<br/>console.env · ssh/ · tls/console.p12"]
+        F1["/opt/console-n2/app.jar · /var/lib/console-n2/console_n2.db<br/>/usr/local/lib/console-n2/n2-priv · sudoers.d/console-n2"]
+        F2["/etc/console-n2/ (root:console-n2 0750)<br/>console.env · ssh/ · tls/console.p12"]
         F3["/etc/polkit-1/rules.d/50-console-agent.rules"]
     end
     U1 --- F1
@@ -195,22 +195,24 @@ app/
     security/      FiltroSessao (correlação, expiração absoluta, bloqueio), LimitadorLogin, RoleCheck
     controllers/   uma classe por área; validação de entrada e redirecionamento com flash
     services/      regras de negócio e integração
-      SshService             conexão JSch, sudo por stdin, logs permitidos, teste de conexão
+      SshService             conexão JSch, priv() → sudo -n n2-priv <operação>, logs permitidos, teste de conexão
       DebianAgentService     cliente do console-agent
       TarefaService          fila de tarefas, idempotência, verificação, reconciliação
       VdiService             admissão, provisionamento assíncrono, prontidão, reconciliação
       PkiService             CA, emissão, renovação, revogação, CRL, teste TLS
-      DnsService/DhcpService leitura; escrita via scripts/alterar_rede.py com validação
+      DnsService/DhcpService leitura; escrita pelo n2-priv "rede" (alterar_rede.py) com validação
+      NotificacaoService     notificações derivadas da auditoria + alertas atuais do monitor
       ServicoConfigService   parâmetros versionados com backup, validação e rollback
       EmailService           SMTP/IMAP com três evidências
       DebianMetricsService   coleta única por ciclo
     models/, repositories/   entidades JPA e consultas
   src/main/resources/
     db/migration/            Flyway
-    scripts/alterar_rede.py  aplicado no Debian por sudo, com validação (named-checkzone, kea-dhcp4 -t)
     templates/, static/      páginas e JS sem inline (CSP)
 infra/
-  debian/instalar.sh, console-agent/, console-n2/   instalação e unidades
+  debian/instalar.sh, console-agent/, console-n2/   instalação, unidades, n2-priv, sudoers, alterar_rede.py
+  vdi-base/                                         n2-identidade (identidade do clone no 1º boot)
+  experimentos/                                     carga TLS e amostragem do host (amostrar_host.py)
   windows/vdi_agent.py, README.md                   agente VDI
   ubuntu/                                           redirecionamento do endereço antigo
   experimentos/tls_bench.py                         experimento do serviço exclusivo
@@ -238,10 +240,10 @@ infra/
 
 | Item | Valor |
 | --- | --- |
-| Imagem | `BASE-LINUX-v1` (Debian 13 + GNOME + XRDP; XFCE também instalado), snapshot `base-snap` |
+| Imagem | `BASE-LINUX-v1` (Debian 13 + GNOME + XRDP; XFCE também instalado), snapshot `base-snap-v2`; versões e SHA-256 em [infraestrutura.md](infraestrutura.md#versões-e-integridade-da-imagem-base) |
 | Perfis | BASICO 1 vCPU / 2048 MiB; AVANCADO 2 vCPU / 4096 MiB (validados no backend e no agente) |
 | Cota | 1 instância não excluída por usuário |
 | Capacidade | 2 instâncias reservadas no host (EM_CRIACAO, INICIANDO, DISPONIVEL, INTERROMPIDA); desligada não ocupa vaga; ligar reconfere |
 | Admissão no agente | RAM livre e espaço em disco conferidos antes de clonar e de ligar |
-| Identidade do clone | Nome `LAB-<USUARIO>-<6 hex>`, UUID gerado pelo agente (uuid4), MAC novo (agente recusa MAC igual ao da base), disco de diferenças próprio, ISO herdada ejetada |
+| Identidade do clone | Nome `LAB-<USUARIO>-<6 hex>`, UUID gerado pelo agente (uuid4), MAC novo (agente recusa MAC igual ao da base), disco de diferenças próprio, ISO herdada ejetada; no 1º boot o `n2-identidade` aplica hostname = nome da instância, novo `machine-id` e novas chaves SSH/XRDP (propriedade `/ConsoleN2/Hostname` gravada pelo agente) |
 | Dados | Desktop persistente enquanto a instância existir; excluir remove o disco. Nova versão da base só vale para novos clones. |

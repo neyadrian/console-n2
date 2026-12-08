@@ -1,0 +1,32 @@
+Identidade própria do clone VDI (§8 passo 6: "gerar MAC e identidade próprias"). Coleta de 08/12/2026.
+
+== Mecanismo
+Agente (infra/windows/vdi_agent.py, criar): após o clonevm e o modifyvm, grava
+  VBoxManage guestproperty set <uuid> /ConsoleN2/Hostname <nome em minúsculas>
+Base BASE-LINUX-v1, snapshot base-snap-v2: unidade n2-identidade.service (oneshot, antes da rede,
+ssh e xrdp) executa /usr/local/sbin/n2-identidade (infra/vdi-base), que lê a propriedade com
+VBoxControl, valida o nome (^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$) e, uma única vez por nome:
+  - /etc/hostname + hostname + linha 127.0.1.1 em /etc/hosts
+  - rm /etc/machine-id; systemd-machine-id-setup (e /var/lib/dbus/machine-id como link)
+  - rm /etc/ssh/ssh_host_*; ssh-keygen -A
+  - xrdp-keygen xrdp auto; make-ssl-cert generate-default-snakeoil --force-overwrite (certificado do XRDP)
+  - marca /var/lib/console-n2/identidade com o nome aplicado
+
+== Instância de teste: LAB-OPERADOR-D91C39 (operador, BASICO), IP 192.168.100.103
+Solicitação respondida em 0,9 s; DISPONIVEL em 138 s.
+hostname:            lab-operador-d91c39   (também em /etc/hosts: 127.0.1.1 lab-operador-d91c39)
+machine-id:          992934e058424d998fc5527d6e28a03f   (diferente da base)
+ssh_host_ed25519:    gerada no 1º boot às 08:45:17, comentário root@lab-operador-d91c39,
+                     SHA256:SicGyxdFE2r+o9RSGFAnnLy/g1pyIzgX8554RiadRlw
+nproc / memória:     1 vCPU, 1973 MiB (perfil BASICO 1 vCPU / 2048 MiB)
+serviços:            xrdp active, n2-identidade active
+MAC:                 gerado pelo VirtualBox no clone; o agente recusa clone com MAC igual ao da base
+
+== Segunda instância, perfil AVANCADO: LAB-ADMIN-E27582 (admin), IP 192.168.100.100
+ Static hostname: lab-admin-e27582
+      Machine ID: 459f50fc4e334207b1baaa266a98a42e   (diferente da instância anterior e da base)
+nproc: 2; Mem total 3.8Gi; xrdp e n2-identidade active
+(ver evidencias/vdi/carga-perfis.txt)
+
+== Observação
+O hostname mostrado é o da instância, não o do cliente Ubuntu (ubuntu-cliente) que abre a sessão RDP.

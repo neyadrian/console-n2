@@ -1,0 +1,50 @@
+Laboratório virtual: carga com perfis distintos (BASICO e AVANCADO). Coleta de 08/12/2026.
+
+== Host
+Windows 11 (10.0.26300), Intel 11ª geração (família 6 modelo 140): 4 núcleos / 8 threads, 32 502 MB de RAM.
+VirtualBox 7.2.14r174565. Instâncias em D:\VirtualBox VMs\ConsoleN2-VDI (D: com 533,9 GB livres).
+VMs fixas ativas durante toda a coleta: Debian-Servidor (2 GiB) e Ubuntu-Cliente (4 GiB).
+
+== Fonte e intervalo das medidas
+Host: infra/experimentos/amostrar_host.py (psutil), executado no próprio Windows, a cada 2 s:
+  CPU total do host (% de todas as 8 threads), RAM usada (total − disponível), espaço livre em D:,
+  e por VM a soma dos processos VBoxHeadless/VirtualBoxVM da VM (CPU em % do host, memória residente).
+Convidado: hostnamectl, nproc, free -h, ip, ss pela rede do laboratório (SSH via Debian).
+Dados brutos: evidencias/vdi/carga-host-08-12.csv (531 amostras, 09:00:21–09:18:16).
+Os valores do Debian virtualizado (painel › Visão geral) não entram aqui: são do convidado, não do host.
+
+== Tempo até prontidão (solicitação → DISPONIVEL, porta 3389 aberta)
+| Perfil   | Instância          | Resposta da solicitação | EM_CRIACAO→INICIANDO | Até DISPONIVEL |
+| BASICO   | LAB-OPERADOR-D91C39 | 0,9 s                   | —                    | 138 s (08/12, item identidade) |
+| AVANCADO | LAB-ADMIN-E27582    | 0,9 s                   | 8 s (clone ligado)   | 139 s |
+Desligar (ACPI confirmado): BASICO 12,1 s, AVANCADO 11,5 s. Excluir: 1,2 s e 1,7 s.
+
+== Conferência dentro do convidado AVANCADO (09:11:14)
+ Static hostname: lab-admin-e27582            (nome da instância, não o do cliente)
+      Machine ID: 459f50fc4e334207b1baaa266a98a42e
+nproc: 2
+Mem:           3.8Gi       443Mi       3.4Gi      (4096 MiB atribuídos; o kernel reserva o restante)
+enp0s3  UP  192.168.100.100/24                 (concessão do Kea)
+xrdp active, n2-identidade active; LISTEN *:3389 e 0.0.0.0:22
+
+== Host por janela (médias das amostras de 2 s)
+| Janela                                   | CPU host méd/máx | RAM usada host méd | VM do laboratório: CPU méd/máx, memória residente méd |
+| BASICO ativo, regime (09:00–09:07)       | 25,9 % / 59,6 %  | 19 627 MB          | LAB-OPERADOR-D91C39: 0,7 % / 4,5 %, 1 276 MB (de 2 048 atribuídos) |
+| AVANCADO criação+boot (09:08:43–09:11:05)| 39,2 % / 72,0 %  | 19 112 MB          | LAB-ADMIN-E27582: 9,3 % / 17,6 %, sobe de 0 a 811 MB |
+| AVANCADO ativo, regime (09:11–09:17)     | 37,1 % / 88,6 %  | 19 830 MB          | LAB-ADMIN-E27582: 1,6 % / 18,0 %, 1 341 MB (de 4 096 atribuídos) |
+| Após excluir a AVANCADO (09:18)          | 44,4 % / 51,6 %  | 18 392 MB          | — |
+Referências fixas no mesmo período: Debian-Servidor 2,2–3,3 % de CPU e 2 210 MB; Ubuntu-Cliente 0,7–1,6 % e 3 784 MB.
+Disco: o clone ligado (linked clone) só grava diferenças; D: variou menos de 0,1 GB em toda a coleta.
+
+== Leitura e limites observados
+- A CPU do host é dominada pelo próprio Windows (navegador, IDE, coleta): as VMs do laboratório
+  somam menos de 10 % em regime. O pico de 18 % da AVANCADO é o boot do GNOME com 2 vCPUs.
+- A memória atribuída não é toda consumida: o VirtualBox aloca sob demanda. Em regime a BASICO ocupou
+  1,3 GB e a AVANCADO 1,3 GB de RAM real do host. Mesmo assim, a admissão reserva o valor atribuído
+  (pior caso), porque o convidado pode chegar a usar tudo.
+- O limite é a RAM: 32,5 GB − ~19,6 GB em uso pelo host e pelas VMs fixas ≈ 12,9 GB livres. Com a
+  margem de 2 GB exigida pelo agente, cabem 2 AVANCADO (8 GB) ou 2 BASICO com folga; por isso a
+  capacidade do painel é 2 instâncias ativas e o agente aceita no máximo 2 cadastradas.
+- O agente recusou corretamente duas solicitações com "Limite de instâncias cadastradas no host
+  atingido" enquanto havia 2 cadastros (LAB-NEY-2B347B desligada + outra); a vaga só voltou após a exclusão.
+- vCPUs não são núcleos novos: as 2 vCPUs da AVANCADO disputam as 8 threads do host com as demais VMs.

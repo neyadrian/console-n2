@@ -43,12 +43,12 @@ Toda recusa (rota ou recurso) gera evento `RECUSADO` ou `ACESSO_NEGADO`.
 
 | Segredo | Onde fica | Permissão | Quem lê |
 | --- | --- | --- | --- |
-| Senha do sudo de `vboxuser`, senhas FTP e das caixas, token dos agentes, senha do keystore | `/etc/console-n2/console.env` | `root:vboxuser 0640` | systemd (EnvironmentFile) e o processo do painel |
-| Chave SSH do painel | `/etc/console-n2/ssh/id_ed25519` | `root:vboxuser 0640` | Painel |
+| Senhas FTP e das caixas, token dos agentes, senha do keystore (não há senha de sudo) | `/etc/console-n2/console.env` | `root:console-n2 0640` | systemd (EnvironmentFile) e o processo do painel |
+| Chave SSH do painel (conta `console-exec`) | `/etc/console-n2/ssh/id_ed25519` | `root:console-n2 0640` | Painel |
 | Keystore TLS | `/etc/console-n2/tls/console.p12` (+ `.senha` 0600 root) | `0640` | Painel |
 | Token do agente de serviços | `/etc/console-agent/agent.env` | `root 0600` | systemd |
 | Token do agente VDI | `%LOCALAPPDATA%\ConsoleN2\VdiAgent\config.json` | perfil do usuário Windows | Agente |
-| Chave da CA | `/etc/pki/ca-n2/private/ca-root.key` | `root 0600` | `openssl` via sudo |
+| Chave da CA | `/etc/pki/ca-n2/private/ca-root.key` | `root 0600` | `openssl` dentro do `n2-priv` |
 
 - `application.properties` versionado não contém nenhum valor sensível; o modelo comentado é `app/application.properties.example` e `infra/debian/console-agent/agent.env.example`.
 - O frontend nunca recebe segredos. `AuditoriaService.sanitizar` mascara pares `password|senha|token|secret|pass` `=`/`:` valor antes de gravar e limita o texto a 950 caracteres; corpos de e-mail, chaves e conteúdo de arquivos não são passados à auditoria.
@@ -72,7 +72,7 @@ Registrado: login (sucesso, falha, bloqueio), logout, expiração, acesso negado
 
 Correlação: o `FiltroSessao` cria um UUID por requisição (ou aceita `X-Correlation-Id` válido) e o expõe no cabeçalho de resposta e no MDC do log. Tarefas e instâncias VDI guardam o identificador da requisição que as criou; os eventos do executor em segundo plano usam o mesmo valor, então a busca por ele na auditoria mostra a solicitação e o resultado juntos.
 
-Proteção: a entidade tem todas as colunas `updatable=false`; o painel não tem rota de edição ou exclusão. Isso **não** torna o registro inviolável: quem tem acesso ao arquivo `console_n2.db` (root ou `vboxuser` no Debian) pode alterá-lo. Para evidência externa, exportar CSV periodicamente para outro local.
+Proteção: a entidade tem todas as colunas `updatable=false`; o painel não tem rota de edição ou exclusão. Isso **não** torna o registro inviolável: quem tem acesso ao arquivo `console_n2.db` (root ou `console-n2` no Debian) pode alterá-lo. Para evidência externa, exportar CSV periodicamente para outro local.
 
 Retenção: ver [arquitetura.md](arquitetura.md#retenção).
 
@@ -86,7 +86,12 @@ Retenção: ver [arquitetura.md](arquitetura.md#retenção).
 
 ## Limitações
 
-1. **Sudo da conta técnica.** O processo web roda como `vboxuser`, sem root. Porém as operações de DNS, DHCP, PKI, configuração de serviços e hostname chegam ao Debian por SSH como `vboxuser` e usam `sudo` com a senha dessa conta, que está no grupo `sudo` (sudo irrestrito). Um invasor que obtenha o arquivo `console.env` e a chave SSH ganha root no Debian. O ciclo de vida dos serviços já foi separado (agente sem root + polkit). O próximo passo é criar um usuário `console-exec` com `sudoers` limitado a scripts fixos instalados em `/usr/local/lib/console-n2/` (um por operação, recebendo argumentos validados), e retirar o `vboxuser` do grupo `sudo`.
+1. **Operações privilegiadas restritas (resolvido em 08/12/2026).** Antes, o painel rodava como `vboxuser` e usava o `sudo` irrestrito dessa conta com a senha guardada no `console.env`. Agora:
+   - o processo web roda como `console-n2` (conta de sistema sem shell e sem sudo), em `/opt/console-n2` com o banco em `/var/lib/console-n2`, `ProtectSystem=strict` e `ProtectHome=true`;
+   - o SSH do painel entra como `console-exec` (só chave, `from=` restrito, sem PTY nem encaminhamentos; `PasswordAuthentication no` para ela no sshd);
+   - o único comando que `console-exec` pode rodar como root é `/usr/local/lib/console-n2/n2-priv` (`/etc/sudoers.d/console-n2`, `NOPASSWD`), que tem uma lista fixa de operações (`hostname-definir`, `rede`, `dhcp-concessoes`, `dhcp-reservas`, `config-ler-ssh`, `config-aplicar`, `config-restaurar`, `pki-*`) e valida de novo cada argumento (lista permitida, expressão regular, faixa). O painel não envia scripts;
+   - não há mais senha de sudo no `console.env`; a chave do painel foi retirada de `~vboxuser/.ssh/authorized_keys`.
+   Teste (`evidencias/sudo-restrito.txt`): `sudo -n bash -c id` e `sudo -n cat /etc/shadow` pela conta técnica → "a password is required"; operações inválidas → código 2 sem alteração; DNS, DHCP, configuração, PKI, hostname, logs e métricas funcionando pelo painel. Risco que resta: quem obtém a chave do painel pode executar as operações da lista (as mesmas que o painel já oferece), não um shell root.
 2. Limitador de login em memória (reinício zera; não compartilhado entre instâncias, o que não ocorre aqui).
 3. Keystore do painel não é renovado automaticamente quando o certificado 1003 é renovado pela tela de PKI; refazer com `instalar.sh` (apagar `/etc/console-n2/tls/console.p12` antes).
 4. Os clientes (Windows, Ubuntu) precisam importar `ca-root.crt` para que o navegador confie no painel; sem isso aparece o aviso de certificado.

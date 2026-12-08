@@ -1,6 +1,6 @@
 # Infraestrutura e máquinas virtuais
 
-Inventário conferido em 07/12/2026 com `VBoxManage showvminfo`, `ip`, `ss` e os arquivos de configuração do Debian.
+Inventário conferido em 07/12/2026 (base v2 e hashes em 08/12/2026) com `VBoxManage showvminfo`, `ip`, `ss` e os arquivos de configuração do Debian.
 
 ## Host físico
 
@@ -19,10 +19,31 @@ Inventário conferido em 07/12/2026 com `VBoxManage showvminfo`, `ip`, `ss` e os
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Debian-Servidor | Debian 13.7 (trixie) | 1 | 2 GiB | VDI 19 GiB | Rede interna `lab`, MAC `08:00:27:C5:C0:34` | NAT, MAC `08:00:27:8C:E9:4D` | Host-only, MAC `08:00:27:1A:80:A6` |
 | Ubuntu-Cliente | Ubuntu 26.04 LTS (o cadastro do VirtualBox ainda diz 25.04) | 2 | 4 GiB | VDI | `lab`, MAC `08:00:27:77:F8:86` | NAT, MAC `08:00:27:68:9B:34` | Host-only, MAC `08:00:27:C8:20:44` |
-| BASE-LINUX-v1 | Debian 13 + GNOME + XRDP | 1 | 2 GiB | VDI + snapshot `base-snap` | `lab`, MAC `08:00:27:10:25:AC` | — | — |
+| BASE-LINUX-v1 | Debian 13 + GNOME + XRDP + `n2-identidade` | 1 | 2 GiB | VDI + snapshots `base-snap` e `base-snap-v2` (atual) | `lab`, MAC `08:00:27:10:25:AC` | — | — |
 | LAB-*-xxxxxx | Clones vinculados da base | 1 ou 2 | 2 ou 4 GiB | Disco de diferenças na pasta da instância | `lab`, MAC gerado no clone | — | — |
 
-Snapshots de referência: `tudo funcionando` (Debian e Ubuntu), `base-snap` (base). A imagem-base permanece desligada; o agente recusa clonar se ela estiver ligada.
+Snapshots de referência: `tudo funcionando` (Debian e Ubuntu); na base, `base-snap` (v1, mantido enquanto existirem clones dele) e `base-snap-v2` (`4965516f-b073-4c50-9e30-f8a89ba12fc5`, 08/12/2026, com o serviço de identidade), que é o configurado no agente. A imagem-base permanece desligada; o agente recusa clonar se ela estiver ligada.
+
+### Versões e integridade da imagem-base
+
+| Versão | Snapshot | Mudança | Data |
+| --- | --- | --- | --- |
+| v1 | `base-snap` (`ac9e08a6-…`) | Debian 13 + GNOME + XRDP, usuário `vboxuser` | 05/12/2026 |
+| v2 | `base-snap-v2` (`4965516f-b073-4c50-9e30-f8a89ba12fc5`) | `n2-identidade` (hostname, machine-id, chaves SSH e RDP próprios no 1º boot) | 08/12/2026 |
+
+SHA-256 da cadeia de discos da base em 08/12/2026 (`Get-FileHash -Algorithm SHA256`, base desligada). Clones vinculados leem essa cadeia; ela não pode mudar enquanto houver clones:
+
+| Arquivo | Tamanho | SHA-256 |
+| --- | --- | --- |
+| `BASE-LINUX-v1.vdi` | 14 695 792 640 B | `f9cd4382551557667de5fceb9093e2844fa73148eb3de3dd4a4ec688f31eae15` |
+| `Snapshots\{e8de8a7d-3e13-4fe9-8ad9-24d7e90a1812}.vdi` (diferenças até `base-snap`) | 93 323 264 B | `37ec3eeb8310cef99d140f2500a9ba3cbfe88f58d7abfe70031defbc7b835708` |
+| `Snapshots\{132ce1d5-7bf2-4c8c-a749-dda2f5803d66}.vdi` (diferenças até `base-snap-v2`) | 2 097 152 B | `6faaf03ce70d485f20bec389486a30309b9cccf225740c154356a924be5e20bb` |
+
+Política: novas versões da base valem só para novos clones; clones existentes continuam no snapshot em que nasceram. Para trocar a versão, criar um snapshot novo, registrar o UUID em `uuidSnapshot` do `config.json` do agente e o hash aqui.
+
+### Identidade do clone (`n2-identidade`)
+
+O agente grava, antes do primeiro boot, a propriedade de convidado `/ConsoleN2/Hostname` com o nome da instância em minúsculas. Na base, a unidade `n2-identidade.service` (oneshot, antes da rede, do `ssh` e do `xrdp`) executa `/usr/local/sbin/n2-identidade` ([infra/vdi-base](../infra/vdi-base)), que lê a propriedade com `VBoxControl`, valida o nome e, uma única vez por nome (marca em `/var/lib/console-n2/identidade`), grava `/etc/hostname` e `/etc/hosts`, gera novo `machine-id`, novas chaves de host SSH (`ssh-keygen -A`) e novas chaves/certificado do XRDP. Teste: `evidencias/vdi-identidade.txt`.
 
 ## Endereçamento
 
@@ -131,7 +152,7 @@ Reversão: `sudo cp /var/backups/console-n2-netplan-before-dhcp.yaml /etc/netpla
 
 1. **Debian-Servidor:** importar o snapshot `tudo funcionando` ou instalar Debian 13 com 1 vCPU/2 GiB, adaptadores `lab`, NAT e host-only nesta ordem. Pacotes: `apache2 vsftpd postfix dovecot-imapd openssh-server bind9 kea-dhcp4-server openjdk-21-jre-headless python3 openssl curl dnsutils`. Copiar zonas, `named.conf.*`, `kea-dhcp4.conf`; configurar `enp0s3` `192.168.100.10/24` e `enp0s9` `192.168.56.10/24` estáticos. Depois seguir [implantacao.md](implantacao.md).
 2. **Ubuntu-Cliente:** Ubuntu Desktop, adaptador `lab` com MAC `08:00:27:77:F8:86` (ou atualizar a reserva no painel), Netplan com DHCP em `enp0s3`. Instalar `freerdp3-x11`, `dnsutils`.
-3. **BASE-LINUX-v1:** Debian 13 com GNOME e XRDP (o XRDP abre a sessão padrão, GNOME; o XFCE também está instalado), usuário `vboxuser`, adaptador `lab`, sem dados pessoais. Desligar, criar o snapshot `base-snap`, registrar UUID da VM e do snapshot em `config.json` do agente. Remover ISOs dos drives antes do snapshot (o agente ejeta ISO herdada nos clones, mas a base deve ficar limpa).
+3. **BASE-LINUX-v1:** Debian 13 com GNOME e XRDP (o XRDP abre a sessão padrão, GNOME; o XFCE também está instalado), Guest Additions, usuário `vboxuser`, adaptador `lab`, sem dados pessoais. Instalar `infra/vdi-base/n2-identidade` em `/usr/local/sbin` (0755) e `n2-identidade.service` em `/etc/systemd/system` (`systemctl enable n2-identidade`). Desligar, criar o snapshot (`base-snap-v2`), registrar UUID da VM e do snapshot em `config.json` do agente. Remover ISOs dos drives antes do snapshot (o agente ejeta ISO herdada nos clones, mas a base deve ficar limpa).
 4. **Agente VDI:** conforme [infra/windows/README.md](../infra/windows/README.md).
 
-Discos de VM não vão para o Git. Para reconstruir a base, a receita é o item 3; o checksum do VDI deve ser registrado a cada nova versão da base (`certutil -hashfile <disco>.vdi SHA256`).
+Discos de VM não vão para o Git. Para reconstruir a base, a receita é o item 3; o checksum da cadeia de discos deve ser registrado a cada nova versão da base (`Get-FileHash -Algorithm SHA256` ou `certutil -hashfile <disco>.vdi SHA256`), como na tabela de versões acima.

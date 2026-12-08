@@ -1,4 +1,4 @@
-# Variáveis de ambiente do Console N2 (copie para /etc/console-n2/console.env, dono root:vboxuser, modo 0640).
+# Variáveis de ambiente do Console N2 (copie para /etc/console-n2/console.env, dono root:console-n2, modo 0640).
 # Nenhum destes valores deve ir para o Git.
 
 # HTTPS (certificado emitido pela CA do painel para console.empresa.test)
@@ -10,17 +10,17 @@ SERVER_SSL_KEY_ALIAS=console
 APP_HTTP_REDIRECT_PORT=8080
 
 # Banco
-APP_DB_PATH=/home/vboxuser/console-n2-etapa/console_n2.db
+APP_DB_PATH=/var/lib/console-n2/console_n2.db
 
 # Usuários iniciais (somente com banco vazio; troque as senhas no primeiro acesso)
 APP_BOOTSTRAP_PASSWORD=
 
-# SSH para o Debian: chave + known_hosts; a senha é usada apenas como entrada do sudo
-DEBIAN_SSH_USER=vboxuser
+# SSH para o Debian: conta técnica console-exec, só chave + known_hosts.
+# Não há senha de sudo: o único comando privilegiado é "sudo -n /usr/local/lib/console-n2/n2-priv".
+DEBIAN_SSH_USER=console-exec
 DEBIAN_SSH_PRIVATE_KEY=/etc/console-n2/ssh/id_ed25519
 DEBIAN_SSH_KNOWN_HOSTS=/etc/console-n2/ssh/known_hosts
 DEBIAN_SSH_STRICT_HOST_KEY=true
-DEBIAN_SSH_PASSWORD=troque-me
 
 # Agentes
 DEBIAN_AGENT_TOKEN=gere-com-openssl-rand-hex-32

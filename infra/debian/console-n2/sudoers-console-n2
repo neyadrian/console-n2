@@ -1,0 +1,3 @@
+# Conta técnica do painel: só o programa de operações fixas, sem senha e sem shell arbitrário como root.
+Defaults:console-exec !requiretty
+console-exec ALL=(root) NOPASSWD: /usr/local/lib/console-n2/n2-priv

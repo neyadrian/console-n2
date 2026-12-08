@@ -1,0 +1,13 @@
+[Unit]
+Description=Console N2 - identidade da instancia (hostname, machine-id, chaves)
+After=local-fs.target vboxadd.service vboxadd-service.service
+Before=network-pre.target NetworkManager.service systemd-networkd.service ssh.service xrdp.service xrdp-sesman.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/n2-identidade
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

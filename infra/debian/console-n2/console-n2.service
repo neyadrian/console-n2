@@ -4,16 +4,20 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=vboxuser
-WorkingDirectory=/home/vboxuser/console-n2-etapa
+# Conta de sistema própria: sem shell, sem sudo e sem acesso às contas humanas (§7.1).
+User=console-n2
+Group=console-n2
+WorkingDirectory=/var/lib/console-n2
 EnvironmentFile=/etc/console-n2/console.env
-ExecStart=/usr/bin/java -Xmx384m -jar /home/vboxuser/console-n2-etapa/app.jar
+ExecStart=/usr/bin/java -Xmx384m -jar /opt/console-n2/app.jar
 Restart=on-failure
 RestartSec=3
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/console-n2
 SuccessExitStatus=143
 
 [Install]

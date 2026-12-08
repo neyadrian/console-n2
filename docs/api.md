@@ -18,7 +18,7 @@ Campos de `/api/monitor`:
 | Campo | Significado |
 | --- | --- |
 | `agora`, `intervaloMs` | Horário da resposta e intervalo do coletor (4000) |
-| `fonte` | `SSH vboxuser@192.168.100.10 · /proc/stat, /proc/meminfo, df, systemctl` – origem das medidas |
+| `fonte` | `SSH console-exec@192.168.100.10 · /proc/stat, /proc/meminfo, df, systemctl` – origem das medidas |
 | `sshOk`, `falhasConsecutivas`, `erro` | Resultado da última tentativa de coleta |
 | `ultimaColetaValida` | Horário da última coleta bem-sucedida (o painel marca desatualizado após 3 ciclos sem ela) |
 | `cpuPct` | % de CPU ocupada, delta de `/proc/stat` em 500 ms |
@@ -50,6 +50,9 @@ Campos de `/api/monitor`:
 | `/usuarios/criar`, `/{id}/atualizar`, `/{id}/senha` | POST | admin | perfil na lista, caixas na lista, senha 8–72 | Auditado |
 | `/logs` | GET | todos | `service` na lista, `lines` 100/500/1000/2000, `nivel` todos/aviso/erro, `q` ≤ 80, `pagina` | 50 linhas por página |
 | `/auditoria`, `/auditoria/exportar.csv` | GET | admin (tudo), operador (próprias) | `usuario`, `resultado`, `q`, `pagina` | CSV `;` com fórmulas neutralizadas |
+| `/servidores` | GET | todos | — | Debian gerenciado (teste SSH, agente, serviços, métricas) e host de virtualização (inventário do agente VDI) |
+| `/notificacoes` | GET | todos (admin: todos os eventos; demais: os próprios) | — | Alertas atuais e eventos de 7 dias derivados da auditoria |
+| `/notificacoes/vistas` | POST | todos | `voltar` (caminho interno `^/[a-z0-9/-]{0,60}$`) | Marca as notificações como vistas na sessão e volta à página |
 
 ### Repetição de solicitações
 
@@ -99,8 +102,10 @@ Código: [`infra/windows/vdi_agent.py`](../infra/windows/vdi_agent.py).
 | --- | --- | --- |
 | `GET /inventario` | — | `{cpusHost, ramLivreMb, discoLivreGb, vmsAtivas, baseDisponivel}` |
 | `POST /` `criar` | `{acao, nome: "LAB-<A-Z0-9>{1,32}-<6 hex>", cpus: 1\|2, ramMb: 2048\|4096}` | `{uuid}` |
-| `POST /` `status` | `{acao, nome, uuid}` | `{uuid, estado: criando\|interrompida\|running\|poweroff\|aborted\|saved, mac, ip}` |
+| `POST /` `status` | `{acao, nome, uuid}` | `{uuid, estado: criando\|interrompida\|running\|poweroff\|aborted\|saved, mac, ip}`; com `running`, também `consumo: {cpuHostPct, ramHostMb, ramConvidadoUsadaMb, ramConvidadoTotalMb, discoMb, periodoS: 5, fonte: "VBoxManage metrics"}` (vazio até fechar o 1º período de 5 s) |
 | `POST /` `ligar` / `desligar` / `excluir` | `{acao, nome, uuid}` | `{uuid, estado}` |
+
+Na partida, o agente marca como `interrompida` todo cadastro que ficou em `criando` (agente encerrado no meio da clonagem). `excluir` de uma instância `interrompida` desliga o clone parcial, se ele foi registrado, e remove só o clone e a pasta dela.
 
 | HTTP | Quando |
 | --- | --- |
@@ -119,5 +124,5 @@ Timeouts usados pelo painel: `criar` 175 s (em segundo plano), `ligar/desligar/e
 - Autenticação: `publickey` com `/etc/console-n2/ssh/id_ed25519`; `password` só como alternativa se a chave faltar.
 - Host: `StrictHostKeyChecking=yes` com `/etc/console-n2/ssh/known_hosts`; sem o arquivo a conexão é recusada.
 - `executar(cmd, entrada, timeout)` devolve `{codigo, saida, erro, duracaoMs}`; código `-1` falha de conexão, `-2` timeout.
-- `sudo(script)` executa `sudo -S -p '' bash -c '<script>'` e envia a senha pelo stdin do canal. Scripts são montados a partir de valores já validados; nenhum texto livre do usuário entra no comando.
+- `priv(operacao, args...)` executa `sudo -n /usr/local/lib/console-n2/n2-priv <operacao> '<arg>'...`. O painel não envia scripts nem senha: só o nome de uma operação da lista fixa e argumentos já validados, que o `n2-priv` valida de novo (código 2 = recusado, sem alteração).
 - Logs: somente as fontes do mapa `LOGS` (geral, apache2, vsftpd, postfix, dovecot, ssh, bind9, kea-dhcp4-server, console-agent, pki), lidos sem sudo pelos grupos `adm` e `systemd-journal`, no máximo 2000 linhas.

@@ -26,5 +26,5 @@ Alternativa 3.
 ## Consequências
 
 - Dois canais para manter (token do agente e chave SSH), ambos gerados pelo `instalar.sh`.
-- As operações de configuração ainda usam `sudo` irrestrito da conta `vboxuser` (limitação registrada em [seguranca.md](../seguranca.md#limitações)); o caminho de evolução é `sudoers` com scripts fixos.
+- As operações de configuração passam pela conta `console-exec`, cujo único `sudo` é o programa `n2-priv` com lista fixa de operações (08/12/2026; ver [seguranca.md](../seguranca.md#limitações)). O painel em si roda como `console-n2`, sem sudo.
 - Recuperação do SSH testada pelo painel (T-SSH-02).

@@ -19,3 +19,7 @@ Resultados sanitizados dos testes de [docs/testes.md](../docs/testes.md). Captur
 | `vdi-rdp-ubuntu.txt`, `vdi-rdp-ubuntu.png` | Sessão RDP do Ubuntu numa instância VDI | 07/12/2026 |
 | `pki/ubuntu-confianca.txt`, `pki-ubuntu-confianca.png` | CA importada no Ubuntu e no Firefox | 07/12/2026 |
 | `pki/ca-root.crt` | Certificado público da CA (não é segredo) | 07/12/2026 |
+| `sudo-restrito.txt` | Painel sem sudo irrestrito: conta `console-exec` limitada ao `n2-priv` | 08/12/2026 |
+| `vdi/carga-perfis.txt`, `vdi/carga-host-08-12.csv` | Tempo até prontidão e consumo do host com BASICO e AVANCADO | 08/12/2026 |
+| `vdi/interrupcao-agente.txt` | Agente VDI interrompido e retomado (T-VDI-03 do enunciado) | 08/12/2026 |
+| `vdi-identidade.txt` | Hostname, machine-id e chaves próprios em cada clone | 08/12/2026 |

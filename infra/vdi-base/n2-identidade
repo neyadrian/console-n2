@@ -1,0 +1,47 @@
+#!/bin/bash
+# Console N2 - identidade própria de cada instância do laboratório virtual.
+# Executa em todo boot, antes da rede, do SSH e do XRDP. Lê o nome que o agente VDI
+# gravou na propriedade /ConsoleN2/Hostname da VM e, se ainda não foi aplicado,
+# troca hostname, machine-id e chaves do SSH e do XRDP. Na imagem-base a propriedade
+# não existe e nada é alterado.
+set -u
+MARCA=/var/lib/console-n2/identidade
+VBC=$(command -v VBoxControl || echo /usr/sbin/VBoxControl)
+
+nome=$("$VBC" --nologo guestproperty get /ConsoleN2/Hostname 2>/dev/null | sed -n 's/^Value: //p')
+if [ -z "$nome" ]; then
+    echo "n2-identidade: sem propriedade /ConsoleN2/Hostname (imagem-base); nada a fazer"
+    exit 0
+fi
+if ! printf '%s' "$nome" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'; then
+    echo "n2-identidade: nome recusado: $nome" >&2
+    exit 1
+fi
+if [ "$(cat "$MARCA" 2>/dev/null)" = "$nome" ]; then
+    echo "n2-identidade: identidade $nome já aplicada"
+    exit 0
+fi
+
+echo "n2-identidade: aplicando identidade $nome"
+printf '%s\n' "$nome" > /etc/hostname
+hostname "$nome"
+if grep -q '^127\.0\.1\.1' /etc/hosts; then
+    sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$nome/" /etc/hosts
+else
+    printf '127.0.1.1\t%s\n' "$nome" >> /etc/hosts
+fi
+
+rm -f /etc/machine-id /var/lib/dbus/machine-id
+systemd-machine-id-setup
+ln -sf /etc/machine-id /var/lib/dbus/machine-id
+
+rm -f /etc/ssh/ssh_host_*
+ssh-keygen -A
+
+# XRDP: chave RSA do protocolo e certificado TLS (o padrão aponta para o snakeoil)
+if command -v xrdp-keygen >/dev/null; then xrdp-keygen xrdp auto >/dev/null; fi
+if command -v make-ssl-cert >/dev/null; then make-ssl-cert generate-default-snakeoil --force-overwrite; fi
+
+mkdir -p "$(dirname "$MARCA")"
+printf '%s\n' "$nome" > "$MARCA"
+echo "n2-identidade: hostname=$nome machine-id=$(cat /etc/machine-id)"

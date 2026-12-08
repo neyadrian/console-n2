@@ -14,6 +14,7 @@ Ambiente: Debian-Servidor e Windows (host) do laboratório, versão desta entreg
 | --- | --- | --- | --- | --- | --- |
 | T-SEG-01 | RNF-SEG-01 | GET `/dashboard` autenticado; ler cabeçalhos e cookie | HSTS, CSP, `X-Correlation-Id`; cookie Secure/HttpOnly/Strict | OK | `evidencias/t01-funcional.txt` item 1 |
 | T-SEG-02 | RNF-SEG-01 | `curl http://192.168.56.10:8080/login` | 302 para `https://…:8443/login` | OK | [implantacao.md](implantacao.md) §6 |
+| T-SEG-03 | RNF-SEG-05 | Pela chave do painel (`console-exec`): `sudo -n bash -c id`, `sudo -n cat /etc/shadow`, `n2-priv` com operação/argumento inválidos; depois DNS, DHCP, configuração, PKI e hostname pelo painel | Shell root negado ("a password is required"); inválidos com código 2 sem alteração; operações do painel OK; processo web como `console-n2` sem sudo | OK (08/12) | `evidencias/sudo-restrito.txt` |
 | T-SES-01 | RF-SES-03 | 5 logins errados de `leitor`, depois senha correta de `leitor` e de `admin` | 1–5 "inválidos"; 6 e 7 `?bloqueado` com mensagem | OK | `evidencias/login-bloqueio.txt`, `login-bloqueado.png` |
 | T-SES-02 | RF-SES-02 | Logout; acessar página e API | Página → login; API → 401 | OK | `evidencias/sessao-propriedade.txt` |
 | T-PERM-01 | §7 | `leitor`: POST `/servicos/operar`, GET `/auditoria` | Recusado, ACESSO_NEGADO auditado | OK | t01 item 8 |
@@ -38,6 +39,8 @@ Ambiente: Debian-Servidor e Windows (host) do laboratório, versão desta entreg
 | T-MAIL-01 | RF-MAIL-01 | Operador envia de `suporte` para `aluno@empresa.test` | SMTP aceito, cópia em `suporte/Sent`, encontrado em `aluno/INBOX` | OK (`N2-20261207133814-201d`) | `telas/email.png` |
 | T-FTP-01 | RF-FTP-01 | Upload pelo painel, hash, download | SHA-256 igual | OK na N2 parte 1; tela revalidada | README N1 |
 | T-MON-01 | RF-MON-01 | Visão geral por 1 min | Coleta a cada 4 s, horário e origem exibidos | OK | `telas/dashboard.png` |
+| T-NAV-01 | RF-NAV-01 | Abrir **Servidores** como admin, operador e leitor; celular 390 px | Debian com canal SSH `console-exec`, impressão digital verificada, agente e 7/7 serviços; host com agente VDI online e vagas; servidor selecionado na barra; sem rolagem horizontal | OK (08/12) | `evidencias/telas/servidores.png` |
+| T-NOT-01 | RF-NOT-01 | Gerar falhas e transições (T-VDI-07, VDI pronta); abrir o sino e **Notificações** com os três perfis; marcar como vistas | Admin vê 62 eventos em 7 dias, operador 18 (só os próprios e o RECONCILIAR das suas VMs); contador zera após "marcar como vistas"; sem erros de console | OK (08/12) | `evidencias/telas/notificacoes.png`, `notif-sino.png` |
 
 ## DNS e DHCP
 
@@ -62,6 +65,10 @@ Executados em 05/12/2026 pelo painel e pelo Ubuntu (registro em `AUDITORIA-PROJE
 | T-VDI-04 | RF-VDI-05 | Desligar, ligar (reconfere capacidade), desligar, excluir | Transições confirmadas pelo VirtualBox; clone removido | OK após correção (ver abaixo): ligar 5,1 s, desligar 12 s, excluir 0,8 s | `VBoxManage list vms` sem o clone |
 | T-VDI-05 | RF-VDI-06 | Reiniciar o backend com VM registrada | Evento RECONCILIAR com o estado confirmado | OK: `LAB-ADMIN-F755A5` INICIANDO → DESLIGADA | Auditoria 07/12 13:36:21 |
 | T-VDI-06 | RF-VDI-07 | Ubuntu: `xfreerdp3 /v:<ip> /u:vboxuser /p:<senha> /cert:ignore`, abrir um aplicativo, sair | Desktop gráfico | OK (manual, 07/12): `LAB-OPERADOR` em `192.168.100.101`, sessão GNOME no display :10 | `vdi-rdp-ubuntu.txt`, `vdi-rdp-ubuntu.png` |
+| T-VDI-07 | RF-VDI-06, enunciado T-VDI-03 | Matar o agente VDI (1) com a solicitação a caminho e (2) durante o `clonevm`; religar pela tarefa agendada; proprietário exclui | EM_CRIACAO com RESULTADO_DESCONHECIDO enquanto o agente está fora; depois FALHA (sem VM) ou INTERROMPIDA (clone parcial); exclusão remove só o clone e a pasta da operação; auditoria preservada | OK (08/12) após correção do agente (cadastro preso em "criando") | `evidencias/vdi/interrupcao-agente.txt` |
+| T-VDI-08 | RF-VDI-01, §8 passo 10 | AVANCADO pelo admin com amostragem do host a cada 2 s; conferir `nproc`, `free`, `hostnamectl` no convidado; comparar com BASICO | Recursos do perfil no convidado; tempos e consumo medidos por fonte | OK (08/12): AVANCADO pronta em 139 s (BASICO 138 s), 2 vCPU / 3,8 GiB visíveis; memória real do host 1,3 GB por VM em regime | `evidencias/vdi/carga-perfis.txt`, `carga-host-08-12.csv` |
+| T-VDI-09 | RF-VDI-01, §8 passo 6 | Solicitar instância e conferir no convidado `hostnamectl`, `/etc/machine-id`, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` | Hostname = nome da instância; machine-id e chaves de host diferentes da base e de outra instância | OK (08/12): `lab-operador-d91c39` e `lab-admin-e27582` com machine-ids distintos; chave SSH gerada no 1º boot | `evidencias/vdi-identidade.txt` |
+| T-VDI-10 | RF-VDI-08 | Operador solicita BASICO; abrir **Laboratório virtual** a cada 6 s | Atribuído "1 vCPU · 2048 MiB" ao lado do medido: CPU do processo no host, RAM no host e no convidado, disco próprio; RECONCILIAR INICIANDO → DISPONIVEL na auditoria | OK (08/12): CPU 0,4–0,5 % do host, 1 283–1 293 MB no host, 548–552 de 1 974 MB no convidado, disco próprio 2 MB; pronta em 139 s | `evidencias/telas/vdi-medido.png`, `evidencias/vdi/carga-perfis.txt` |
 
 Desvios encontrados e corrigidos em T-VDI-04: o desligamento devolvia 503 porque `showvminfo` falha por instantes durante o ACPI; a exclusão era recusada porque o snapshot da base passou a ter a ISO do Guest Additions anexada e os clones a herdavam. O agente agora tolera a falha transitória (até 30 s) e ejeta ISOs na criação e antes de excluir.
 

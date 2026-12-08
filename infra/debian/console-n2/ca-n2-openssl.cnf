@@ -1,0 +1,40 @@
+# Configuração da CA interna (/etc/pki/ca-n2/openssl.cnf), instalada por "n2-priv pki-inicializar".
+[ ca ]
+default_ca = CA_N2
+[ CA_N2 ]
+dir = /etc/pki/ca-n2
+certs = $dir/certs
+crl_dir = $dir/crl
+new_certs_dir = $dir/newcerts
+database = $dir/index.txt
+serial = $dir/serial
+crlnumber = $dir/crlnumber
+certificate = $dir/certs/ca-root.crt
+private_key = $dir/private/ca-root.key
+crl = $dir/crl/ca-n2.crl.pem
+default_md = sha256
+default_days = 365
+default_crl_days = 30
+policy = policy_any
+copy_extensions = copy
+x509_extensions = server_cert
+unique_subject = no
+[ policy_any ]
+countryName = optional
+stateOrProvinceName = optional
+organizationName = optional
+commonName = supplied
+[ server_cert ]
+basicConstraints = CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+[ v3_ca ]
+basicConstraints = critical, CA:TRUE
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always,issuer
+[ req ]
+distinguished_name = req_dn
+[ req_dn ]

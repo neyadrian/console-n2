@@ -215,6 +215,7 @@ public class WebController {
         instancias.forEach(vdiService::atualizarProntidao);
         model.addAttribute("instancias", instancias);
         model.addAttribute("infraVdi", vdiService.obterStatusInfraestrutura());
+        model.addAttribute("consumo", vdiService.consumoMedido());
         return "vdi";
     }
 

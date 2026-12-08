@@ -62,6 +62,8 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 | RF-USR-01 | Gestão de usuários pelo painel | A | Admin cria conta, altera perfil, caixas e senha; não pode rebaixar nem desativar a si mesmo | Atendido |
 | RF-MON-01 | Métricas reais com origem, unidade e horário | A | CPU, RAM, disco, uptime e latência HTTP do Debian a cada 4 s | Atendido |
 | RF-MON-02 | Dado desatualizado após 3 ciclos | A | Sem coleta por 3 ciclos, o painel marca os valores como desatualizados e o estado dos serviços como desconhecido | Atendido |
+| RF-NAV-01 | Menu com servidores e servidor selecionado sempre visível (§4.2) | A | Item "Servidores" lista o Debian gerenciado (canal SSH, identidade, agente, serviços, métricas) e o host de virtualização (agente VDI, RAM/disco livres, vagas); a barra superior mostra o servidor selecionado em todas as páginas | Atendido (T-NAV-01) |
+| RF-NOT-01 | Área de notificações (§2) | A | Sino na barra superior com contador de não vistas e lista; página com alertas atuais (coleta, serviço fora de `active`, HTTP ≠ 200) e eventos de 7 dias derivados da auditoria (falha, recusa, resultado desconhecido, parcial, tarefa concluída, estado reconciliado); leitor/operador veem só os próprios | Atendido (T-NOT-01) |
 | RF-SRV-01 | Iniciar, parar e reiniciar serviços permitidos | A | Ação confirmada; tarefa com estado antes/depois verificado no servidor | Atendido |
 | RF-SRV-02 | Tarefa com identificador, idempotência e concorrência | A | Envio duplo com a mesma chave devolve a mesma tarefa; segunda operação simultânea no mesmo serviço é recusada | Atendido |
 | RF-SRV-03 | Resultado desconhecido e reconciliação | A | Timeout do agente gera RESULTADO_DESCONHECIDO; ao reiniciar o backend, tarefas pendentes são reconciliadas | Atendido (reconciliação na inicialização) |
@@ -84,6 +86,7 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 | RF-VDI-05 | Ligar, desligar e excluir com autorização por proprietário | A | Outro usuário recebe recusa; excluir só desligada; ligar reconfere capacidade | Atendido |
 | RF-VDI-06 | Reconciliação após reinício | A | Ao iniciar, o backend consulta o agente para todas as instâncias ativas | Atendido |
 | RF-VDI-07 | Acesso RDP a partir do Ubuntu | A | `xfreerdp` do Ubuntu abre o desktop | Atendido (T-VDI-06, teste manual em 07/12/2026) |
+| RF-VDI-08 | Indicadores reais das instâncias, distinguindo atribuído de medido (§8) | A | Tabela do laboratório mostra, por instância ligada, o perfil atribuído e o consumo medido pelo VirtualBox (CPU do processo da VM no host, RAM residente no host, RAM em uso no convidado, disco próprio), com fonte, horário e período | Atendido (T-VDI-10) |
 | RF-PKI-01 | Inicializar CA, emitir, renovar e revogar | A | Operações pelo painel com registro em `index.txt` e CRL publicada | Atendido |
 | RF-PKI-02 | Teste de confiança do cliente | A | Teste TLS verifica cadeia, nome e CRL; nome errado e certificado revogado são detectados | Atendido |
 | RF-PKI-03 | Experimento de desempenho | A | Hipótese, carga controlada, métricas e comparação HTTP × HTTPS | Atendido |
@@ -99,7 +102,7 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 | RNF-SEG-02 | Segredos fora do Git, do frontend e dos logs | A | `application.properties` sem valores; segredos em `/etc/console-n2/console.env` (0640) | Atendido para o código atual; ver nota de histórico em [seguranca.md](seguranca.md) |
 | RNF-SEG-03 | Verificação da identidade do servidor SSH | A | `StrictHostKeyChecking=yes` com `known_hosts`; sem arquivo a conexão é recusada | Atendido |
 | RNF-SEG-04 | Agente autenticado e restrito | A | Token comparado em tempo constante, origem restrita, usuário sem root com regra polkit | Atendido |
-| RNF-SEG-05 | Aplicação web sem root nem sudo irrestrito | A | — | Parcial: o painel roda como `vboxuser` (não root), mas as operações de DNS/DHCP/PKI/configuração usam `sudo` dessa conta. Ver limitação em [seguranca.md](seguranca.md) |
+| RNF-SEG-05 | Aplicação web sem root nem sudo irrestrito | A | — | Atendido: painel como `console-n2` (sem shell/sudo); SSH como `console-exec`, cujo sudo é só `/usr/local/lib/console-n2/n2-priv` (lista fixa de operações, argumentos validados). Evidência: `evidencias/sudo-restrito.txt` |
 | RNF-SEG-06 | Listas permitidas e argumentos estruturados | A | Serviços, ações, logs e parâmetros mapeados; agentes usam lista de argumentos | Atendido |
 | RNF-SEG-07 | CSRF | A | Todos os POST exigem token, inclusive `/api` | Atendido |
 | RNF-DES-01 | Coleta de métricas em até 5 s | A | Intervalo de 4 s, uma sessão SSH por ciclo | Atendido |

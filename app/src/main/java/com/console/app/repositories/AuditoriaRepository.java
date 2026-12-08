@@ -28,4 +28,24 @@ public interface AuditoriaRepository extends JpaRepository<RegistroAuditoria, Lo
                                    @Param("texto") String texto, Pageable pageable);
 
     long countByInstanteBefore(LocalDateTime limite);
+
+    /**
+     * Fonte das notificações: alertas (falha, recusa, resultado desconhecido, parcial), transições
+     * confirmadas pelo sistema (RECONCILIAR) e conclusões de tarefas de serviço. Com {@code usuario}
+     * informado (perfis não administradores), só as próprias ações e as do sistema sobre as próprias
+     * instâncias VDI ({@code recursoProprio}).
+     */
+    @Query("""
+            select r from RegistroAuditoria r
+            where r.instante >= :desde
+              and (:usuario is null or r.usuario = :usuario
+                   or (r.usuario = 'SISTEMA' and r.recurso like :recursoProprio))
+              and (r.resultado in :alertas
+                   or r.acao = 'RECONCILIAR'
+                   or (r.recurso like 'SERVICO:%' and r.resultado = 'SUCESSO' and r.acao in ('START', 'STOP', 'RESTART')))
+            order by r.instante desc
+            """)
+    List<RegistroAuditoria> notificacoes(@Param("desde") LocalDateTime desde, @Param("usuario") String usuario,
+                                         @Param("recursoProprio") String recursoProprio,
+                                         @Param("alertas") List<String> alertas, Pageable pageable);
 }

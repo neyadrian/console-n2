@@ -1,0 +1,51 @@
+T-VDI-03 do enunciado: interromper o agente VDI e retomar. Coleta de 08/12/2026 (operador, perfil BASICO).
+O agente foi encerrado à força (kill do processo pythonw, sem desligamento limpo) e religado pela
+tarefa agendada ConsoleN2-VdiAgent.
+
+== Desvio encontrado e corrigido antes do teste final
+Se o agente morresse durante o clonevm, o cadastro da instância ficava em "criando" para sempre:
+o painel continuava em EM_CRIACAO e a exclusão era recusada ("ainda está sendo criada").
+Correção em infra/windows/vdi_agent.py:
+  - recuperar_interrompidas(): na partida, todo cadastro em "criando" passa a "interrompida"
+    (nenhuma criação pode estar em andamento num agente que acabou de iniciar);
+  - excluir uma instância "interrompida": se o clone foi registrado, desliga (poweroff, nunca foi
+    entregue) e remove só o clone e a pasta dela; se não foi registrado, apaga só a pasta parcial
+    com o nome dela, se existir. A base e as outras VMs não são tocadas.
+Painel (VdiService.atualizarProntidao): toda transição confirmada no VirtualBox passa a gerar
+RECONCILIAR na auditoria (antes só na partida do painel).
+
+== Cenário 1: agente parado quando a solicitação chega (LAB-OPERADOR-23C307)
+09:12:04 SOLICITAR_VM  SOLICITADA  BASICO (1 vCPU / 2 GiB)         -> resposta imediata ao usuário
+09:12:09 PROVISIONAR_VM RESULTADO_DESCONHECIDO "Sem confirmação do agente: HTTP connect timed out"
+         painel mantém EM_CRIACAO (não declara falha às cegas; a vaga continua reservada)
+09:12:32 agente religado
+09:16:06 painel: FALHA "Instância não encontrada no VirtualBox 4 min após a solicitação"
+09:16:23 EXCLUIR SUCESSO "Clone com falha não existia no VirtualBox; registro encerrado." (vaga liberada)
+
+== Cenário 2: agente morto durante o clonevm (LAB-OPERADOR-82FF9A)
+  1,0 s 09:18:24 clonevm em execução (VBoxManage pid 12572); agente encerrado à força
+  5,1 s 09:18:28 resposta ao usuário: "Instância LAB-OPERADOR-82FF9A reservada..."
+ 30,1 s 09:18:53 cadastro do agente: {"fase": "criando", "uuid": "4581bfb5-10f1-450f-bf37-b765ec4e0d99"}
+                 VirtualBox: clone REGISTRADO (o VBoxManage filho terminou a clonagem), não ligado
+                 painel: EM_CRIACAO "Sem confirmação do agente: HTTP/1.1 header parser received no bytes"
+ 39,0 s 09:19:02 agente religado pela tarefa agendada
+        09:19:03 agente.log: WARNING Criação de LAB-OPERADOR-82FF9A interrompida por encerramento do agente; marcada para limpeza
+ 44,0 s 09:19:07 cadastro: {"fase": "interrompida"}
+ 45,9 s 09:19:09 painel: INTERROMPIDA (estado confirmado; botão Excluir disponível ao proprietário)
+ 45,9 s 09:19:09 proprietário exclui -> "Operação confirmada na instância LAB-OPERADOR-82FF9A."
+ 49,7 s 09:19:13 VirtualBox: clone não registrado | pasta D:\VirtualBox VMs\ConsoleN2-VDI\LAB-OPERADOR-82FF9A: não existe
+                 cadastros restantes: LAB-NEY-2B347B.json (instância de outro usuário, intacta)
+                 painel: EXCLUIDA
+
+== Auditoria (painel › Auditoria, mesma correlação do início ao fim)
+08/12 09:18:23 operador VDI:LAB-OPERADOR-82FF9A SOLICITAR_VM   SOLICITADA            correlação e1677a32-…
+08/12 09:18:24 operador VDI:LAB-OPERADOR-82FF9A PROVISIONAR_VM RESULTADO_DESCONHECIDO "Sem confirmação do agente…"
+08/12 09:19:09 operador VDI:LAB-OPERADOR-82FF9A EXCLUIR        SUCESSO "Operação confirmada pelo VirtualBox."
+08/12 09:12:04 operador VDI:LAB-OPERADOR-23C307 SOLICITAR_VM   SOLICITADA            correlação fec786e9-…
+08/12 09:12:09 operador VDI:LAB-OPERADOR-23C307 PROVISIONAR_VM RESULTADO_DESCONHECIDO "HTTP connect timed out"
+08/12 09:16:23 operador VDI:LAB-OPERADOR-23C307 EXCLUIR        SUCESSO "Clone com falha não existia no VirtualBox; registro encerrado."
+Nenhum registro anterior foi alterado; a reinicialização do agente não apaga a auditoria (ela fica no painel).
+
+== Resultado
+Estado reconciliado com o VirtualBox nos dois cenários, recursos parciais (clone registrado pela
+metade) removidos só para a instância da operação, reserva liberada após a exclusão e auditoria preservada.

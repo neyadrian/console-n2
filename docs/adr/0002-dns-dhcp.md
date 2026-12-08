@@ -15,7 +15,7 @@ O laboratório precisava de nomes internos (substituindo `/etc/hosts`) e de DHCP
 
 ## Decisão
 
-Alternativa 3. Toda escrita passa por `scripts/alterar_rede.py`, executado no Debian via SSH + sudo: gera um arquivo temporário, valida (`named-checkzone`, `kea-dhcp4 -t` como o usuário da unidade do Kea), guarda a versão anterior, publica, recarrega e confere (serial respondido pelo BIND, `systemctl is-active` do Kea).
+Alternativa 3. Toda escrita passa por `alterar_rede.py` (instalado em `/usr/local/lib/console-n2/` e chamado por `sudo -n n2-priv rede ...`): gera um arquivo temporário, valida (`named-checkzone`, `kea-dhcp4 -t` como o usuário da unidade do Kea), guarda a versão anterior, publica, recarrega e confere (serial respondido pelo BIND, `systemctl is-active` do Kea).
 
 ## Justificativa
 

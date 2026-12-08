@@ -12,19 +12,19 @@ Os serviços da empresa do cenário eram operados por comandos manuais que pouca
 
 | Módulo | O que faz |
 | --- | --- |
-| Visão geral | CPU, memória, disco, uptime e latência HTTP do Debian a cada 4 s, com origem e horário; marca dados desatualizados após 3 ciclos sem coleta |
+| Visão geral e servidores | CPU, memória, disco, uptime e latência HTTP do Debian a cada 4 s, com origem e horário; marca dados desatualizados após 3 ciclos sem coleta. Página **Servidores** com o Debian gerenciado (canal SSH, identidade, agente, serviços) e o host de virtualização; servidor selecionado sempre na barra superior |
 | Serviços | Iniciar, reiniciar e parar como tarefas com identificador, chave contra envio duplo, recusa de operações concorrentes, verificação posterior e resultado desconhecido; parâmetros de vsftpd, Postfix, Dovecot e SSH com validação, versão e restauração |
 | DNS (BIND 9) | Registros A/CNAME/TXT da zona `empresa.test`, serial, validação e restauração |
 | DHCP (Kea) | Concessões reais e reservas com validação de conflito |
-| Laboratório virtual | Desktops Debian (GNOME via XRDP) criados por clone vinculado no VirtualBox do host, dois perfis, cota, capacidade, prontidão RDP verificada, ligar/desligar/excluir, reconciliação |
+| Laboratório virtual | Desktops Debian (GNOME via XRDP) criados por clone vinculado no VirtualBox do host, dois perfis, cota, capacidade, identidade própria por clone (hostname, machine-id, chaves), prontidão RDP verificada, ligar/desligar/excluir, recursos atribuídos × consumo medido, reconciliação e retomada após queda do agente |
 | PKI (serviço exclusivo) | CA interna: emitir, renovar, revogar, CRL publicada, teste de confiança TLS; experimento HTTP × HTTPS |
 | Arquivos, e-mail, SSH | FTP com SHA-256; webmail com escolha da caixa, leitura, resposta encadeada e três evidências de envio (SMTP, Enviados, entrega), só nas caixas atribuídas ao usuário; SSH por chave com host verificado e recuperação pelo agente |
-| Logs, auditoria, usuários | Logs com filtros e paginação; auditoria com correlação, filtros e CSV; gestão de contas e perfis |
+| Logs, notificações, auditoria, usuários | Logs com filtros e paginação; sino de notificações (alertas atuais e falhas, recusas, tarefas concluídas e estados reconciliados); auditoria com correlação, filtros e CSV; gestão de contas e perfis |
 
 ## Arquitetura resumida
 
 ```
-Navegador ──HTTPS 8443──► Console N2 (Spring Boot, Debian, usuário vboxuser) ──► SQLite (Flyway)
+Navegador ──HTTPS 8443──► Console N2 (Spring Boot, Debian, usuário console-n2) ──► SQLite (Flyway)
                                │ SSH por chave (known_hosts) → leitura, configuração validada
                                │ HTTP + token → console-agent (Debian, sem root, polkit) → systemctl
                                └ HTTP + token, host-only → agente VDI (Windows) → VBoxManage → clones
@@ -50,8 +50,7 @@ cd app
 Instalação ou atualização no Debian (copiar `infra/debian` e o JAR, depois):
 
 ```bash
-sudo DEBIAN_SSH_PASSWORD=... DEBIAN_FTP_PASSWORD=... \
-     APP_MAIL_SENHAS_ALUNO=... APP_MAIL_SENHAS_SUPORTE=... bash instalar.sh .
+sudo DEBIAN_FTP_PASSWORD=... APP_MAIL_SENHAS_ALUNO=... APP_MAIL_SENHAS_SUPORTE=... bash instalar.sh .
 ```
 
 Acesso: `https://console.empresa.test:8443` (Ubuntu) ou `https://192.168.56.10:8443` (Windows). Importe `http://192.168.100.10/pki/ca-root.crt` como autoridade confiável para não ver o aviso do navegador. Passo a passo completo, atualização e retorno de versão em [docs/implantacao.md](docs/implantacao.md).
@@ -80,6 +79,5 @@ evidencias/             resultados sanitizados
 
 ## Limitações
 
-- As operações de configuração (DNS, DHCP, PKI, parâmetros de serviços) usam `sudo` da conta `vboxuser`, que não é restrito; o ciclo de vida dos serviços já usa um agente sem root. Ver [docs/seguranca.md](docs/seguranca.md#limitações).
 - Um único host de virtualização e um servidor gerenciado; capacidade VDI configurada em 2 instâncias.
 - Senhas do laboratório apareceram em versões antigas do repositório; foram trocadas no Debian e no painel em 07/12/2026.

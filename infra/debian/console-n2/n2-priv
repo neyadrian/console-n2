@@ -1,0 +1,251 @@
+#!/bin/bash
+# n2-priv: único programa que a conta técnica do painel (console-exec) pode executar como root.
+#
+# Regra do sudoers (/etc/sudoers.d/console-n2):
+#   console-exec ALL=(root) NOPASSWD: /usr/local/lib/console-n2/n2-priv
+#
+# O painel não envia scripts: envia o nome de uma operação desta lista e argumentos.
+# Cada argumento é conferido aqui de novo (lista permitida, expressão regular ou faixa
+# numérica) antes de ser usado; nada é interpretado pelo shell. Operação desconhecida
+# ou argumento inválido termina com código 2 sem alterar nada.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C.UTF-8
+umask 022
+
+LIB=/usr/local/lib/console-n2
+D=/etc/pki/ca-n2
+KEA_CONF=/etc/kea/kea-dhcp4.conf
+KEA_LEASES=/var/lib/kea/kea-leases4.csv
+
+recusar() { echo "n2-priv: $*" >&2; exit 2; }
+confere() { [[ $2 =~ $3 ]] || recusar "$1 inválido"; }
+
+publicar_ca() {
+    install -d -m 0755 /var/www/html/pki
+    install -m 0644 "$D/certs/ca-root.crt" /var/www/html/pki/ca-root.crt
+    install -m 0644 "$D/crl/ca-n2.crl.pem" /var/www/html/pki/ca-n2.crl
+}
+
+# servico -> arquivo de configuração (usado no backup e na restauração)
+arquivo_config() {
+    case "$1" in
+        vsftpd)  echo /etc/vsftpd.conf ;;
+        postfix) echo /etc/postfix/main.cf ;;
+        dovecot) echo /etc/dovecot/conf.d/20-imap.conf ;;
+        ssh)     echo /etc/ssh/sshd_config ;;
+        *) recusar "serviço não permitido" ;;
+    esac
+}
+
+op=${1:-}
+[ $# -gt 0 ] && shift
+
+case "$op" in
+
+# ------------------------------------------------------------------ sistema
+hostname-definir)
+    [ $# -eq 1 ] || recusar "uso: hostname-definir <nome>"
+    confere hostname "$1" '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'
+    hostnamectl set-hostname "$1"
+    ;;
+
+# ------------------------------------------------------------------ DNS e DHCP
+rede)
+    # O script valida módulo/ação e decodifica os argumentos (base64); aqui só o formato.
+    [ $# -ge 2 ] || recusar "uso: rede <modulo> <acao> [arg-base64...]"
+    confere modulo "$1" '^(dns|dhcp)$'
+    confere acao "$2" '^(salvar|remover|restaurar)$'
+    for a in "${@:3}"; do confere argumento "$a" '^[A-Za-z0-9+/=]{0,4096}$'; done
+    exec /usr/bin/python3 -I "$LIB/alterar_rede.py" "$@"
+    ;;
+dhcp-concessoes)
+    [ $# -eq 0 ] || recusar "sem argumentos"
+    cat "$KEA_LEASES"
+    ;;
+dhcp-reservas)
+    [ $# -eq 0 ] || recusar "sem argumentos"
+    /usr/bin/python3 -I - "$KEA_CONF" <<'PY'
+import json, sys
+cfg = json.load(open(sys.argv[1]))
+for r in cfg["Dhcp4"]["subnet4"][0].get("reservations", []):
+    print(r.get("hw-address", "") + "|" + r.get("ip-address", "") + "|" + r.get("hostname", ""))
+PY
+    ;;
+
+# ------------------------------------------------------------------ configuração de serviços
+config-ler-ssh)
+    [ $# -eq 0 ] || recusar "sem argumentos"
+    sshd -T | awk 'tolower($1)=="maxauthtries"{print $2}'
+    ;;
+config-aplicar)
+    # backup -> aplica -> valida; validação recusada restaura o arquivo e sai com 1.
+    [ $# -eq 3 ] || recusar "uso: config-aplicar <servico> <parametro> <valor>"
+    confere valor "$3" '^[0-9]{1,9}$'
+    v=$((10#$3))
+    case "$1:$2" in
+        vsftpd:max_clients)                 min=1;       max=500 ;;
+        postfix:message_size_limit)         min=1048576; max=104857600 ;;
+        dovecot:mail_max_userip_connections) min=1;      max=100 ;;
+        ssh:MaxAuthTries)                   min=1;       max=20 ;;
+        *) recusar "parâmetro não permitido" ;;
+    esac
+    { [ "$v" -ge "$min" ] && [ "$v" -le "$max" ]; } || recusar "valor fora da faixa ($min-$max)"
+    f=$(arquivo_config "$1")
+    cp -p "$f" "$f.bak_n2"
+    case "$1" in
+        vsftpd)
+            if grep -q '^max_clients=' "$f"; then sed -i "s/^max_clients=.*/max_clients=$v/" "$f"
+            else echo "max_clients=$v" >> "$f"; fi
+            valida() { true; } ;;
+        postfix)
+            postconf -e "message_size_limit = $v"
+            valida() { postfix check; } ;;
+        dovecot)
+            if grep -qE '^\s*#?\s*mail_max_userip_connections' "$f"; then
+                sed -i -E "s/^\s*#?\s*mail_max_userip_connections.*/  mail_max_userip_connections = $v/" "$f"
+            else sed -i "/protocol imap {/a \\  mail_max_userip_connections = $v" "$f"; fi
+            valida() { doveconf -n >/dev/null; } ;;
+        ssh)
+            if grep -qE '^#*MaxAuthTries' "$f"; then sed -i -E "s/^#*MaxAuthTries.*/MaxAuthTries $v/" "$f"
+            else echo "MaxAuthTries $v" >> "$f"; fi
+            valida() { sshd -t; } ;;
+    esac
+    if ! valida; then cp -p "$f.bak_n2" "$f"; echo "validação recusou o valor; arquivo anterior restaurado" >&2; exit 1; fi
+    ;;
+config-restaurar)
+    # Volta o arquivo salvo pelo último config-aplicar e reinicia o serviço.
+    [ $# -eq 1 ] || recusar "uso: config-restaurar <servico>"
+    f=$(arquivo_config "$1")
+    [ -f "$f.bak_n2" ] || recusar "não há cópia anterior de $f"
+    cp -p "$f.bak_n2" "$f"
+    systemctl restart "$1"
+    ;;
+
+# ------------------------------------------------------------------ PKI (CA interna)
+pki-ca-info)
+    openssl x509 -in "$D/certs/ca-root.crt" -noout -subject -dates -fingerprint -sha256
+    ;;
+pki-indice)
+    cat "$D/index.txt" 2>/dev/null || true
+    ;;
+pki-https)
+    if ss -tln | grep -q ':443 '; then echo 'ATIVO (443)'; else echo 'INATIVO'; fi
+    ;;
+pki-raiz)
+    cat "$D/certs/ca-root.crt"
+    ;;
+pki-inicializar)
+    # Idempotente: com a CA existente, nada é alterado.
+    if [ -f "$D/certs/ca-root.crt" ]; then echo EXISTENTE; exit 0; fi
+    install -d -m 0755 "$D" "$D/certs" "$D/newcerts" "$D/crl"
+    install -d -m 0700 "$D/private"
+    touch "$D/index.txt"; echo 1000 > "$D/serial"; echo 1000 > "$D/crlnumber"
+    install -m 0644 "$LIB/ca-n2-openssl.cnf" "$D/openssl.cnf"
+    openssl genrsa -out "$D/private/ca-root.key" 4096 2>/dev/null
+    chmod 600 "$D/private/ca-root.key"
+    openssl req -x509 -new -key "$D/private/ca-root.key" -sha256 -days 3650 \
+        -subj '/C=BR/ST=CE/O=ConsoleN2/CN=CA Interna empresa.test' \
+        -config "$D/openssl.cnf" -extensions v3_ca -out "$D/certs/ca-root.crt"
+    openssl ca -config "$D/openssl.cnf" -gencrl -out "$D/crl/ca-n2.crl.pem" 2>/dev/null
+    publicar_ca
+    echo CRIADA
+    ;;
+pki-emitir)
+    # pki-emitir <cn> <san-dns|-> <san-ip|-> <dias> <apache 0|1>
+    [ $# -eq 5 ] || recusar "uso: pki-emitir <cn> <san-dns|-> <san-ip|-> <dias> <0|1>"
+    cn=$1
+    confere CN "$cn" '^[A-Za-z0-9][A-Za-z0-9.-]{2,63}$'
+    [[ $cn != *..* ]] || recusar "CN inválido"
+    alt="DNS:$cn"
+    if [ "$2" != "-" ]; then confere SAN-DNS "$2" '^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$'; alt="$alt,DNS:$2"; fi
+    if [ "$3" != "-" ]; then
+        confere SAN-IP "$3" '^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$'
+        for o in "${BASH_REMATCH[@]:1}"; do [ "$((10#$o))" -le 255 ] || recusar "SAN-IP inválido"; done
+        alt="$alt,IP:$3"
+    fi
+    confere dias "$4" '^[0-9]{1,4}$'
+    dias=$((10#$4)); [ "$dias" -ge 30 ] && [ "$dias" -le 825 ] || recusar "validade fora da faixa (30-825)"
+    confere apache "$5" '^[01]$'
+    [ -f "$D/certs/ca-root.crt" ] || recusar "CA não inicializada"
+    openssl genrsa -out "$D/private/$cn.key" 2048 2>/dev/null
+    chmod 600 "$D/private/$cn.key"
+    openssl req -new -key "$D/private/$cn.key" -subj "/C=BR/ST=CE/O=ConsoleN2/CN=$cn" \
+        -addext "subjectAltName=$alt" -out "$D/certs/$cn.csr"
+    openssl ca -batch -config "$D/openssl.cnf" -days "$dias" -notext -md sha256 \
+        -in "$D/certs/$cn.csr" -out "$D/certs/$cn.crt"
+    if [ "$5" = 1 ]; then
+        # a2enmod ssl: sem o módulo, o Apache recusa "SSLEngine"; configtest mostra o erro real.
+        cat > /etc/apache2/sites-available/console-n2-ssl.conf <<VHOST
+<VirtualHost *:443>
+    ServerName $cn
+    DocumentRoot /var/www/html
+    SSLEngine on
+    SSLCertificateFile $D/certs/$cn.crt
+    SSLCertificateKeyFile $D/private/$cn.key
+    SSLCACertificateFile $D/certs/ca-root.crt
+</VirtualHost>
+VHOST
+        a2enmod ssl >/dev/null
+        a2ensite console-n2-ssl.conf >/dev/null
+        apache2ctl configtest
+        systemctl restart apache2
+    fi
+    echo "SAN=$alt"
+    ;;
+pki-revogar)
+    [ $# -eq 1 ] || recusar "uso: pki-revogar <serial>"
+    confere serial "$1" '^[0-9A-Fa-f]{2,16}$'
+    s=${1^^}
+    [ -f "$D/newcerts/$s.pem" ] || recusar "serial $s não encontrado"
+    openssl ca -batch -config "$D/openssl.cnf" -revoke "$D/newcerts/$s.pem"
+    openssl ca -config "$D/openssl.cnf" -gencrl -out "$D/crl/ca-n2.crl.pem"
+    publicar_ca
+    ;;
+pki-renovar)
+    # Novo certificado (novo serial) a partir do mesmo CSR; o anterior é revogado como "superseded".
+    [ $# -eq 1 ] || recusar "uso: pki-renovar <serial>"
+    confere serial "$1" '^[0-9A-Fa-f]{2,16}$'
+    S=${1^^}
+    awk -F'\t' -v s="$S" '$4==s && $1=="V"{f=1} END{exit !f}' "$D/index.txt" \
+        || { echo "o certificado $S não está válido" >&2; exit 2; }
+    CN=$(openssl x509 -in "$D/newcerts/$S.pem" -noout -subject -nameopt multiline | sed -n 's/^ *commonName *= //p')
+    [[ $CN =~ ^[A-Za-z0-9][A-Za-z0-9.-]{2,63}$ ]] || { echo 'CN inválido' >&2; exit 2; }
+    [ -f "$D/certs/$CN.csr" ] || { echo "CSR de $CN não encontrado" >&2; exit 2; }
+    openssl ca -batch -config "$D/openssl.cnf" -days 365 -notext -md sha256 \
+        -in "$D/certs/$CN.csr" -out "$D/certs/$CN.crt.novo" 2>/dev/null
+    NOVO=$(openssl x509 -in "$D/certs/$CN.crt.novo" -noout -serial | cut -d= -f2)
+    mv "$D/certs/$CN.crt.novo" "$D/certs/$CN.crt"
+    openssl ca -batch -config "$D/openssl.cnf" -revoke "$D/newcerts/$S.pem" -crl_reason superseded 2>/dev/null
+    openssl ca -config "$D/openssl.cnf" -gencrl -out "$D/crl/ca-n2.crl.pem" 2>/dev/null
+    publicar_ca
+    AP=nao
+    if grep -qs "certs/$CN.crt" /etc/apache2/sites-enabled/*.conf; then
+        apache2ctl configtest 2>/dev/null && systemctl reload apache2 && AP=recarregado
+    fi
+    echo "CN=$CN NOVO=$NOVO APACHE=$AP"
+    ;;
+pki-testar-tls)
+    # Handshake a partir do Debian: cadeia, nome do host e CRL da própria CA.
+    [ $# -eq 2 ] || recusar "uso: pki-testar-tls <host> <443|8443>"
+    confere host "$1" '^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$'
+    confere porta "$2" '^(443|8443)$'
+    H=$1; P=$2; IP=$H
+    if ! [[ $H =~ ^[0-9.]+$ ]]; then
+        # Nomes são resolvidos pelo BIND interno, não pelo resolvedor da NAT do Debian.
+        IP=$(dig +short @127.0.0.1 "$H" A | grep -E '^[0-9.]+$' | tail -n 1 || true)
+        [ -n "$IP" ] || { echo "$H não existe no DNS interno"; exit 3; }
+        echo "$H -> $IP (DNS interno)"
+    fi
+    VH=(); [ "$IP" != "$H" ] && VH=(-verify_hostname "$H")
+    out=$(echo | openssl s_client -connect "$IP:$P" -servername "$H" "${VH[@]}" \
+        -CAfile "$D/certs/ca-root.crt" -crl_check -CRL "$D/crl/ca-n2.crl.pem" 2>&1 || true)
+    echo "$out" | openssl x509 -noout -subject -issuer -dates 2>/dev/null \
+        || { echo "Nenhum certificado recebido de $H:$P"; exit 3; }
+    echo "$out" | grep 'Verify return code' | tail -n 1
+    ;;
+
+*)
+    recusar "operação não permitida: ${op:-(vazia)}"
+    ;;
+esac

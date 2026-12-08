@@ -59,7 +59,7 @@ O painel leva ~25 s para responder após iniciar (JVM em 1 vCPU).
 | SSH e agente parados | Console da VM no VirtualBox: `sudo systemctl start ssh console-agent` |
 | Senha do admin do painel perdida | No Debian: parar o painel; gerar hash `htpasswd -bnBC 12 "" '<nova>' \| tr -d ':\n' \| sed 's/^\$2y/\$2a/'`; `python3 -c "import sqlite3; c=sqlite3.connect('console_n2.db'); c.execute(\"update usuarios set password_hash=? where username='admin'\", ('<hash>',)); c.commit()"`; iniciar. (`htpasswd` vem do pacote `apache2-utils`.) |
 | Todas as contas desativadas | Mesmo procedimento com `update usuarios set ativo=1 where username='admin'` |
-| Chave SSH do painel comprometida | Apagar a linha `console-n2-painel` em `~vboxuser/.ssh/authorized_keys`, apagar `/etc/console-n2/ssh/id_ed25519*` e rodar `instalar.sh` |
+| Chave SSH do painel comprometida | Apagar a linha `console-n2-painel` em `/var/lib/console-exec/.ssh/authorized_keys`, apagar `/etc/console-n2/ssh/id_ed25519*` e rodar `instalar.sh` |
 
 ## Repetir os testes
 
