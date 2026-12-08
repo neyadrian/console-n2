@@ -44,29 +44,33 @@ function degrade(color) {
     };
 }
 
+// Gráficos em rolagem contínua: o eixo x é tempo (relógio do navegador na chegada de cada
+// amostra) e a janela visível desliza a cada quadro. A amostra nova entra pela borda direita
+// e a linha anda suavemente, em vez de todos os pontos saltarem uma posição a cada coleta.
+const graficos = [];
+
 function chart(id, series, yMax, sufixo) {
     if (typeof Chart === "undefined") return null;
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     Chart.defaults.color = "#919bab";
-    return new Chart($(id), {
+    const c = new Chart($(id), {
         type: "line",
         data: {
-            labels: [],
             datasets: series.map(([label, color]) => ({
                 label, data: [], borderColor: color, backgroundColor: degrade(color), fill: "origin",
-                borderWidth: 2, tension: .4, cubicInterpolationMode: "monotone",
+                borderWidth: 2, tension: .35, cubicInterpolationMode: "monotone",
                 pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2,
                 pointHoverBackgroundColor: "#141922", pointHoverBorderColor: color
             }))
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
-            animation: reduzirMovimento ? false : { duration: 750, easing: "easeOutQuart" },
-            transitions: { active: { animation: { duration: 150 } } },
-            interaction: { mode: "index", intersect: false },
+            responsive: true, maintainAspectRatio: false, normalized: true,
+            animation: false,
+            transitions: { active: { animation: { duration: 120 } } },
+            interaction: { mode: "nearest", axis: "x", intersect: false },
             layout: { padding: { top: 6 } },
             scales: {
-                x: { display: false },
+                x: { type: "linear", display: false },
                 y: {
                     min: 0, max: yMax, suggestedMax: yMax ? undefined : 20,
                     grid: { color: "rgba(255,255,255,.05)", drawTicks: false },
@@ -80,26 +84,67 @@ function chart(id, series, yMax, sufixo) {
                     backgroundColor: "#1a202b", borderColor: "#313a4a", borderWidth: 1, padding: 10, cornerRadius: 8,
                     titleColor: "#e9ecf2", bodyColor: "#c9d0dc", boxWidth: 8, boxHeight: 8, usePointStyle: true,
                     titleFont: { weight: "500" },
-                    callbacks: { label: c => ` ${c.dataset.label}: ${num(c.parsed.y)}` }
+                    callbacks: {
+                        title: itens => itens.length ? "coleta " + hora(itens[0].raw.t) : "",
+                        label: c => ` ${c.dataset.label}: ${num(c.parsed.y)}`
+                    }
                 }
             }
         }
     });
+    c.$ultimo = null;
+    c.$autoY = yMax === undefined;   // eixo y automático: o topo desliza até o novo valor
+    graficos.push(c);
+    return c;
 }
 
 const cpuRam = chart("recursosChart", [["CPU %", "#7b9bff"], ["Memória %", "#4cc9b0"]], 100, "%");
 const latChart = chart("latenciaChart", [["ms", "#e3b24f"]], undefined, " ms");
 
-function push(c, label, values) {
-    if (!c || c.data.labels.at(-1) === label) return;
-    c.data.labels.push(label);
-    c.data.datasets.forEach((ds, i) => ds.data.push(values[i]));
-    if (c.data.labels.length > MAX_POINTS) {
-        c.data.labels.shift();
-        c.data.datasets.forEach(ds => ds.data.shift());
+// Acrescenta uma amostra (t = horário da coleta no servidor, usado para não repetir pontos).
+function push(c, t, values) {
+    if (!c || !t || c.$ultimo === t) return;
+    c.$ultimo = t;
+    const x = performance.now();
+    c.data.datasets.forEach((ds, i) => {
+        // Primeira amostra: um trecho inicial plano, para o gráfico não ficar vazio por dois ciclos.
+        if (!ds.data.length) ds.data.push({ x: x - 2 * interval, y: values[i], t }, { x: x - interval, y: values[i], t });
+        ds.data.push({ x, y: values[i], t });
+        // Mantém um ponto além da borda esquerda para a linha não ser cortada.
+        while (ds.data.length > MAX_POINTS + 2) ds.data.shift();
+    });
+    if (c.$autoY) {
+        const maior = Math.max(...c.data.datasets.flatMap(ds => ds.data.map(p => p.y)));
+        c.$yAlvo = Math.max(20, Math.ceil(maior * 1.25 / 10) * 10);
+        if (c.options.scales.y.max === undefined || reduzirMovimento) c.options.scales.y.max = c.$yAlvo;
     }
-    c.update();
+    if (reduzirMovimento) janela(c, x, true);
 }
+
+// Posiciona a janela visível: termina um ciclo atrás do "agora", de modo que o ponto recém-chegado
+// percorre o último trecho até a borda direita durante o ciclo seguinte.
+function janela(c, agora, atualizar) {
+    const x = c.options.scales.x;
+    x.max = agora - interval;
+    x.min = x.max - interval * (MAX_POINTS - 1);
+    const y = c.options.scales.y;
+    if (c.$autoY && c.$yAlvo && y.max !== c.$yAlvo) {
+        const d = c.$yAlvo - y.max;
+        y.max = Math.abs(d) < 0.5 ? c.$yAlvo : y.max + d * 0.12;
+    }
+    if (atualizar) c.update("none");
+}
+
+let quadroAnterior = 0;
+function rolar(agora) {
+    // ~30 quadros/s bastam para movimento suave e poupam CPU.
+    if (agora - quadroAnterior >= 33 && !document.hidden) {
+        quadroAnterior = agora;
+        graficos.forEach(c => { if (c.data.datasets[0].data.length) janela(c, agora, true); });
+    }
+    requestAnimationFrame(rolar);
+}
+if (!reduzirMovimento) requestAnimationFrame(rolar);
 
 // Números deslizam do valor anterior ao novo em vez de trocar de uma vez.
 const atuais = {};
@@ -150,7 +195,7 @@ function render(data) {
         meter("bar-disk", data.discoPct);
         if (data.ultimaColetaValida !== lastSample) {
             lastSample = data.ultimaColetaValida;
-            push(cpuRam, hora(lastSample), [data.cpuPct, data.ramPct]);
+            push(cpuRam, lastSample, [data.cpuPct, data.ramPct]);
         }
     }
 
@@ -165,7 +210,7 @@ function render(data) {
     if (http.status) {
         animarNumero("http-latency", http.latenciaMs, " ms", 0);
         setStatus($("http-status"), httpOk ? "active" : "failed", `HTTP ${http.status}`);
-        push(latChart, hora(http.medidoEm), [http.latenciaMs]);
+        push(latChart, http.medidoEm, [http.latenciaMs]);
     } else if (http.medidoEm) {
         delete atuais["http-latency"];
         $("http-latency").textContent = "sem resposta";

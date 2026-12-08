@@ -114,7 +114,7 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 
 ## Pendências e limitações conhecidas
 
-- **Sudo da conta técnica (RNF-SEG-05).** Explicado em [seguranca.md](seguranca.md#limitações).
+- **Sudo da conta técnica (RNF-SEG-05): resolvido em 08/12/2026.** O painel roda sem sudo, e a conta SSH só executa o `n2-priv` ([seguranca.md](seguranca.md#limitações)). O risco que resta é que a chave do painel permite as mesmas operações que o painel oferece, não um shell root.
 - **Segredos no histórico do Git.** Senhas do laboratório estiveram em versões anteriores; foram trocadas em 07/12/2026 (ver [seguranca.md](seguranca.md#segredos)).
 - **Limitador de login em memória.** Reiniciar o backend zera os contadores.
-- **Uma única sessão VDI testada por vez.** Capacidade configurada para 2; o host aguenta mais, mas não foi medido.
+- **Uma única sessão VDI ativa testada por vez.** A capacidade está configurada para 2 com base na RAM medida do host (ver `evidencias/vdi/carga-perfis.txt`); duas sessões ativas simultâneas não foram medidas.

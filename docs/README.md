@@ -16,7 +16,10 @@ Documentação de engenharia do console de administração de serviços (Projeto
 | [testes.md](testes.md) | Plano e resultados dos testes com evidências | 9.5 |
 | [servico-exclusivo-pki.md](servico-exclusivo-pki.md) | Registro do serviço exclusivo (autoridade certificadora) e experimento | 8.4, 8.5 |
 | [adr/](adr/) | Registros de decisão arquitetural | 9.3 |
-| [roteiro-apresentacao.md](roteiro-apresentacao.md) | Roteiro dos 10 minutos de demonstração | 13 |
+| [guia-servicos.md](guia-servicos.md) | Guia de todos os serviços do painel, com um exemplo passo a passo e a verificação de cada um | 9.5 |
+| [roteiro-apresentacao.md](roteiro-apresentacao.md) | Roteiro cronometrado da apresentação, plano B e perguntas prováveis com respostas | 13 |
+| [apresentacao/prompt-slides.md](apresentacao/prompt-slides.md) | Prompt pronto para gerar os 4 slides (evolução, tecnologia, redes, resultados) | 13 |
+| [latex/](latex/README.md) | Toda a documentação em um documento único (LaTeX + PDF compilado) | 9 |
 
 Evidências (capturas, saídas de comandos, CSV do experimento) ficam em [`../evidencias`](../evidencias). Scripts de instalação e unidades ficam em [`../infra`](../infra).
 
