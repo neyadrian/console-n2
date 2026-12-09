@@ -63,7 +63,7 @@ public class SecurityConfig {
         http
                 .addFilterBefore(new FiltroSessao(limitador, auditoriaService, maximoSessao), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/fonts/**", "/error").permitAll()
+                        .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/fonts/**", "/vendor/**", "/error").permitAll()
 
                         // Somente ADMINISTRADOR: usuários/permissões e alteração de configurações (§7)
                         .requestMatchers("/usuarios/**", "/config/**", "/servicos/configurar/**",
@@ -122,8 +122,8 @@ public class SecurityConfig {
                         .sessionFixation(f -> f.changeSessionId()))
                 .headers(h -> h
                         .contentSecurityPolicy(c -> c.policyDirectives(
-                                "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
-                                        + "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; "
+                                "default-src 'self'; script-src 'self'; "
+                                        + "style-src 'self' 'unsafe-inline'; font-src 'self'; "
                                         + "img-src 'self' data:; frame-ancestors 'none'; form-action 'self'"))
                         .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
                 .exceptionHandling(ex -> ex

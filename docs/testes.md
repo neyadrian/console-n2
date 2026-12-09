@@ -44,7 +44,7 @@ Ambiente: Debian-Servidor e Windows (host) do laboratório, versão desta entreg
 
 ## DNS e DHCP
 
-Executados em 05/12/2026 pelo painel e pelo Ubuntu (registro em `AUDITORIA-PROJETO-FINAL.md`, seção "Alterações de DNS e DHCP pelo painel").
+Executados em 05/12/2026 pelo painel e pelo Ubuntu (registro em [`historico/auditoria-dez-2026.md`](historico/auditoria-dez-2026.md), seção "Alterações de DNS e DHCP pelo painel").
 
 | ID | Requisito | Passos | Esperado | Obtido |
 | --- | --- | --- | --- | --- |

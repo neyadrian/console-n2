@@ -38,7 +38,7 @@ Responsabilidades separadas, como pede o §3: o navegador só apresenta; o backe
 
 | Fronteira | Proteção |
 | --- | --- |
-| Navegador → backend | HTTPS (TLS 1.3 observado), sessão em cookie `Secure; HttpOnly; SameSite=Strict`, CSRF em todo POST, CSP restrita a `self` e `cdn.jsdelivr.net`, autorização por rota e por recurso |
+| Navegador → backend | HTTPS (TLS 1.3 observado), sessão em cookie `Secure; HttpOnly; SameSite=Strict`, CSRF em todo POST, CSP restrita a `self` (nenhum recurso externo), autorização por rota e por recurso |
 | Backend → SSH | Chave ed25519 dedicada (`from="192.168.100.10,127.0.0.1"`, sem encaminhamentos), host verificado por `known_hosts`, conta `console-exec` cujo único sudo é o `n2-priv` (lista fixa de operações, argumentos revalidados, sem senha e sem shell root) |
 | Backend → agente Debian | Token de 256 bits comparado em tempo constante, origem limitada a `127.0.0.1` e `192.168.100.10`, lista de serviços/ações, usuário sem root |
 | Backend → agente VDI | Token de 256 bits, origem limitada a `192.168.56.10`, rede host-only sem rota externa, nomes/UUIDs/perfis validados no agente |
@@ -227,8 +227,8 @@ infra/
 | sqlite-jdbc + hibernate-community-dialects | 3.45.1.0 | Banco |
 | JSch (fork mwiede) | 0.2.16 | SSH com ed25519 e `known_hosts` |
 | Apache Commons Net | 3.10.0 | FTP |
-| Bootstrap | 5.3.2 (CDN jsdelivr) | Layout |
-| Chart.js | 4.4.8 (CDN jsdelivr) | Gráficos da visão geral |
+| Bootstrap e Bootstrap Icons | 5.3.2 e 1.10.5 (locais em `static/vendor/`) | Layout |
+| Chart.js | 4.4.8 (local em `static/vendor/`) | Gráficos da visão geral |
 
 ## Executor e recuperação de tarefas
 

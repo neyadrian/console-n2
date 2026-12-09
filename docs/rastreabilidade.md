@@ -22,8 +22,8 @@ Versão de todas as linhas: tag `n2-entrega` (ver [implantacao.md](implantacao.m
 | RF-SSH-01 | `SshService.testarConexao`, `/etc/console-n2/ssh` | T-SSH-01 | `telas/ssh.png` |
 | RF-SSH-02 | `ServicoConfigService` (ssh) | T-SRV-04 | `config-servicos.txt` |
 | RF-SSH-03 | `console-agent`, `TarefaService` | T-SSH-02 | `ssh-recuperacao.txt` |
-| RF-DNS-01..03 | `DnsService`, `alterar_rede.py`, BIND | T-DNS-01..04 | `AUDITORIA-PROJETO-FINAL.md` (05/12) |
-| RF-DHCP-01..02 | `DhcpService`, `alterar_rede.py`, Kea | T-DHCP-01..02 | `AUDITORIA-PROJETO-FINAL.md` (05/12) |
+| RF-DNS-01..03 | `DnsService`, `alterar_rede.py`, BIND | T-DNS-01..04 | [`historico/auditoria-dez-2026.md`](historico/auditoria-dez-2026.md) (05/12) |
+| RF-DHCP-01..02 | `DhcpService`, `alterar_rede.py`, Kea | T-DHCP-01..02 | [`historico/auditoria-dez-2026.md`](historico/auditoria-dez-2026.md) (05/12) |
 | RF-VDI-01 | `vdi.html`, `VdiService`, `config.json` do agente | T-VDI-01, T-VDI-08 | `vdi-disponivel.png`, `vdi/carga-perfis.txt` |
 | RF-VDI-02 | `VdiService.provisionar`, `vdi_agent.py criar` | T-VDI-01 | `vdi-disponivel.png`, auditoria |
 | RF-VDI-03 | `VdiService.solicitarNovaVm`, `InstanciaVdi.chaveSolicitacao` | T-VDI-01, T-VDI-03 | auditoria (SOLICITADA/REPETIDA, VDI:COTA) |

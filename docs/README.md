@@ -21,6 +21,7 @@ Documentação de engenharia do console de administração de serviços (Projeto
 | [apresentacao/slides.html](apresentacao/slides.html) | Os 4 slides (evolução, tecnologia, redes, resultados), tema claro e escuro; PDFs em `slides-claro.pdf` e `slides-escuro.pdf` | 13 |
 | [apresentacao/prompt-slides.md](apresentacao/prompt-slides.md) | Prompt usado para gerar os slides em outra ferramenta | 13 |
 | [latex/](latex/README.md) | Toda a documentação em um documento único (LaTeX + PDF compilado) | 9 |
+| [historico/auditoria-dez-2026.md](historico/auditoria-dez-2026.md) | Diário da auditoria inicial (04/12) e das etapas de implantação de 05/12; registro histórico, não lista de pendências atual | 9.5 |
 
 Evidências (capturas, saídas de comandos, CSV do experimento) ficam em [`../evidencias`](../evidencias). Scripts de instalação e unidades ficam em [`../infra`](../infra).
 

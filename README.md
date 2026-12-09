@@ -1,6 +1,6 @@
 # Console N2 – console integrado de serviços de rede
 
-Projeto final N2 de **Engenharia de Software / Redes de Computadores II** – IFCE, Prof. Matias.
+Projeto final N2 de **Engenharia de Software / Redes de Computadores II** – IFCE, Prof. Dr. Matias Romário Pinheiro dos Santos.
 
 O Console N2 é um painel web que **opera de verdade** os serviços de um servidor Debian de laboratório:
 

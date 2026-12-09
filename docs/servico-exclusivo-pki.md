@@ -10,8 +10,11 @@
 | Problema | Os serviços do laboratório usam texto claro ou certificados autoassinados que o cliente aceita "às cegas". Não há como revogar uma chave comprometida nem saber quais certificados estão em uso. |
 | Operações no console | Inicializar a CA; emitir certificado de serviço (CN + SAN DNS/IP, validade 30–825 dias, ativação opcional no Apache); renovar (mesma chave, novo serial, anterior revogado como `superseded`); revogar; gerar e publicar a CRL; baixar o certificado raiz; testar a confiança TLS de um host (cadeia, nome, CRL) em 443 ou 8443 |
 | Recursos | Debian existente (CA em `/etc/pki/ca-n2`, publicação em `http://192.168.100.10/pki/`), nenhum pacote extra além de `openssl` e `mod_ssl` |
+| Utilidade empresarial | Uma empresa com vários serviços internos (site, correio, painel administrativo) precisa que os clientes confiem neles sem aceitar alertas de certificado e que uma chave comprometida possa ser invalidada. A CA interna centraliza emissão, renovação e revogação, publica a CRL e permite verificar pelo console quais certificados estão válidos, sem custo de certificados públicos para nomes que só existem na rede interna (`empresa.test`). |
 | Testes | T-PKI-01 a T-PKI-07 em [testes.md](testes.md) |
-| Validação do professor | Aprovado em aula |
+| Hipótese, carga e comparação (§8.5) | Ver [Hipótese de desempenho](#hipótese-de-desempenho), [Método](#método) e [Resultados](#resultados): mesmo site por HTTP e por HTTPS com certificado desta CA, sob carga controlada |
+| Exclusividade | Categoria 16 da lista do enunciado (§8.4), validada para este projeto junto com a escolha |
+| Validação do professor | Aprovada em aula pelo Prof. Matias; registrada no repositório em 07/12/2026 (commit `f97763d`) |
 
 Esta categoria não repete a base nem os outros incrementos: o HTTPS do painel é consequência da CA, não o serviço em si; o serviço é o ciclo de vida dos certificados e a verificação de confiança.
 

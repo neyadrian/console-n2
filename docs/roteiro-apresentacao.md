@@ -1,6 +1,6 @@
 # Roteiro da apresentação
 
-**Duração-alvo: 9 minutos.** O máximo é 10 e quem passar é penalizado, então sobra 1 minuto de folga.
+**Duração-alvo: 9 min 15 s.** O máximo é 10 e quem passar é penalizado, então sobram 45 s de folga.
 
 O professor pediu três coisas:
 
@@ -11,7 +11,19 @@ O professor pediu três coisas:
 2. O **código funcionando ao vivo**.
 3. A **documentação no GitHub**.
 
-O enunciado (§13) pede demonstração das novas funcionalidades sem instalar nada na hora. Ele também pede para **iniciar o provisionamento da VM logo no começo** e manter uma instância de apoio pronta caso o tempo estoure.
+O enunciado (§13) pede demonstração das novas funcionalidades sem instalar nada na hora. Ele também pede para **iniciar o provisionamento da VM logo no começo** e manter uma instância de apoio pronta caso o tempo estoure. Os slides **apenas apoiam** a demonstração ao vivo, então ficam curtos e o tempo vai para os incrementos, principalmente o laboratório virtual (que vale 3 pontos).
+
+Comparação com a divisão sugerida no §13:
+
+| Conteúdo (§13) | Sugerido | Neste roteiro |
+| --- | --- | --- |
+| Problema, arquitetura e aplicação no Campus Acopiara | 1 min | 1 min 55 s (inclui disparar a VM e os 3 slides pedidos pelo professor) |
+| DNS e DHCP: console e efeito no cliente | 2 min | 1 min 45 s |
+| Laboratório virtual: solicitação, perfil, progresso e acesso | 3 min | 2 min 30 s (+ o pedido feito no início) |
+| Serviço exclusivo: operação e experimento | 2 min | 1 min 30 s |
+| Autorização, auditoria e recuperação | 1 min | 50 s |
+| Repositório, documentação, versão e limites | 1 min | 45 s |
+| **Total** | 10 min | **9 min 15 s** |
 
 **Slides:** [apresentacao/slides.html](apresentacao/slides.html), com plano B em PDF ([claro](apresentacao/slides-claro.pdf) e [escuro](apresentacao/slides-escuro.pdf)). Passo a passo de cada serviço: [guia-servicos.md](guia-servicos.md).
 
@@ -67,15 +79,15 @@ O enunciado (§13) pede demonstração das novas funcionalidades sem instalar na
 
 | Tempo | Bloco | Mostrar | Duração |
 | --- | --- | --- | --- |
-| 0:00–0:20 | **Disparar a VM** | Operador pede o desktop **Avançado** (roda ao fundo) | 20 s |
-| 0:20–3:00 | **Slides 1 a 3** | Evolução (45 s), tecnologia (45 s), redes detalhada (70 s) | 2 min 40 s |
-| 3:00–4:15 | **Demo DNS e DHCP** | Criar registro → Ubuntu resolve → remover → NXDOMAIN; concessão real e reserva | 1 min 15 s |
-| 4:15–5:50 | **Demo laboratório virtual** | VM pedida no início já pronta; RDP; `hostnamectl`; atribuído × medido; cota | 1 min 35 s |
-| 5:50–7:05 | **Demo PKI + slide 4** | Teste TLS ok × nome errado; resultados medidos (Figura 3) | 1 min 15 s |
-| 7:05–8:00 | **Segurança e auditoria** | Leitor recusado; auditoria por correlação; `n2-priv` | 55 s |
-| 8:00–9:00 | **GitHub e fechamento** | README, `docs/`, tag; limitações | 1 min |
+| 0:00–0:15 | **Disparar a VM** | Operador pede o desktop **Avançado** (roda ao fundo) | 15 s |
+| 0:15–1:55 | **Slides 1 a 3** | Problema + Campus Acopiara + evolução (30 s), tecnologia (25 s), redes (45 s) | 1 min 40 s |
+| 1:55–3:40 | **Demo DNS e DHCP** | Criar registro → Ubuntu resolve → remover → NXDOMAIN; concessão real e reserva | 1 min 45 s |
+| 3:40–6:10 | **Demo laboratório virtual** | Progresso da tarefa; VM pronta; RDP; `hostnamectl`; atribuído × medido; cota | 2 min 30 s |
+| 6:10–7:40 | **Demo PKI + slide 4** | Teste TLS ok × nome errado; resultados medidos (Figura 3) | 1 min 30 s |
+| 7:40–8:30 | **Segurança, auditoria e recuperação** | Leitor recusado; auditoria por correlação; SSH religado pelo agente | 50 s |
+| 8:30–9:15 | **GitHub e fechamento** | README, `docs/`, tag e hash; limitações | 45 s |
 
-**Se o tempo apertar** (corte para ~6 min): fale só a figura do slide 3 (pule a leitura dos quadros DNS/DHCP, que você vai demonstrar), pule a reserva DHCP, o renovar da PKI e as notificações. **Nunca corte:** os 3 slides obrigatórios, a VM funcionando e o GitHub.
+**Se o tempo apertar** (corte para ~6 min): no slide 3 fale só a figura (os quadros de DNS/DHCP você vai demonstrar), pule a reserva DHCP, o renovar da PKI e as notificações. **Nunca corte:** os 3 slides pedidos pelo professor, a VM funcionando com RDP e o GitHub.
 
 ---
 
@@ -83,7 +95,7 @@ O enunciado (§13) pede demonstração das novas funcionalidades sem instalar na
 
 As falas são sugestões: fale com suas palavras, mas mantenha a ordem e o tempo.
 
-### 0:00–0:20 · Disparar a VM
+### 0:00–0:15 · Disparar a VM
 
 **Ação:** na aba do `operador`, abra **Laboratório virtual**, escolha **Avançado · 2 vCPUs e 4 GiB** e clique em **Solicitar** e **OK**.
 
@@ -91,44 +103,37 @@ As falas são sugestões: fale com suas palavras, mas mantenha a ordem e o tempo
 
 A linha aparece em EM_CRIACAO. Volte para os slides.
 
-### 0:20–3:00 · Slides
+### 0:15–1:55 · Slides
 
-**Slide 1: Evolução do projeto (≈ 45 s)**
+Fale pouco em cada slide: o detalhe aparece na demonstração.
 
-*Na tela: quatro tópicos à esquerda e a Tabela 1 à direita.* Fale os tópicos de cima para baixo e termine apontando as linhas marcadas como **novo** na tabela.
+**Slide 1: Evolução do projeto (≈ 30 s)**
 
-> "O ponto de partida é uma empresa que administra Apache, FTP, e-mail e SSH por comando manual, com o conhecimento concentrado em poucas pessoas e sem registro de quem mudou o quê.
-> Na N1 o painel rodava no Ubuntu, só lia o estado dos serviços por SSH e usava sudo irrestrito.
-> Na N2, primeiro vieram perfis, auditoria e tarefas. Na versão final o painel foi para o Debian com HTTPS, e toda ação só aparece como sucesso depois de conferida no servidor.
-> *(apontando a tabela)* A tabela resume: o painel mudou de lugar, perdeu o sudo, e entraram os quatro incrementos: DNS, DHCP, laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
+*Na tela: quatro tópicos à esquerda e a Tabela 1 à direita.* Abra com o problema e a aplicação no campus e termine apontando as linhas marcadas como **novo** na tabela.
 
-**Slide 2: Tecnologia empregada (≈ 45 s)**
+> "O problema é o de uma empresa que administra Apache, FTP, e-mail e SSH por comando manual, com o conhecimento concentrado em poucas pessoas e sem registro de quem mudou o quê.
+> A aplicação proposta é aqui no Campus Acopiara: um servidor potente fornecendo desktops padronizados sob demanda para estações leves de um laboratório. O protótipo valida isso num único host.
+> *(apontando a tabela)* Da N1 para a N2 o painel foi para o Debian com HTTPS, perdeu o sudo irrestrito, e entraram os quatro incrementos: DNS, DHCP, laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
 
-*Na tela: a pilha à esquerda e a Figura 1 à direita.* Leia a pilha rapidamente e gaste o tempo na figura, de cima para baixo.
+**Slide 2: Tecnologia empregada (≈ 25 s)**
 
-> "O backend é Java 17 com Spring Boot 3.2, Thymeleaf no frontend e SQLite com migrações Flyway. Os agentes são em Python.
-> *(Figura 1)* O navegador só fala com o painel, por HTTPS na 8443, com sessão e proteção CSRF. O painel autoriza, valida, executa, confere e audita, mas roda numa conta sem shell e sem sudo.
-> Quem executa são três canais, cada um com credencial própria:
-> - SSH por chave, cujo único sudo é o n2-priv, uma lista fixa de operações: zonas, Kea e a CA;
-> - o agente de serviços na 8090, que inicia e para serviços via polkit, e é o que permite religar o SSH;
-> - o agente do Windows na 8095, que clona as máquinas no VirtualBox.
-> Se o resultado fica incerto, o painel não chuta: reconcilia com o estado real."
+*Na tela: a pilha à esquerda e a Figura 1 à direita.* Não leia a pilha; fale a figura.
 
-**Slide 3: Redes: topologia, endereçamento e serviços (≈ 70 s)**: é o slide mais importante para o professor.
+> "Java 17 com Spring Boot, Thymeleaf e SQLite com Flyway; agentes em Python.
+> *(Figura 1)* O navegador só fala com o painel por HTTPS. O painel autoriza, valida, executa, confere e audita, sem sudo. Quem executa são três canais com credencial própria: SSH restrito ao n2-priv, o agente de serviços na 8090, que religa o SSH, e o agente do Windows na 8095, que clona as VMs."
+
+**Slide 3: Redes: topologia, endereçamento e serviços (≈ 45 s)**: é o slide mais importante para o professor.
 
 *Na tela: a Figura 2 em cima e os quadros de DNS e DHCP embaixo.* Siga a figura de cima para baixo: host-only (roxa), Debian, NAT, rede lab (azul), clientes.
 
-> "São três segmentos no VirtualBox.
-> - Em roxo, a **host-only**, 192.168.56.0/24: liga o Windows, no .1, ao Debian, no .10. Por ela o painel chama o agente do VirtualBox, na 8095, com token.
-> - No meio, o **Debian**, com três interfaces: enp0s3 na rede lab com o .10 fixo, enp0s9 na host-only e enp0s8 na NAT. Os serviços e as portas estão no quadro: DNS 53, DHCP 67, Apache 80 e 443, FTP 21, SMTP 25, IMAP 143, SSH 22 e o painel na 8443.
-> - À esquerda, a **NAT**, que só serve para atualizar pacotes.
-> - Em azul, a **rede interna lab**, 192.168.100.0/24. O Ubuntu recebe sempre o .20 por reserva, e os desktops virtuais pegam IP da faixa .100 a .150. O Ubuntu acessa os desktops por RDP na 3389, e quem cria esses desktops é o Windows, com clonevm.
+> "São três segmentos.
+> - Em roxo, a **host-only** 192.168.56.0/24, entre o Windows e o Debian: por ela o painel chama o agente do VirtualBox, com token.
+> - O **Debian** tem três interfaces: enp0s3 na rede lab com o .10 fixo, enp0s9 na host-only e enp0s8 na **NAT**, que só serve para atualizar pacotes.
+> - Em azul, a **rede lab** 192.168.100.0/24: o Ubuntu recebe o .20 por reserva, e os desktops virtuais pegam IP da faixa .100 a .150 e são acessados por RDP na 3389.
 >
-> *(quadros de baixo)* O DNS é o BIND 9.20, com a zona empresa.test e a reversa. Ele só responde para a rede lab, então não é resolvedor aberto.
-> O DHCP é o Kea 2.6, só na enp0s3, com concessão de uma hora. Ele entrega o DNS .10 e não anuncia gateway, porque o Debian não roteia.
-> Nos dois, toda alteração passa pela ferramenta oficial antes de aplicar, o named-checkzone e o kea-dhcp4 -t, e é conferida depois. É isso que eu vou mostrar agora."
+> *(quadros de baixo)* O BIND só responde para a rede lab, então não é resolvedor aberto. O Kea escuta só na enp0s3 e não anuncia gateway. Toda alteração passa pelo validador oficial antes de aplicar e é conferida depois. É o que eu vou mostrar agora."
 
-### 3:00–4:15 · Demo DNS e DHCP
+### 1:55–3:40 · Demo DNS e DHCP
 
 **Ação (painel como operador, aba DNS):**
 
@@ -144,11 +149,13 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
    > "Reserva é a regra MAC→IP, concessão é o empréstimo em vigor. Remover uma reserva não derruba a concessão ativa: o cliente mantém o IP até renovar."
 5. *(Opcional, se houver tempo)* Tentar reservar `192.168.100.20` para outro MAC: recusado por conflito.
 
-### 4:15–5:50 · Demo laboratório virtual
+### 3:40–6:10 · Demo laboratório virtual
 
 **Ação:** volte à aba **Laboratório virtual** do operador. A VM pedida no início deve estar DISPONIVEL.
 
-> "Ela passou por EM_CRIACAO e INICIANDO. Só ficou disponível depois que o Kea deu o IP e a porta do RDP respondeu, porque VM ligada não é desktop pronto."
+> "Eu pedi o perfil Avançado, 2 vCPUs e 4 GiB. Antes de clonar, o painel conferiu a cota do usuário e reservou a capacidade do host. Ela passou por EM_CRIACAO e INICIANDO. Só ficou disponível depois que o Kea deu o IP e a porta do RDP respondeu, porque VM ligada não é desktop pronto."
+
+0. Clique no identificador da tarefa (ou abra a Auditoria filtrando pela correlação) para mostrar o **progresso**: solicitação, clonagem, início e prontidão, cada um com horário.
 
 1. No **Ubuntu**, rode o `xfreerdp3` com o IP mostrado. Abre o desktop GNOME.
 2. No terminal do desktop remoto: `hostnamectl; nproc; free -h`.
@@ -159,7 +166,7 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
 
 **Plano B:** se a VM nova não estiver pronta, mostre o estado real dela (INICIANDO) e faça o RDP na **instância de apoio** do admin.
 
-### 5:50–7:05 · Demo PKI e slide 4
+### 6:10–7:40 · Demo PKI e slide 4
 
 **Ação (painel, aba Certificados):**
 
@@ -177,16 +184,18 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
 > *(par nova)* Abrindo conexão nova a cada requisição, a perda chega a 66 %, porque o handshake TLS 1.3 custa uns 4 ms de CPU numa VM de uma vCPU. A conclusão prática é manter keep-alive ligado.
 > *(tabela)* No laboratório virtual, o pedido é aceito em 0,9 s e o desktop fica pronto em cerca de 2 minutos e 20 segundos, com 1,3 GB de RAM real por VM. E a recuperação foi testada: o SSH parado é religado pelo agente, e uma queda do agente no meio da clonagem termina numa limpeza segura."
 
-### 7:05–8:00 · Segurança e auditoria
+### 7:40–8:30 · Segurança, auditoria e recuperação
 
 1. Em uma janela anônima, entre como `leitor` e tente **Reiniciar** em Serviços: não há botão, e um POST direto recebe acesso negado.
    > "A permissão é conferida no backend a cada requisição. Esconder botão não é controle de acesso."
 2. Como `admin`, abra **Auditoria** e filtre Resultado = `RECUSADO`: a tentativa do leitor aparece. Depois busque pela correlação da VM criada: solicitação, provisionamento e transições juntos.
 3. Mostre o **sino** de notificações.
 4. Fala sobre privilégio mínimo:
-   > "O painel roda como uma conta sem sudo. O SSH dele só pode executar como root um programa, o n2-priv, com uma lista fixa de operações que revalida cada argumento. Se eu parar o SSH pelo painel, o agente HTTP religa."
+   > "O painel roda como uma conta sem sudo. O SSH dele só pode executar como root um programa, o n2-priv, com uma lista fixa de operações que revalida cada argumento."
+5. Evidência de recuperação (fala, sem parar o SSH ao vivo):
+   > "A recuperação foi testada: parei o SSH pelo painel, a coleta virou 'desconhecido' depois de três ciclos e o agente independente religou o serviço. O registro está em evidencias/ssh-recuperacao.txt."
 
-### 8:00–9:00 · GitHub e fechamento
+### 8:30–9:15 · GitHub e fechamento
 
 **Ação:** aba do GitHub.
 

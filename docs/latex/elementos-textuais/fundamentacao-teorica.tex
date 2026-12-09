@@ -846,8 +846,10 @@ Software & OpenSSL 3.5 (\cod{openssl ca}); Apache 2.4 (\cod{mod\_ssl}) e o Tomca
 Problema & Serviços do laboratório em texto claro ou com certificados autoassinados aceitos ``às cegas''; sem como revogar uma chave comprometida nem saber quais certificados estão em uso \\
 Operações no console & Criar a CA; emitir (CN + SAN DNS/IP, validade 30--825 dias, ativação opcional no Apache); renovar (mesma chave, novo serial, anterior revogado como \textit{superseded}); revogar; gerar e publicar a CRL; baixar a raiz; testar a confiança TLS de um host (cadeia, nome, CRL) em 443 ou 8443 \\
 Recursos & Debian existente; CA em \cod{/etc/pki/ca-n2}; publicação em \cod{http://192.168.100.10/pki/} \\
+Utilidade empresarial & Uma empresa com vários serviços internos (site, correio, painel) precisa que os clientes confiem neles sem aceitar alertas e que uma chave comprometida possa ser invalidada. A CA interna centraliza emissão, renovação e revogação, publica a CRL e mostra no console quais certificados estão válidos, sem custo de certificados públicos para nomes que só existem na rede interna (\cod{empresa.test}) \\
 Testes & T-PKI-01 a T-PKI-07 \\
-Validação do professor & Aprovado em aula \\
+Hipótese e experimento & Custo do TLS concentrado no handshake; mesmo site por HTTP e HTTPS sob carga controlada (seções seguintes) \\
+Validação do professor & Aprovada em aula pelo Prof. Matias; registrada no repositório em 07/12/2026 (commit \cod{f97763d}) \\
 \bottomrule
 \caption{Registro do serviço exclusivo}
 \end{longtable}
@@ -1229,7 +1231,7 @@ A defesa tem no máximo 10 minutos e combina slides, o sistema funcionando ao vi
 \textbf{Arquivo} & \textbf{Uso} \\ \midrule \endhead
 \cod{docs/\allowbreak{}apresentacao/\allowbreak{}slides.\allowbreak{}html} & Apresentação principal, aberta no navegador. Tecla T alterna entre tema claro e escuro, conforme o projetor; N mostra as notas de fala; F coloca em tela cheia; 1 a 4 vai direto ao slide. \\
 \cod{slides-\allowbreak{}claro.\allowbreak{}pdf}, \cod{slides-\allowbreak{}escuro.\allowbreak{}pdf} & Plano B em PDF, caso o computador da sala não abra o HTML. \\
-\cod{docs/\allowbreak{}roteiro-\allowbreak{}apresentacao.\allowbreak{}md} & Cronograma de 9 minutos, falas por slide, demonstrações, plano B e 27 perguntas com respostas. \\
+\cod{docs/\allowbreak{}roteiro-\allowbreak{}apresentacao.\allowbreak{}md} & Cronograma de 9 min 15 s alinhado ao §13 do enunciado, falas por slide, demonstrações, plano B e 27 perguntas com respostas. \\
 \bottomrule
 \caption{Material da apresentação}
 \end{longtable}
@@ -1238,13 +1240,13 @@ A defesa tem no máximo 10 minutos e combina slides, o sistema funcionando ao vi
 \begin{longtable}{L{\dimexpr0.16\linewidth-2\tabcolsep\relax}L{\dimexpr0.30\linewidth-2\tabcolsep\relax}L{\dimexpr0.54\linewidth-2\tabcolsep\relax}}
 \toprule
 \textbf{Tempo} & \textbf{Bloco} & \textbf{Conteúdo} \\ \midrule \endhead
-0:00--0:20 & Disparar a VM & O operador pede um desktop Avançado, que é criado enquanto os slides são apresentados \\
-0:20--3:00 & Slides 1 a 3 & Evolução (45 s), tecnologia (45 s) e redes detalhada (70 s) \\
-3:00--4:15 & DNS e DHCP & Criar registro, resolver no Ubuntu, remover (NXDOMAIN); concessões e reserva \\
-4:15--5:50 & Laboratório virtual & VM pronta, acesso por RDP, identidade própria, atribuído × medido, cota \\
-5:50--7:05 & PKI e slide 4 & Teste TLS aceito e recusado por nome; resultados medidos \\
-7:05--8:00 & Segurança & Leitor recusado, auditoria por correlação, \cod{n2-priv} \\
-8:00--9:00 & GitHub & README, \cod{docs/}, tag \cod{n2-entrega}, licença e limitações \\
+0:00--0:15 & Disparar a VM & O operador pede um desktop Avançado, que é criado enquanto os slides são apresentados \\
+0:15--1:55 & Slides 1 a 3 & Problema e aplicação no Campus Acopiara com a evolução (30 s), tecnologia (25 s) e redes (45 s) \\
+1:55--3:40 & DNS e DHCP & Criar registro, resolver no Ubuntu, remover (NXDOMAIN); concessões e reserva \\
+3:40--6:10 & Laboratório virtual & Progresso da tarefa, VM pronta, acesso por RDP, identidade própria, atribuído × medido, cota \\
+6:10--7:40 & PKI e slide 4 & Teste TLS aceito e recusado por nome; resultados medidos \\
+7:40--8:30 & Segurança e recuperação & Leitor recusado, auditoria por correlação, \cod{n2-priv}, SSH religado pelo agente \\
+8:30--9:15 & GitHub & README, \cod{docs/}, tag e hash, licença e limitações \\
 \bottomrule
 \caption{Cronograma da apresentação}
 \end{longtable}

@@ -35,7 +35,7 @@ Toda recusa (rota ou recurso) gera evento `RECUSADO` ou `ACESSO_NEGADO`.
 | Fixação de sessão | Novo identificador a cada login |
 | Cookie | `JSESSIONID; Secure; HttpOnly; SameSite=Strict` (conferido no navegador) |
 | CSRF | Token em todo POST, inclusive `/api` |
-| Cabeçalhos | HSTS 1 ano, CSP `default-src 'self'` (scripts só de `self` e `cdn.jsdelivr.net`, nenhum script inline), `frame-ancestors 'none'`, `Referrer-Policy: same-origin` |
+| Cabeçalhos | HSTS 1 ano, CSP `default-src 'self'` (scripts, estilos e fontes só de `self`, servidos de `static/vendor/`; nenhum script inline; o painel funciona sem internet), `frame-ancestors 'none'`, `Referrer-Policy: same-origin` |
 | HTTPS | TLS no Tomcat (8443) com certificado `console.empresa.test` emitido pela CA do laboratório (SAN DNS + IPs `.10` e `56.10`). 8080 só redireciona. |
 | Mensagens | Login errado mostra mensagem genérica; páginas de erro sem stack trace |
 

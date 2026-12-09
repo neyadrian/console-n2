@@ -1,0 +1,12 @@
+# IDE (configuração local de cada máquina)
+.idea/
+*.iml
+.vscode/
+
+# Saídas de build do Maven, inclusive a pasta criada quando ${project.build.directory} não é expandido
+app/target/
+app/${project.build.directory}/
+
+# Ambientes locais
+.venv/
+tests/e2e/.venv/
