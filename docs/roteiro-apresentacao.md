@@ -13,7 +13,18 @@ O professor pediu três coisas:
 
 O enunciado (§13) pede demonstração das novas funcionalidades sem instalar nada na hora. Ele também pede para **iniciar o provisionamento da VM logo no começo** e manter uma instância de apoio pronta caso o tempo estoure.
 
-Prompt para gerar os slides: [apresentacao/prompt-slides.md](apresentacao/prompt-slides.md). Passo a passo de cada serviço: [guia-servicos.md](guia-servicos.md).
+**Slides:** [apresentacao/slides.html](apresentacao/slides.html), com plano B em PDF ([claro](apresentacao/slides-claro.pdf) e [escuro](apresentacao/slides-escuro.pdf)). Passo a passo de cada serviço: [guia-servicos.md](guia-servicos.md).
+
+| Slide | Título | Conteúdo na tela |
+| --- | --- | --- |
+| 1 | Evolução do projeto | Problema, fases N1 → N2 parte 1 → N2 final; **Tabela 1** (base N1 × incrementos N2) |
+| 2 | Tecnologia empregada | Pilha de tecnologias; **Figura 1** (arquitetura e os três canais de execução) |
+| 3 | Redes: topologia, endereçamento e serviços | **Figura 2** (três segmentos, interfaces, portas e fluxos); DNS e DHCP com configuração e validação |
+| 4 | Resultados medidos | **Figura 3** (vazão HTTP × HTTPS nos 6 cenários); tabela de números da PKI, do laboratório virtual e da recuperação |
+
+**Teclas no HTML:** → / espaço / passador avança, ← volta, **1–4** vai direto ao slide, **T** troca claro/escuro, **N** mostra as notas de fala, **F** tela cheia. Abra pelo repositório clonado: a fonte vem da pasta do projeto e funciona sem internet.
+
+**Qual tema usar:** teste os dois no projetor antes de começar. Sala clara ou projetor fraco → **claro**; sala escura → **escuro**.
 
 ---
 
@@ -25,7 +36,8 @@ Prompt para gerar os slides: [apresentacao/prompt-slides.md](apresentacao/prompt
 - [ ] No Windows, confirmar que o agente VDI está rodando: `Get-ScheduledTask ConsoleN2-VdiAgent`. Se não estiver, rodar `Start-ScheduledTask ConsoleN2-VdiAgent`.
 - [ ] No painel, em **Laboratório virtual**, conferir "Agente online" e **nenhuma** instância cadastrada (as 2 vagas livres).
 - [ ] Ensaiar o roteiro inteiro com cronômetro e **excluir** a VM criada no ensaio.
-- [ ] Conferir o `git log -1` e a tag `n2-entrega` no GitHub, com o hash anotado no slide 4.
+- [ ] Conferir o `git log -1` e a tag `n2-entrega` no GitHub (o slide 4 mostra a tag).
+- [ ] Abrir `docs/apresentacao/slides.html` no computador da apresentação, testar o passador e as teclas **T** e **F**. Levar os dois PDFs num pendrive.
 
 ### 15 minutos antes
 
@@ -56,14 +68,14 @@ Prompt para gerar os slides: [apresentacao/prompt-slides.md](apresentacao/prompt
 | Tempo | Bloco | Mostrar | Duração |
 | --- | --- | --- | --- |
 | 0:00–0:20 | **Disparar a VM** | Operador pede o desktop **Avançado** (roda ao fundo) | 20 s |
-| 0:20–2:30 | **Slides 1 a 3** | Evolução, tecnologia, redes detalhada | 2 min 10 s |
-| 2:30–4:00 | **Demo DNS e DHCP** | Criar registro → Ubuntu resolve → remover → NXDOMAIN; concessão real e reserva | 1 min 30 s |
-| 4:00–5:45 | **Demo laboratório virtual** | VM pedida no início já pronta; RDP; `hostnamectl`; atribuído × medido; cota | 1 min 45 s |
-| 5:45–7:00 | **Demo PKI + slide 4** | Teste TLS ok × nome errado; renovar; resultado do experimento | 1 min 15 s |
-| 7:00–8:00 | **Segurança e auditoria** | Leitor recusado; auditoria por correlação; notificações; `n2-priv` | 1 min |
-| 8:00–9:00 | **GitHub e fechamento** | README, `docs/`, tag e hash; limitações | 1 min |
+| 0:20–3:00 | **Slides 1 a 3** | Evolução (45 s), tecnologia (45 s), redes detalhada (70 s) | 2 min 40 s |
+| 3:00–4:15 | **Demo DNS e DHCP** | Criar registro → Ubuntu resolve → remover → NXDOMAIN; concessão real e reserva | 1 min 15 s |
+| 4:15–5:50 | **Demo laboratório virtual** | VM pedida no início já pronta; RDP; `hostnamectl`; atribuído × medido; cota | 1 min 35 s |
+| 5:50–7:05 | **Demo PKI + slide 4** | Teste TLS ok × nome errado; resultados medidos (Figura 3) | 1 min 15 s |
+| 7:05–8:00 | **Segurança e auditoria** | Leitor recusado; auditoria por correlação; `n2-priv` | 55 s |
+| 8:00–9:00 | **GitHub e fechamento** | README, `docs/`, tag; limitações | 1 min |
 
-**Se o tempo apertar** (corte para ~6 min): pule a reserva DHCP, o renovar da PKI e as notificações. **Nunca corte:** os 3 slides obrigatórios, a VM funcionando e o GitHub.
+**Se o tempo apertar** (corte para ~6 min): fale só a figura do slide 3 (pule a leitura dos quadros DNS/DHCP, que você vai demonstrar), pule a reserva DHCP, o renovar da PKI e as notificações. **Nunca corte:** os 3 slides obrigatórios, a VM funcionando e o GitHub.
 
 ---
 
@@ -79,39 +91,44 @@ As falas são sugestões: fale com suas palavras, mas mantenha a ordem e o tempo
 
 A linha aparece em EM_CRIACAO. Volte para os slides.
 
-### 0:20–2:30 · Slides
+### 0:20–3:00 · Slides
 
-**Slide 1: Evolução (≈ 40 s)**
+**Slide 1: Evolução do projeto (≈ 45 s)**
 
-> "O problema é uma empresa que opera Apache, FTP, e-mail e SSH na mão, com o conhecimento concentrado em poucas pessoas e sem registro de quem fez o quê.
-> Na N1 eu fiz um painel que lia o estado dos serviços por SSH e testava FTP e e-mail.
-> Na N2 o painel passou a operar de verdade:
-> - tarefas verificadas no servidor, com perfis e auditoria;
-> - os quatro incrementos: DNS, DHCP, laboratório virtual sob demanda e, como serviço exclusivo, uma autoridade certificadora;
-> - HTTPS, privilégio mínimo e um caminho de recuperação independente do SSH.
-> O cenário de aplicação é um laboratório do Campus Acopiara, com desktops padronizados sob demanda."
+*Na tela: quatro tópicos à esquerda e a Tabela 1 à direita.* Fale os tópicos de cima para baixo e termine apontando as linhas marcadas como **novo** na tabela.
 
-**Slide 2: Tecnologia (≈ 40 s)**
+> "O ponto de partida é uma empresa que administra Apache, FTP, e-mail e SSH por comando manual, com o conhecimento concentrado em poucas pessoas e sem registro de quem mudou o quê.
+> Na N1 o painel rodava no Ubuntu, só lia o estado dos serviços por SSH e usava sudo irrestrito.
+> Na N2, primeiro vieram perfis, auditoria e tarefas. Na versão final o painel foi para o Debian com HTTPS, e toda ação só aparece como sucesso depois de conferida no servidor.
+> *(apontando a tabela)* A tabela resume: o painel mudou de lugar, perdeu o sudo, e entraram os quatro incrementos: DNS, DHCP, laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
 
-> "O backend é Java 17 com Spring Boot 3.2. O frontend é Thymeleaf, renderizado no servidor, com Chart.js para os gráficos. O banco é SQLite com migrações Flyway.
-> A comunicação com o servidor tem três canais separados:
-> - SSH por chave para leitura e configuração;
-> - um agente HTTP no Debian só para iniciar e parar serviços, que é o que permite religar o SSH;
-> - um agente HTTP no Windows que controla o VirtualBox.
-> Os serviços de rede são BIND 9, Kea, Apache, vsftpd, Postfix, Dovecot, OpenSSH, OpenSSL e XRDP nos desktops."
+**Slide 2: Tecnologia empregada (≈ 45 s)**
 
-**Slide 3: Redes (≈ 50 s)**: é o slide mais importante para o professor.
+*Na tela: a pilha à esquerda e a Figura 1 à direita.* Leia a pilha rapidamente e gaste o tempo na figura, de cima para baixo.
 
-> "São três redes no VirtualBox:
-> - A rede interna **lab**, 192.168.100.0/24, onde ficam os serviços. O Debian é o .10 fixo, o Ubuntu é o .20 por reserva DHCP, e os desktops pegam da faixa .100 a .150.
-> - A **host-only**, 192.168.56.0/24, separada, só para o painel falar com o agente do VirtualBox no Windows, que fica no .1.
-> - A **NAT**, que serve só para atualização de pacotes.
+> "O backend é Java 17 com Spring Boot 3.2, Thymeleaf no frontend e SQLite com migrações Flyway. Os agentes são em Python.
+> *(Figura 1)* O navegador só fala com o painel, por HTTPS na 8443, com sessão e proteção CSRF. O painel autoriza, valida, executa, confere e audita, mas roda numa conta sem shell e sem sudo.
+> Quem executa são três canais, cada um com credencial própria:
+> - SSH por chave, cujo único sudo é o n2-priv, uma lista fixa de operações: zonas, Kea e a CA;
+> - o agente de serviços na 8090, que inicia e para serviços via polkit, e é o que permite religar o SSH;
+> - o agente do Windows na 8095, que clona as máquinas no VirtualBox.
+> Se o resultado fica incerto, o painel não chuta: reconcilia com o estado real."
+
+**Slide 3: Redes: topologia, endereçamento e serviços (≈ 70 s)**: é o slide mais importante para o professor.
+
+*Na tela: a Figura 2 em cima e os quadros de DNS e DHCP embaixo.* Siga a figura de cima para baixo: host-only (roxa), Debian, NAT, rede lab (azul), clientes.
+
+> "São três segmentos no VirtualBox.
+> - Em roxo, a **host-only**, 192.168.56.0/24: liga o Windows, no .1, ao Debian, no .10. Por ela o painel chama o agente do VirtualBox, na 8095, com token.
+> - No meio, o **Debian**, com três interfaces: enp0s3 na rede lab com o .10 fixo, enp0s9 na host-only e enp0s8 na NAT. Os serviços e as portas estão no quadro: DNS 53, DHCP 67, Apache 80 e 443, FTP 21, SMTP 25, IMAP 143, SSH 22 e o painel na 8443.
+> - À esquerda, a **NAT**, que só serve para atualizar pacotes.
+> - Em azul, a **rede interna lab**, 192.168.100.0/24. O Ubuntu recebe sempre o .20 por reserva, e os desktops virtuais pegam IP da faixa .100 a .150. O Ubuntu acessa os desktops por RDP na 3389, e quem cria esses desktops é o Windows, com clonevm.
 >
-> O DNS é o BIND, com a zona empresa.test e a reversa. Ele só responde para a rede do laboratório, então não é resolvedor aberto.
-> O DHCP é o Kea, escutando só na interface lab. Ele entrega o DNS .10 e não anuncia gateway, porque o Debian não roteia.
-> As portas estão no slide: 8443 do painel, 53, 67, 22, 80 e 443, 21, 25 e 143, 3389 nos desktops, 8090 e 8095 dos agentes."
+> *(quadros de baixo)* O DNS é o BIND 9.20, com a zona empresa.test e a reversa. Ele só responde para a rede lab, então não é resolvedor aberto.
+> O DHCP é o Kea 2.6, só na enp0s3, com concessão de uma hora. Ele entrega o DNS .10 e não anuncia gateway, porque o Debian não roteia.
+> Nos dois, toda alteração passa pela ferramenta oficial antes de aplicar, o named-checkzone e o kea-dhcp4 -t, e é conferida depois. É isso que eu vou mostrar agora."
 
-### 2:30–4:00 · Demo DNS e DHCP
+### 3:00–4:15 · Demo DNS e DHCP
 
 **Ação (painel como operador, aba DNS):**
 
@@ -127,7 +144,7 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
    > "Reserva é a regra MAC→IP, concessão é o empréstimo em vigor. Remover uma reserva não derruba a concessão ativa: o cliente mantém o IP até renovar."
 5. *(Opcional, se houver tempo)* Tentar reservar `192.168.100.20` para outro MAC: recusado por conflito.
 
-### 4:00–5:45 · Demo laboratório virtual
+### 4:15–5:50 · Demo laboratório virtual
 
 **Ação:** volte à aba **Laboratório virtual** do operador. A VM pedida no início deve estar DISPONIVEL.
 
@@ -142,7 +159,7 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
 
 **Plano B:** se a VM nova não estiver pronta, mostre o estado real dela (INICIANDO) e faça o RDP na **instância de apoio** do admin.
 
-### 5:45–7:00 · Demo PKI e slide 4
+### 5:50–7:05 · Demo PKI e slide 4
 
 **Ação (painel, aba Certificados):**
 
@@ -151,11 +168,16 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
    > "O teste confere cadeia, nome e lista de revogação. Aqui o certificado é válido, mas é de outro nome, então o cliente recusa."
 3. *(Se houver tempo)* **Renovar** o certificado do site: sai um novo serial, o antigo vai para a CRL e o Apache é recarregado.
 
-**Slide 4: resultados e limites (≈ 30 s)**
+**Slide 4: Resultados medidos (≈ 45 s)**
 
-> "Fiz um experimento: HTTP contra HTTPS, com e sem keep-alive, 11 mil requisições. Com keep-alive o HTTPS perde de 12 a 25 % de vazão; abrindo conexão nova a cada requisição perde de 50 a 66 %, porque o handshake custa uns 4 ms de CPU numa VM de 1 vCPU. A conclusão prática é manter keep-alive."
+*Na tela: a Figura 3 (barras azuis = HTTP, laranja = HTTPS) e a tabela de números à direita.* Aponte primeiro um par **keep-alive** e depois um par **nova**.
 
-### 7:00–8:00 · Segurança e auditoria
+> "Este é o experimento do serviço exclusivo: o mesmo site servido por HTTP e por HTTPS com o certificado da minha CA, com 1, 4 e 16 clientes, 11 520 requisições e nenhum erro.
+> *(par keep-alive)* Reaproveitando a conexão, o HTTPS perde de 12 a 25 % de vazão.
+> *(par nova)* Abrindo conexão nova a cada requisição, a perda chega a 66 %, porque o handshake TLS 1.3 custa uns 4 ms de CPU numa VM de uma vCPU. A conclusão prática é manter keep-alive ligado.
+> *(tabela)* No laboratório virtual, o pedido é aceito em 0,9 s e o desktop fica pronto em cerca de 2 minutos e 20 segundos, com 1,3 GB de RAM real por VM. E a recuperação foi testada: o SSH parado é religado pelo agente, e uma queda do agente no meio da clonagem termina numa limpeza segura."
+
+### 7:05–8:00 · Segurança e auditoria
 
 1. Em uma janela anônima, entre como `leitor` e tente **Reiniciar** em Serviços: não há botão, e um POST direto recebe acesso negado.
    > "A permissão é conferida no backend a cada requisição. Esconder botão não é controle de acesso."
@@ -169,7 +191,7 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
 **Ação:** aba do GitHub.
 
 1. Mostre o README: problema, funcionalidades, arquitetura, como rodar. Abra `docs/` (requisitos, rastreabilidade, testes, ADRs) e `evidencias/`.
-2. Mostre a tag `n2-entrega` e o hash do commit.
+2. Mostre a tag `n2-entrega` e o hash do commit, e a licença MIT no fim do README.
    > "Tudo o que mostrei está no repositório, com requisitos ligados a componente, teste e evidência, cinco registros de decisão, instalação reproduzível e nenhum segredo versionado."
 3. Limitações, com honestidade:
    > "É um único host de virtualização, então não comprova alta disponibilidade nem uma turma inteira. Testei uma sessão ativa por vez. A capacidade está configurada em 2 pelo limite de RAM medido."
@@ -301,3 +323,6 @@ A linha aparece em EM_CRIACAO. Volte para os slides.
 
 26. **Quantas sessões VDI você testou?**
     Uma sessão ativa por vez, com os perfis Básico e Avançado medidos em sequência. O limite foi verificado pela recusa do agente quando já havia 2 instâncias cadastradas. Duas sessões ativas simultâneas não foram medidas, e isso está registrado como limite.
+
+27. **As VMs estão no repositório?**
+    Não, de propósito. Os discos somam dezenas de GB (o GitHub recusa arquivos acima de 100 MB) e contêm segredos: a chave privada da CA, chaves SSH, tokens e senhas. O repositório guarda o que é necessário para **reconstruir** o ambiente: scripts, unidades e agentes em `infra/` (incluindo o serviço que dá identidade aos clones) e, em `infraestrutura.md` e `implantacao.md`, a configuração de DNS e DHCP e o passo a passo de montagem das VMs.

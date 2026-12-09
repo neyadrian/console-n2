@@ -37,6 +37,7 @@ Toda ação passa por perfil de acesso e confirmação. Ela é executada por uma
 13. [Testes e evidências](#13-testes-e-evidências)
 14. [Onde cada exigência do enunciado é atendida](#14-onde-cada-exigência-do-enunciado-é-atendida)
 15. [Limitações conhecidas](#15-limitações-conhecidas)
+16. [Licença e direitos autorais](#16-licença-e-direitos-autorais)
 
 ---
 
@@ -420,7 +421,7 @@ Cobertura dos testes de aceitação do enunciado (§11): T-BASE, T-DNS-01/02, T-
 | §8.4–8.5 Serviço exclusivo | [servico-exclusivo-pki](docs/servico-exclusivo-pki.md), [ADR 0004](docs/adr/0004-servico-exclusivo-pki.md) |
 | §9 Documentação de engenharia | [`docs/`](docs/README.md) e o documento LaTeX em [`docs/latex/`](docs/latex/README.md) |
 | §10 Repositório remoto | Este repositório, tag `n2-entrega` |
-| §13 Apresentação | [roteiro](docs/roteiro-apresentacao.md), [prompt dos slides](docs/apresentacao/prompt-slides.md) |
+| §13 Apresentação | [roteiro](docs/roteiro-apresentacao.md), [slides](docs/apresentacao/slides.html) (PDF [claro](docs/apresentacao/slides-claro.pdf) e [escuro](docs/apresentacao/slides-escuro.pdf)) |
 
 ---
 
@@ -432,3 +433,17 @@ Cobertura dos testes de aceitação do enunciado (§11): T-BASE, T-DNS-01/02, T-
 - **Auditoria:** imutável pelo painel, mas não inviolável para quem tem root no Debian (por isso a exportação CSV).
 - **Histórico do Git:** versões antigas tinham senhas do laboratório; todas foram **trocadas em 07/12/2026** e as antigas são recusadas.
 - **Passos manuais:** instalação dos serviços de rede do Debian, construção da imagem-base, cadastro da tarefa do agente VDI e importação da CA nos clientes (documentados, não automatizados).
+
+---
+
+## 16. Licença e direitos autorais
+
+O código e a documentação deste repositório são distribuídos sob a **licença MIT**: podem ser usados, copiados, modificados e redistribuídos, desde que o aviso de direitos autorais e o texto da licença sejam mantidos. O texto completo está em [`LICENSE`](LICENSE).
+
+Componentes de terceiros mantêm as próprias licenças: a fonte Poppins (`app/src/main/resources/static/fonts/`) é distribuída sob a SIL Open Font License 1.1, e as bibliotecas baixadas pelo Maven (Spring Boot, Flyway, JSch, entre outras) seguem as licenças de cada projeto.
+
+<p align="center">
+  <b>Console N2</b> · Projeto Final N2 · Engenharia de Software / Redes de Computadores II<br>
+  Instituto Federal do Ceará (IFCE) · Campus Acopiara<br>
+  Copyright © 2026 Ney Adrian. Distribuído sob a licença MIT.
+</p>
