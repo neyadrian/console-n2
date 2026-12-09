@@ -21,5 +21,6 @@ Usam o Microsoft Edge instalado (`channel="msedge"`). Os scripts aceitam o certi
 | `t06_vdi_solicitacao.py` | Solicitação assíncrona, envio duplo, prontidão | Cria uma VM |
 | `t07_vdi_ciclo.py` | Ligar, desligar, excluir | Exclui a VM do operador |
 | `t08_bloqueio_login.py` | Bloqueio após 5 falhas | Bloqueia a origem por 10 min (reiniciar o painel libera) |
+| `t10_base_ftp_email.py` | T-FTP-01 e T-MAIL-02: arquivo novo pelo FTP do painel com SHA-256; e-mail enviado, lido, respondido e conferido após nova sessão; visão geral sem CDN. Usa `CONSOLE_USUARIO` (conta com as caixas `aluno` e `suporte`). Prints de e-mail recortados até a mensagem do teste | Deixa um arquivo `t10-*.txt` na publicação e duas mensagens de teste |
 
 Teste de carga do serviço exclusivo: [`infra/experimentos/tls_bench.py`](../../infra/experimentos/tls_bench.py).

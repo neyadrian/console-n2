@@ -4,6 +4,7 @@ Resultados sanitizados dos testes de [docs/testes.md](../docs/testes.md). Captur
 
 | Arquivo | Teste | Data |
 | --- | --- | --- |
+| `base/t-base.txt`, `base/*.png` | Base preservada: FTP (upload pelo painel, publicação Apache, SHA-256) e e-mail (envio, leitura, resposta e nova sessão), com conferência no Debian; visão geral sem CDN | 09/12/2026 |
 | `t01-funcional.txt`, `telas/*.png` | Bateria funcional (sessão, tarefas, logs, auditoria, usuários, e-mail, permissões, VDI, visão geral) | 07/12/2026 |
 | `sessao-propriedade.txt` | Logout, conta desativada, VM de outro usuário | 07/12/2026 |
 | `login-bloqueio.txt`, `login-bloqueado.png` | Bloqueio após 5 tentativas | 07/12/2026 |

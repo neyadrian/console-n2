@@ -2,7 +2,7 @@
 
 Cole o bloco abaixo inteiro em uma ferramenta de slides com IA: Claude, ChatGPT, Gamma, Canva Magic Design ou Google Slides com Gemini. O conteúdo vem do enunciado (§13: apresentação de até 10 min; o professor pediu 3 a 4 slides sobre **evolução**, **tecnologia empregada** e **redes detalhada**) e da documentação do repositório. Os números são medidos e estão em `docs/` e `evidencias/`; não deixe a ferramenta inventar outros.
 
-Antes de usar, troque `<HASH>` pelo hash do commit apresentado (`git rev-parse n2-entrega^{commit}`, os 7 primeiros caracteres bastam).
+Antes de usar, troque `<HASH>` pelo hash do commit apresentado (`git rev-parse entrega-final-n2^{commit}`, os 7 primeiros caracteres bastam).
 
 ---
 
@@ -112,7 +112,7 @@ Três cartões de números grandes, lado a lado:
      SSH parado e religado pelo agente independente
      Agente VDI morto durante a clonagem → instância INTERROMPIDA e limpeza segura
 Faixa inferior:
-  "Repositório: github.com/neyadrian/console-n2 · tag n2-entrega · commit <HASH>"
+  "Repositório: github.com/neyadrian/console-n2 · tag entrega-final-n2 · commit <HASH>"
   "Documentação: requisitos, casos de uso, rastreabilidade, 5 ADRs, testes e evidências em docs/"
   "Limites: um único host de virtualização; uma sessão ativa medida por vez; sem OCSP."
 ------------------------------------------------------------------

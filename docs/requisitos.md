@@ -2,7 +2,7 @@
 
 ## Problema
 
-O laboratório de redes do IFCE Campus Acopiara (a "empresa" do enunciado) mantém arquivos (vsftpd + Apache), correio (Postfix + Dovecot) e acesso remoto (OpenSSH) em um servidor Debian, operados por comandos manuais que poucas pessoas conhecem. Não há registro de quem alterou o quê, nem forma segura de delegar tarefas simples. O console concentra essas operações em uma interface web com perfis, confirmação, verificação posterior e auditoria.
+O laboratório de redes do IFCE Campus Acopiara mantém arquivos (vsftpd + Apache), correio (Postfix + Dovecot) e acesso remoto (OpenSSH) em um servidor Debian, operados por comandos manuais que poucas pessoas conhecem. Não há registro de quem alterou o quê, nem forma segura de delegar tarefas simples. O console concentra essas operações em uma interface web com perfis, confirmação, verificação posterior e auditoria.
 
 No mesmo laboratório, o cenário de aplicação proposto é um servidor local fornecendo desktops Linux padronizados sob demanda para estações leves. É um cenário, não uma implantação já feita no campus: o protótipo roda em um único notebook com VirtualBox.
 
@@ -68,7 +68,7 @@ Prioridade: **A** obrigatório no enunciado, **M** importante, **B** desejável.
 | RF-SRV-02 | Tarefa com identificador, idempotência e concorrência | A | Envio duplo com a mesma chave devolve a mesma tarefa; segunda operação simultânea no mesmo serviço é recusada | Atendido |
 | RF-SRV-03 | Resultado desconhecido e reconciliação | A | Timeout do agente gera RESULTADO_DESCONHECIDO; ao reiniciar o backend, tarefas pendentes são reconciliadas | Atendido (reconciliação na inicialização) |
 | RF-SRV-04 | Configuração básica versionada com restauração | A | Valor fora da faixa é recusado sem alterar o arquivo; alteração válida guarda versão anterior e pode ser restaurada | Atendido (vsftpd, Postfix, Dovecot, SSH) |
-| RF-FTP-01 | Upload/listagem/download por FTP com hash | A | Arquivo enviado aparece no servidor e é baixado com o mesmo SHA-256 | Atendido (N1, revalidado) |
+| RF-FTP-01 | Upload/listagem/download por FTP com hash | A | Arquivo enviado aparece no servidor e é baixado com o mesmo SHA-256 | Atendido (revalidado em 09/12) |
 | RF-MAIL-01 | Envio SMTP, cópia em Enviados e entrega como evidências separadas | A | Painel mostra as três evidências de forma independente | Atendido |
 | RF-MAIL-02 | Acesso às caixas atribuídas ao usuário | A | Usuário sem a caixa atribuída recebe recusa auditada, inclusive administrador | Atendido |
 | RF-SSH-01 | Teste por chave com identidade do servidor | A | Painel mostra método de autenticação e impressão digital verificada contra `known_hosts` | Atendido |

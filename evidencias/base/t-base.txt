@@ -1,0 +1,30 @@
+T-BASE FTP/e-mail · 2026-12-09T09:46:23 · painel https://192.168.56.10:8443 · usuário ney
+
+[FTP] arquivo local t10-20261209094623.txt 2121 bytes, SHA-256 fa8f6ca8d535c528060e4379c7267e72f48a854fbfc3a30db67c4504cc15cb02
+[FTP] painel: integridade confirmada = True | hashes exibidos: ['fa8f6ca8d535c528060e4379c7267e72f48a854fbfc3a30db67c4504cc15cb02', 'fa8f6ca8d535c528060e4379c7267e72f48a854fbfc3a30db67c4504cc15cb02']
+[FTP] download pelo painel: HTTP 200 SHA-256 fa8f6ca8d535c528060e4379c7267e72f48a854fbfc3a30db67c4504cc15cb02
+[FTP] publicação HTTP a partir desta máquina: HTTP Error 403: Forbidden (esperado fora da rede lab; conferir no cliente da rede lab)
+[FTP] RESULTADO: OK, os hashes coincidem
+[FTP] arquivo para conferir na publicação: http://site.empresa.test/arquivos/t10-20261209094623.txt
+
+[E-MAIL] envio suporte -> aluno: Servidor Debian-Servidor 192.168.100.10 3 ney ADMINISTRADOR E-mail Leia, envie e responda mensagens das caixas de teste atribuídas a você (Postfix SMTP 25 e Dovecot IMAP 143). Mensagem enviada N2-20261209094631-3227 1. S
+[E-MAIL] aberta na caixa aluno (IMAP): True
+[E-MAIL] resposta aluno -> suporte: Servidor Debian-Servidor 192.168.100.10 3 ney ADMINISTRADOR E-mail Leia, envie e responda mensagens das caixas de teste atribuídas a você (Postfix SMTP 25 e Dovecot IMAP 143). Mensagem enviada N2-20261209094640-abc3 1. S
+[E-MAIL] logout; nova sessão
+[E-MAIL] nova sessão · suporte/Sent: contém 'Teste N2 20261209094623' = True
+[E-MAIL] nova sessão · aluno/INBOX: contém 'Teste N2 20261209094623' = True
+[E-MAIL] nova sessão · aluno/Sent: contém 'Teste N2 20261209094623' = True
+[E-MAIL] nova sessão · suporte/INBOX: contém 'Teste N2 20261209094623' = True
+[E-MAIL] RESULTADO: OK, enviada, recebida, respondida e persistida após nova sessão
+
+[VISÃO GERAL] gráficos (canvas) = 2 | erros de recurso externo: nenhum CDN na página = True
+
+## Conferência no Debian (2026-12-09T09:47:17-03:00)
+-rw-r----- 1 ftpuser www-data 2121 Dec  9 09:46 /srv/portal/arquivos/t10-20261209094623.txt
+HTTP 200 via http://192.168.100.10/arquivos/t10-20261209094623.txt (rede lab, Host site.empresa.test)
+SHA-256 publicado: fa8f6ca8d535c528060e4379c7267e72f48a854fbfc3a30db67c4504cc15cb02
+doveadm aluno/INBOX: 1 mensagem(ns) com o assunto Teste N2 20261209094623
+doveadm aluno/Sent: 1 mensagem(ns) com o assunto Teste N2 20261209094623
+doveadm suporte/INBOX: 1 mensagem(ns) com o assunto Teste N2 20261209094623
+doveadm suporte/Sent: 1 mensagem(ns) com o assunto Teste N2 20261209094623
+Mail queue is empty

@@ -6,7 +6,7 @@ Este documento reúne a documentação de engenharia do repositório: visão, re
 
 % Metadados da capa original, preservados sem uma segunda capa.
 \noindent\textbf{Repositório:} \url{https://github.com/neyadrian/console-n2}\par
-\noindent\textbf{Versão:} tag \cod{n2-entrega}\par
+\noindent\textbf{Versão:} tag \cod{entrega-final-n2}\par
 
 \tableofcontents
 \listoffigures
@@ -16,7 +16,7 @@ Este documento reúne a documentação de engenharia do repositório: visão, re
 \chapter{Introdução}
 
 \section{Problema}
-O laboratório de redes do IFCE 	extit{Campus} Acopiara (a ``empresa'' do enunciado) mantém serviços de arquivos (vsftpd e Apache), correio (Postfix e Dovecot) e acesso remoto (OpenSSH) num servidor Debian. Esses serviços são operados por comandos manuais que poucas pessoas conhecem, não há registro de quem alterou o quê e não existe uma forma segura de delegar uma tarefa simples, como reiniciar o FTP, sem entregar a senha de administrador do sistema.
+O laboratório de redes do IFCE \textit{Campus} Acopiara mantém serviços de arquivos (vsftpd e Apache), correio (Postfix e Dovecot) e acesso remoto (OpenSSH) num servidor Debian. Esses serviços são operados por comandos manuais que poucas pessoas conhecem, não há registro de quem alterou o quê e não existe uma forma segura de delegar uma tarefa simples, como reiniciar o FTP, sem entregar a senha de administrador do sistema.
 
 O Console N2 concentra essas operações numa interface web única. Ela permite delegar com segurança, porque cada operação é:
 \begin{itemize}
@@ -28,7 +28,7 @@ O Console N2 concentra essas operações numa interface web única. Ela permite 
 \end{itemize}
 
 \section{Contexto de aplicação}
-O cenário proposto é o mesmo laboratório do IFCE 	extit{Campus} Acopiara. Um servidor local potente forneceria CPU, memória e armazenamento sob demanda, e estações leves acessariam pela rede desktops Linux padronizados. O usuário escolhe um perfil autorizado e a plataforma reserva recursos e cria a sua máquina virtual. Este é o cenário de aplicação, não uma implantação já realizada: o protótipo foi validado num único notebook com VirtualBox e nas máquinas virtuais do laboratório.
+O cenário proposto é o mesmo laboratório do IFCE \textit{Campus} Acopiara. Um servidor local potente forneceria CPU, memória e armazenamento sob demanda, e estações leves acessariam pela rede desktops Linux padronizados. O usuário escolhe um perfil autorizado e a plataforma reserva recursos e cria a sua máquina virtual. Este é o cenário de aplicação, não uma implantação já realizada: o protótipo foi validado num único notebook com VirtualBox e nas máquinas virtuais do laboratório.
 
 \section{Público-alvo e perfis}
 \begin{longtable}{L{\dimexpr0.19354839\linewidth-0.77419355\tabcolsep\relax}L{\dimexpr0.80645161\linewidth-3.22580645\tabcolsep\relax}}
@@ -846,7 +846,7 @@ Software & OpenSSL 3.5 (\cod{openssl ca}); Apache 2.4 (\cod{mod\_ssl}) e o Tomca
 Problema & Serviços do laboratório em texto claro ou com certificados autoassinados aceitos ``às cegas''; sem como revogar uma chave comprometida nem saber quais certificados estão em uso \\
 Operações no console & Criar a CA; emitir (CN + SAN DNS/IP, validade 30--825 dias, ativação opcional no Apache); renovar (mesma chave, novo serial, anterior revogado como \textit{superseded}); revogar; gerar e publicar a CRL; baixar a raiz; testar a confiança TLS de um host (cadeia, nome, CRL) em 443 ou 8443 \\
 Recursos & Debian existente; CA em \cod{/etc/pki/ca-n2}; publicação em \cod{http://192.168.100.10/pki/} \\
-Utilidade empresarial & O laboratório do IFCE, como qualquer empresa com vários serviços internos (site, correio, painel), precisa que os clientes confiem neles sem aceitar alertas e que uma chave comprometida possa ser invalidada. A CA interna centraliza emissão, renovação e revogação, publica a CRL e mostra no console quais certificados estão válidos, sem custo de certificados públicos para nomes que só existem na rede interna (\cod{empresa.test}) \\
+Utilidade para o laboratório & O laboratório do IFCE, com vários serviços internos (site, correio, painel), precisa que os clientes confiem neles sem aceitar alertas e que uma chave comprometida possa ser invalidada. A CA interna centraliza emissão, renovação e revogação, publica a CRL e mostra no console quais certificados estão válidos, sem custo de certificados públicos para nomes que só existem na rede interna (\cod{empresa.test}) \\
 Testes & T-PKI-01 a T-PKI-07 \\
 Hipótese e experimento & Custo do TLS concentrado no handshake; mesmo site por HTTP e HTTPS sob carga controlada (seções seguintes) \\
 Validação do professor & Aprovada em aula pelo Prof. Matias; registrada no repositório em 07/12/2026 (commit \cod{f97763d}) \\
@@ -1034,7 +1034,7 @@ sudo systemctl start console-n2
 \textbf{Compatibilidade do banco:} as migrações até V2 só acrescentam colunas anuláveis e índices; um JAR anterior lê o banco migrado sem restaurar o backup (testado em 07/12/2026, \cod{evidencias/rollback-banco.txt}). Migrações que removam ou renomeiem colunas exigem restaurar o backup do banco junto com o JAR.
 
 \section{Identificação da versão e reprodução}
-A versão demonstrada é a tag anotada \cod{n2-entrega}; o hash é obtido com \cod{git rev-parse n2-entrega\^{}\{commit\}}. Validado em diretório limpo: \cod{git clone}, \cod{mvnw package} com migrações aplicadas a um banco vazio e o mesmo JAR implantado no Debian. Continuam manuais: instalação dos serviços de rede do Debian, construção da imagem-base, cadastro da tarefa do agente VDI e importação da CA nos clientes.
+A versão demonstrada é a tag anotada \cod{entrega-final-n2}; o hash é obtido com \cod{git rev-parse entrega-final-n2\^{}\{commit\}}. Validado em diretório limpo: \cod{git clone}, \cod{mvnw package} com migrações aplicadas a um banco vazio e o mesmo JAR implantado no Debian. Continuam manuais: instalação dos serviços de rede do Debian, construção da imagem-base, cadastro da tarefa do agente VDI e importação da CA nos clientes.
 
 % =================================================================
 \chapter{Manual operacional}
@@ -1115,7 +1115,8 @@ T-SRV-01..04 & RF-SRV-01..04 & Reiniciar vsftpd; mesma chave; concorrência; \co
 T-SSH-01/02 & RF-SSH-01/03, RF-MON-02 & Tela SSH; parar SSH, aguardar, iniciar pelo agente & OK (178 ms / 283 ms); \cod{ssh-recuperacao.txt} \\
 T-LOG-01 & RF-LOG-01 & Filtros de fonte, gravidade e texto & OK; \cod{telas/logs.png} \\
 T-MAIL-01 & RF-MAIL-01 & Operador envia de suporte para aluno & Três evidências; \cod{telas/email.png} \\
-T-FTP-01 & RF-FTP-01 & Upload, hash, download & SHA-256 igual \\
+T-FTP-01 & RF-FTP-01 & Arquivo novo pelo painel, download e publicação Apache & SHA-256 igual nos quatro (09/12); \cod{base/t-base.txt} \\
+T-MAIL-02 & RF-MAIL-01 & Envio, leitura, resposta e nova sessão & Persistência nas 4 pastas, conferida com \cod{doveadm} (09/12) \\
 T-MON-01 & RF-MON-01 & Visão geral por 1 min & Coleta a cada 4 s com horário e origem \\
 T-NAV-01 & RF-NAV-01 & Servidores com os três perfis e no celular & OK; \cod{telas/servidores.png} \\
 T-NOT-01 & RF-NOT-01 & Sino e Notificações com os três perfis & Admin 62 eventos, operador 18; contador zera \\
@@ -1140,7 +1141,7 @@ T-IMP-01..03 & RNF-OPE-01/02 & \cod{instalar.sh}; JAR anterior sobre banco migra
 \begin{longtable}{L{\dimexpr0.15483871\linewidth-0.61935484\tabcolsep\relax}L{\dimexpr0.84516129\linewidth-3.38064516\tabcolsep\relax}}
 \toprule
 \textbf{Enunciado} & \textbf{Testes deste projeto} \\ \midrule \endhead
-T-BASE & T-SRV-01, T-FTP-01, T-MAIL-01, T-SSH-01, T-MON-01 \\
+T-BASE & T-SRV-01, T-FTP-01, T-MAIL-01, T-MAIL-02, T-SSH-01, T-MON-01 \\
 T-DNS-01/02 & T-DNS-01 a T-DNS-04 \\
 T-DHCP-01/02 & T-DHCP-01, T-DHCP-02 \\
 T-EXT-01/02 & T-PKI-01 a T-PKI-07 (operação, falha controlada, correção e reteste) \\
@@ -1156,7 +1157,7 @@ T-DEP & T-IMP-01 a T-IMP-03 \\
 \end{longtable}
 
 \section{Rastreabilidade}
-Versão de todas as linhas: tag \cod{n2-entrega}.
+Versão de todas as linhas: tag \cod{entrega-final-n2}.
 \begin{longtable}{L{\dimexpr0.14193548\linewidth-1.13548387\tabcolsep\relax}L{\dimexpr0.42580645\linewidth-3.40645161\tabcolsep\relax}L{\dimexpr0.16774194\linewidth-1.34193548\tabcolsep\relax}L{\dimexpr0.26451613\linewidth-2.11612903\tabcolsep\relax}}
 \toprule
 \textbf{Requisito} & \textbf{Componente} & \textbf{Teste} & \textbf{Evidência} \\ \midrule \endhead
@@ -1166,8 +1167,8 @@ RF-MON-01/02 & DebianMetricsService, MonitorApiController, dashboard.js & T-MON-
 RF-NAV-01 & ServidoresController, servidores.html & T-NAV-01 & \cod{telas/\allowbreak{}servidores.\allowbreak{}png} \\
 RF-NOT-01 & NotificacaoService, GlobalModelAdvice & T-NOT-01 & \cod{telas/\allowbreak{}notificacoes.\allowbreak{}png} \\
 RF-SRV-01..04 & TarefaService, DebianAgentService, console-agent, ServicoConfigService & T-SRV-01..04 & \cod{config-\allowbreak{}servicos.\allowbreak{}txt} \\
-RF-FTP-01 & FtpService & T-FTP-01 & README da N1 \\
-RF-MAIL-01/02 & EmailService, EmailController & T-MAIL-01, T-PERM-03 & \cod{telas/email.png} \\
+RF-FTP-01 & FtpService & T-FTP-01 & \cod{base/t-base.txt} \\
+RF-MAIL-01/02 & EmailService, EmailController & T-MAIL-01/02, T-PERM-03 & \cod{telas/email.png}, \cod{base/t-base.txt} \\
 RF-SSH-01..03 & SshService, ServicoConfigService, console-agent & T-SSH-01/02, T-SRV-04 & \cod{ssh-\allowbreak{}recuperacao.\allowbreak{}txt} \\
 RF-DNS-01..03 & DnsService, \cod{alterar\_\allowbreak{}rede.\allowbreak{}py}, BIND & T-DNS-01..04 & \cod{AUDITORIA-\allowbreak{}PROJETO-\allowbreak{}FINAL.\allowbreak{}md} \\
 RF-DHCP-01/02 & DhcpService, \cod{alterar\_\allowbreak{}rede.\allowbreak{}py}, Kea & T-DHCP-01/02 & \cod{AUDITORIA-\allowbreak{}PROJETO-\allowbreak{}FINAL.\allowbreak{}md} \\
@@ -1265,7 +1266,7 @@ Os slides seguem o formato acadêmico: faixa de título com o número da seção
 \section{Repositório e versão}
 \begin{itemize}
   \item URL: \url{https://github.com/neyadrian/console-n2}.
-  \item Tag de avaliação: \cod{n2-entrega}; hash: \cod{git rev-parse n2-entrega\^{}\{commit\}}.
+  \item Tag de avaliação: \cod{entrega-final-n2}; hash: \cod{git rev-parse entrega-final-n2\^{}\{commit\}}.
   \item Conteúdo: código-fonte (\cod{app/}), infraestrutura e scripts (\cod{infra/}), documentação e ADRs (\cod{docs/}), testes (\cod{tests/e2e}), evidências sanitizadas (\cod{evidencias/}), modelos de configuração sem segredos e \cod{.gitignore}.
   \item O histórico real do desenvolvimento está preservado; nenhum disco de VM, senha, token ou chave privada está versionado.
 \end{itemize}

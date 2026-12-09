@@ -48,7 +48,7 @@ Comparação com a divisão sugerida no §13:
 - [ ] No Windows, confirmar que o agente VDI está rodando: `Get-ScheduledTask ConsoleN2-VdiAgent`. Se não estiver, rodar `Start-ScheduledTask ConsoleN2-VdiAgent`.
 - [ ] No painel, em **Laboratório virtual**, conferir "Agente online" e **nenhuma** instância cadastrada (as 2 vagas livres).
 - [ ] Ensaiar o roteiro inteiro com cronômetro e **excluir** a VM criada no ensaio.
-- [ ] Conferir o `git log -1` e a tag `n2-entrega` no GitHub (o slide 4 mostra a tag).
+- [ ] Conferir o `git log -1` e a tag `entrega-final-n2` no GitHub (o slide 4 mostra a tag).
 - [ ] Abrir `docs/apresentacao/slides.html` no computador da apresentação, testar o passador e as teclas **T** e **F**. Levar os dois PDFs num pendrive.
 
 ### 15 minutos antes
@@ -200,7 +200,7 @@ Fale pouco em cada slide: o detalhe aparece na demonstração.
 **Ação:** aba do GitHub.
 
 1. Mostre o README: problema, funcionalidades, arquitetura, como rodar. Abra `docs/` (requisitos, rastreabilidade, testes, ADRs) e `evidencias/`.
-2. Mostre a tag `n2-entrega` e o hash do commit, e a licença MIT no fim do README.
+2. Mostre a tag `entrega-final-n2` e o hash do commit, e a licença MIT no fim do README.
    > "Tudo o que mostrei está no repositório, com requisitos ligados a componente, teste e evidência, cinco registros de decisão, instalação reproduzível e nenhum segredo versionado."
 3. Limitações, com honestidade:
    > "É um único host de virtualização, então não comprova alta disponibilidade nem uma turma inteira. Testei uma sessão ativa por vez. A capacidade está configurada em 2 pelo limite de RAM medido."

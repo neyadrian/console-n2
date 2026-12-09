@@ -1,6 +1,6 @@
 # Rastreabilidade
 
-Versão de todas as linhas: tag `n2-entrega` (ver [implantacao.md](implantacao.md#9-identificação-da-versão-entregue)). Testes e evidências descritos em [testes.md](testes.md); evidências em `evidencias/`.
+Versão de todas as linhas: tag `entrega-final-n2` (ver [implantacao.md](implantacao.md#9-identificação-da-versão-entregue)). Testes e evidências descritos em [testes.md](testes.md); evidências em `evidencias/`.
 
 | Requisito | Componente | Teste | Evidência |
 | --- | --- | --- | --- |
@@ -16,8 +16,8 @@ Versão de todas as linhas: tag `n2-entrega` (ver [implantacao.md](implantacao.m
 | RF-SRV-02 | `TarefaService.solicitar`, `console.js` (chave) | T-SRV-02, T-SRV-03 | `t01-funcional.txt` item 3 |
 | RF-SRV-03 | `TarefaService.executar/reconciliarAoIniciar` | Revisão de código; T-SSH-02 (verificação posterior) | `ssh-recuperacao.txt` |
 | RF-SRV-04 | `ServicoConfigService`, `ConfiguracaoVersao` | T-SRV-04 | `config-servicos.txt`, `servicos-config.png` |
-| RF-FTP-01 | `FtpService`, `FtpController` | T-FTP-01 | README da N1 |
-| RF-MAIL-01 | `EmailService.enviar` | T-MAIL-01 | `telas/email.png` |
+| RF-FTP-01 | `FtpService`, `FtpController` | T-FTP-01 | `base/t-base.txt`, `base/ftp-upload.png` |
+| RF-MAIL-01 | `EmailService.enviar` | T-MAIL-01, T-MAIL-02 | `telas/email.png`, `base/t-base.txt`, `base/email-*.png` |
 | RF-MAIL-02 | `EmailController`, `Usuario.caixasEmail` | T-PERM-03 | `t01-funcional.txt` item 7 |
 | RF-SSH-01 | `SshService.testarConexao`, `/etc/console-n2/ssh` | T-SSH-01 | `telas/ssh.png` |
 | RF-SSH-02 | `ServicoConfigService` (ssh) | T-SRV-04 | `config-servicos.txt` |

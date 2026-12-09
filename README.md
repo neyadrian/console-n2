@@ -12,7 +12,7 @@ Toda ação passa por perfil de acesso e confirmação. Ela é executada por uma
 | | |
 | --- | --- |
 | **Responsável** | Ney Adrian |
-| **Versão avaliada** | tag `n2-entrega` (hash: `git rev-parse n2-entrega^{commit}`) |
+| **Versão avaliada** | tag `entrega-final-n2` (hash: `git rev-parse entrega-final-n2^{commit}`) |
 | **Repositório** | `github.com/neyadrian/console-n2` |
 | **Documentação completa** | [`docs/`](docs/README.md) · documento único em LaTeX: [`docs/latex/`](docs/latex/README.md) |
 | **Guia de uso de cada serviço** | [`docs/guia-servicos.md`](docs/guia-servicos.md) |
@@ -420,7 +420,7 @@ Cobertura dos testes de aceitação do enunciado (§11): T-BASE, T-DNS-01/02, T-
 | §8.3 Laboratório virtual | [arquitetura](docs/arquitetura.md#laboratório-virtual-catálogo-perfis-cotas-e-identidade), [ADR 0003](docs/adr/0003-provisionamento-vdi.md), [`evidencias/vdi/`](evidencias/vdi/) |
 | §8.4–8.5 Serviço exclusivo | [servico-exclusivo-pki](docs/servico-exclusivo-pki.md), [ADR 0004](docs/adr/0004-servico-exclusivo-pki.md) |
 | §9 Documentação de engenharia | [`docs/`](docs/README.md) e o documento LaTeX em [`docs/latex/`](docs/latex/README.md) |
-| §10 Repositório remoto | Este repositório, tag `n2-entrega` |
+| §10 Repositório remoto | Este repositório, tag `entrega-final-n2` |
 | §13 Apresentação | [roteiro](docs/roteiro-apresentacao.md), [slides](docs/apresentacao/slides.html) (PDF [claro](docs/apresentacao/slides-claro.pdf) e [escuro](docs/apresentacao/slides-escuro.pdf)) |
 
 ---

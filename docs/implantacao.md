@@ -106,7 +106,10 @@ Compatibilidade do banco: as migrações até V2 só **acrescentam** colunas anu
 
 ## 9. Identificação da versão entregue
 
-A versão demonstrada é identificada pela tag anotada `n2-entrega` no repositório remoto. Para registrar o hash: `git rev-parse n2-entrega^{commit}`. No Debian, o JAR em uso pode ser conferido com `sha256sum app.jar` contra o artefato gerado pelo build da tag.
+A versão demonstrada é identificada pela tag anotada `entrega-final-n2` no repositório remoto. Para registrar o hash: `git rev-parse entrega-final-n2^{commit}`. No Debian, o JAR em uso pode ser conferido com `sha256sum app.jar` contra o artefato gerado pelo build da tag.
+
+- O JAR implantado em 09/12/2026 (`/opt/console-n2/app.jar`, SHA-256 começando por `6867fb89c49cbf6b`) foi gerado do código do commit `6211ccc`. Depois dele só mudaram documentação, evidências e testes: `git diff 6211ccc entrega-final-n2 -- app/` não mostra diferença.
+- A tag anterior `n2-entrega` (commit `943466b`, 08/12) foi mantida como marco intermediário. Ela não foi movida nem substituída.
 
 ## Reprodução em diretório limpo
 
