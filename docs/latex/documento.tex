@@ -1,0 +1,110 @@
+\input{preambulo}
+
+\ehqualificacao{nao}
+\removerbordasdohyperlink{sim}
+
+% Dados do trabalho
+\autor{Ney Adrian Casimiro Oliveira}
+\titulo{Console N2\\
+Console integrado e serviços de rede\\
+Documentação de engenharia de software do projeto final N2\\[4cm]
+\textbf{DISCIPLINA: Redes de Computadores II}\\
+\textbf{PROFESSOR: Dr. Matias Romário Pinheiro dos Santos}}
+\local{Acopiara - CE}
+\data{dezembro de 2026}
+
+% Dados da instituição
+\ies{Instituto Federal de Educação, Ciência e Tecnologia do Ceará}
+\iessigla{IFCE}
+\centro{\textit{Campus} Acopiara}
+
+% Dados do curso
+\graduacaoem{Bacharelado em Engenharia de Software}
+\habilitacao{Bacharel}
+\areadeconcentracaograduacao{Engenharia de Software}
+
+% Pacotes complementares
+\usepackage{iftex}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,fit,backgrounds}
+
+\ifPDFTeX
+  \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+  \DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+  \DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+  \DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+  \DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+  \DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+  \DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+  \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+  \DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\else
+  \usepackage{newunicodechar}
+  \newunicodechar{→}{\ensuremath{\rightarrow}}
+  \newunicodechar{←}{\ensuremath{\leftarrow}}
+  \newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+  \newunicodechar{≈}{\ensuremath{\approx}}
+  \newunicodechar{≤}{\ensuremath{\leq}}
+  \newunicodechar{≥}{\ensuremath{\geq}}
+  \newunicodechar{≠}{\ensuremath{\neq}}
+  \newunicodechar{−}{\ensuremath{-}}
+  \newunicodechar{Δ}{\ensuremath{\Delta}}
+  \newunicodechar{×}{\ensuremath{\times}}
+  \newunicodechar{·}{\ensuremath{\cdot}}
+  \newunicodechar{§}{\S}
+\fi
+
+% Cores e comandos necessários ao conteúdo original
+\definecolor{azul}{HTML}{3F5FCF}
+\definecolor{verde}{HTML}{1F8A70}
+\definecolor{ambar}{HTML}{B7791F}
+\definecolor{cinza}{HTML}{5F6B7A}
+\definecolor{fundo}{HTML}{F4F6FA}
+\definecolor{linha}{HTML}{D5DBE5}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Codigo em linha: formatacao simples, sem substituicoes repetidas.
+\newcommand{\cod}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{2.5em}
+\newcommand{\ok}{\textcolor{verde}{\textbf{Atendido}}}
+
+% Figura que nao quebra a compilacao se a imagem faltar.
+\renewcommand{\figura}[3]{%
+  \begin{figure}[H]\centering
+  \IfFileExists{#1}{\includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{#1}}%
+    {\fbox{\parbox[c][3cm][c]{0.8\textwidth}{\centering\small Imagem \texttt{\detokenize{#1}} não encontrada.\\Compile a partir da pasta \texttt{docs/latex} do repositório.}}}
+  \caption{#2}\label{#3}
+  \end{figure}}
+
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{fundo},frame=single,rulecolor=\color{linha},
+  breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
+  xleftmargin=4pt,xrightmargin=4pt,aboveskip=0.6em,belowskip=0.6em}
+
+
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=0.15em,topsep=0.3em}
+
+\begin{document}
+
+\imprimircapa
+
+% Preserva a numeração hierárquica dos capítulos do documento original.
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+% Caminhos e nomes longos em \cod: deixa a linha mais folgada em vez de invadir a margem.
+\sloppy
+
+\input{elementos-textuais/fundamentacao-teorica}
+
+\end{document}

@@ -1,143 +1,12 @@
-% Console N2 -- documentacao de engenharia de software (projeto final N2)
-% Compilar com pdflatex duas vezes (sumario e referencias cruzadas). Ver README.md desta pasta.
-\documentclass[11pt,a4paper,oneside]{report}
-
-\usepackage{iftex}
-\ifPDFTeX
-  % pdflatex (padrão do Overleaf)
-  \usepackage[utf8]{inputenc}
-  \usepackage[T1]{fontenc}
-  \usepackage{lmodern}
-  \usepackage{textcomp}
-  \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
-  \DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
-  \DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
-  \DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
-  \DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
-  \DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
-  \DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
-  \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
-  \DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
-\else
-  % xelatex / lualatex
-  \usepackage{fontspec}
-  \usepackage{newunicodechar}
-  \newunicodechar{→}{\ensuremath{\rightarrow}}
-  \newunicodechar{←}{\ensuremath{\leftarrow}}
-  \newunicodechar{↔}{\ensuremath{\leftrightarrow}}
-  \newunicodechar{≈}{\ensuremath{\approx}}
-  \newunicodechar{≤}{\ensuremath{\leq}}
-  \newunicodechar{≥}{\ensuremath{\geq}}
-  \newunicodechar{≠}{\ensuremath{\neq}}
-  \newunicodechar{−}{\ensuremath{-}}
-  \newunicodechar{Δ}{\ensuremath{\Delta}}
-\fi
-\usepackage[shorthands=off,brazil]{babel}
-\usepackage{microtype}
-\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
-\usepackage[table]{xcolor}
-\usepackage{graphicx}
-\usepackage{array}
-\usepackage{longtable}
-\usepackage{booktabs}
-\usepackage{enumitem}
-\usepackage{float}
-\usepackage{caption}
-\usepackage{fancyhdr}
-\usepackage{listings}
-\usepackage{xstring}
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
-\usepackage[hidelinks]{hyperref}
-
-% ---------------------------------------------------------------- cores e estilo
-\definecolor{azul}{HTML}{3F5FCF}
-\definecolor{verde}{HTML}{1F8A70}
-\definecolor{ambar}{HTML}{B7791F}
-\definecolor{cinza}{HTML}{5F6B7A}
-\definecolor{fundo}{HTML}{F4F6FA}
-\definecolor{linha}{HTML}{D5DBE5}
-
-\hypersetup{colorlinks=true,linkcolor=azul,urlcolor=azul,citecolor=azul,
-  pdftitle={Console N2 - Documentacao de engenharia},pdfauthor={Ney Adrian}}
-
-\setlength{\parskip}{0.45em}
-\setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.25}
-\setlength{\tabcolsep}{4pt}
-\setlist{itemsep=0.15em,topsep=0.3em}
-
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-% Codigo em linha: permite quebra de linha depois de / . - _ (caminhos e nomes longos).
-\newcommand{\cod}[1]{{\noexpandarg
-  \StrSubstitute{#1}{/}{/\allowbreak}[\codtmp]%
-  \expandafter\StrSubstitute\expandafter{\codtmp}{.}{.\allowbreak}[\codtmp]%
-  \expandafter\StrSubstitute\expandafter{\codtmp}{-}{-\allowbreak}[\codtmp]%
-  \expandafter\StrSubstitute\expandafter{\codtmp}{\_}{\_\allowbreak}[\codtmp]%
-  \texttt{\codtmp}}}
-\setlength{\emergencystretch}{2.5em}
-\newcommand{\ok}{\textcolor{verde}{\textbf{Atendido}}}
-
-% Figura que nao quebra a compilacao se a imagem faltar.
-\newcommand{\figura}[3]{%
-  \begin{figure}[H]\centering
-  \IfFileExists{#1}{\includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{#1}}%
-    {\fbox{\parbox[c][3cm][c]{0.8\textwidth}{\centering\small Imagem \texttt{\detokenize{#1}} não encontrada.\\Compile a partir da pasta \texttt{docs/latex} do repositório.}}}
-  \caption{#2}\label{#3}
-  \end{figure}}
-
-% Figuras com caminho relativo a esta pasta (docs/latex).
-
-\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{fundo},frame=single,rulecolor=\color{linha},
-  breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
-  xleftmargin=4pt,xrightmargin=4pt,aboveskip=0.6em,belowskip=0.6em}
-
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small\textcolor{cinza}{Console N2 -- documentação de engenharia}}
-\fancyhead[R]{\small\textcolor{cinza}{\leftmark}}
-\fancyfoot[C]{\small\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-
-% =================================================================
-\begin{document}
-
-\begin{titlepage}
-\centering
-\vspace*{1.5cm}
-{\large Instituto Federal do Ceará -- IFCE\par}
-{\large Engenharia de Software / Redes de Computadores II\par}
-\vspace{2.5cm}
-\begin{tikzpicture}
-  \fill[azul,rounded corners=8pt] (0,0) rectangle (2.2,2.2);
-  \foreach \y in {0.35,0.85,1.35} {
-    \draw[white,line width=1.6pt,rounded corners=2pt] (0.35,\y) rectangle (1.85,\y+0.42);
-    \fill[white] (0.62,\y+0.21) circle (0.08);
-    \draw[white,line width=1.4pt] (1.05,\y+0.21) -- (1.6,\y+0.21);
-  }
-\end{tikzpicture}\par
-\vspace{1cm}
-{\Huge\bfseries Console N2\par}
-\vspace{0.4cm}
-{\Large Console integrado e serviços de rede\par}
-\vspace{0.3cm}
-{\large Documentação de engenharia de software do projeto final N2\par}
-\vfill
-\begin{tabular}{rl}
-\textbf{Autor:} & Ney Adrian \\
-\textbf{Professor:} & Prof. Matias \\
-\textbf{Repositório:} & \url{https://github.com/neyadrian/console-n2} \\
-\textbf{Versão:} & tag \cod{n2-entrega} \\
-\textbf{Data:} & dezembro de 2026 \\
-\end{tabular}
-\vspace{1.5cm}
-\end{titlepage}
-
 \begin{abstract}
 O Console N2 é um painel web que opera, com efeito verificável, os serviços de um servidor Debian de laboratório. Ele preserva a base do projeto anterior (Apache, FTP com vsftpd, correio com Postfix e Dovecot, SSH com OpenSSH) e acrescenta quatro incrementos: DNS interno com BIND 9, DHCP com concessões e reservas no Kea, um laboratório de desktops virtuais sob demanda no VirtualBox do host físico e, como serviço exclusivo, uma autoridade certificadora interna com OpenSSL. Cada ação é autorizada por perfil (administrador, operador, leitor), confirmada pelo usuário, executada por uma conta técnica de privilégio mínimo, verificada no servidor antes de ser apresentada como sucesso e registrada numa auditoria persistente com identificador de correlação.
 
 Este documento reúne a documentação de engenharia do repositório: visão, requisitos e rastreabilidade; infraestrutura e redes; arquitetura, dados e decisões; implementação, segurança, implantação e operação; testes, evidências, experimento do serviço exclusivo e limitações. Ele descreve o sistema efetivamente implantado nas máquinas virtuais do laboratório, não intenções.
 \end{abstract}
+
+% Metadados da capa original, preservados sem uma segunda capa.
+\noindent\textbf{Repositório:} \url{https://github.com/neyadrian/console-n2}\par
+\noindent\textbf{Versão:} tag \cod{n2-entrega}\par
 
 \tableofcontents
 \listoffigures
@@ -162,7 +31,7 @@ O Console N2 concentra essas operações numa interface web única. Ela permite 
 O cenário proposto é o Campus Acopiara do IFCE. Um servidor local potente forneceria CPU, memória e armazenamento sob demanda, e estações leves acessariam pela rede desktops Linux padronizados. O usuário escolhe um perfil autorizado e a plataforma reserva recursos e cria a sua máquina virtual. Este é o cenário de aplicação, não uma implantação já realizada: o protótipo foi validado num único notebook com VirtualBox e nas máquinas virtuais do laboratório.
 
 \section{Público-alvo e perfis}
-\begin{longtable}{L{3cm}L{12.5cm}}
+\begin{longtable}{L{\dimexpr0.19354839\linewidth-0.77419355\tabcolsep\relax}L{\dimexpr0.80645161\linewidth-3.22580645\tabcolsep\relax}}
 \toprule
 \textbf{Perfil} & \textbf{Uso} \\ \midrule \endhead
 Administrador & Equipe de TI. Altera configurações, cria contas, consulta toda a auditoria, opera qualquer desktop virtual. \\
@@ -198,7 +67,7 @@ Leitor & Coordenação ou monitoria. Acompanha estado, métricas e logs, sem alt
 
 \section{Linha do tempo}
 O histórico real do desenvolvimento está preservado no repositório (82 commits).
-\begin{longtable}{L{2.6cm}L{2.6cm}L{10.3cm}}
+\begin{longtable}{L{\dimexpr0.16774194\linewidth-1.00645161\tabcolsep\relax}L{\dimexpr0.16774194\linewidth-1.00645161\tabcolsep\relax}L{\dimexpr0.66451613\linewidth-3.98709677\tabcolsep\relax}}
 \toprule
 \textbf{Fase} & \textbf{Período} & \textbf{O que entrou} \\ \midrule \endhead
 N1 & 04--11/11/2026 & Painel Spring Boot executando no Ubuntu: leitura do estado dos serviços por SSH, métricas, FTP com verificação SHA-256, envio e leitura de e-mail. Sem perfis reais nem auditoria; agente executando como root. \\
@@ -209,7 +78,7 @@ N2 -- entrega & 05--08/12/2026 & Tarefas verificadas com idempotência e reconci
 \end{longtable}
 
 \section{Funcionalidades da base e incrementos}
-\begin{longtable}{L{2.8cm}L{4.2cm}L{8.5cm}}
+\begin{longtable}{L{\dimexpr0.18064516\linewidth-1.08387097\tabcolsep\relax}L{\dimexpr0.27096774\linewidth-1.62580645\tabcolsep\relax}L{\dimexpr0.54838710\linewidth-3.29032258\tabcolsep\relax}}
 \toprule
 \textbf{Área} & \textbf{Base N1} & \textbf{Incremento N2} \\ \midrule \endhead
 Visão geral & Métricas por SSH & Coleta única a cada 4 s, horário e origem da medida, marcação de dado desatualizado após 3 ciclos, gráficos com rolagem contínua \\
@@ -228,7 +97,7 @@ Auditoria & Tabela simples & Correlação, filtros, paginação, exportação CS
 \end{longtable}
 
 \section{O que mudou na infraestrutura desde a N1}
-\begin{longtable}{L{4cm}L{4.5cm}L{7cm}}
+\begin{longtable}{L{\dimexpr0.25806452\linewidth-1.54838710\tabcolsep\relax}L{\dimexpr0.29032258\linewidth-1.74193548\tabcolsep\relax}L{\dimexpr0.45161290\linewidth-2.70967742\tabcolsep\relax}}
 \toprule
 \textbf{Item} & \textbf{N1} & \textbf{N2} \\ \midrule \endhead
 Local do console & Ubuntu, \cod{localhost:8080}, HTTP & Debian, serviço \cod{console-n2}, HTTPS 8443 \\
@@ -247,7 +116,7 @@ Ubuntu \cod{localhost:8080} & Aplicação antiga & \cod{console-n2-redirect.serv
 Prioridade: \textbf{A} obrigatório no enunciado, \textbf{M} importante, \textbf{B} desejável. Situação: \textbf{Atendido} (testado, com evidência), \textbf{Parcial} (implementado com limite documentado) ou \textbf{Pendente}.
 
 \section{Requisitos funcionais}
-\begin{longtable}{L{1.9cm}L{4.4cm}L{0.7cm}L{6.3cm}L{2.1cm}}
+\begin{longtable}{L{\dimexpr0.12337662\linewidth-1.23376623\tabcolsep\relax}L{\dimexpr0.28571429\linewidth-2.85714286\tabcolsep\relax}L{\dimexpr0.04545455\linewidth-0.45454545\tabcolsep\relax}L{\dimexpr0.40909091\linewidth-4.09090909\tabcolsep\relax}L{\dimexpr0.13636364\linewidth-1.36363636\tabcolsep\relax}}
 \toprule
 \textbf{ID} & \textbf{Requisito} & \textbf{P.} & \textbf{Critério de aceitação} & \textbf{Situação} \\ \midrule \endhead
 RF-SES-01 & Login com perfis administrador, operador e leitor & A & Login abre o painel com usuário e perfil visíveis; credencial errada mostra mensagem genérica & \ok \\
@@ -292,7 +161,7 @@ RF-AUD-02 & Consulta com escopo e exportação & A & Admin vê tudo, operador as
 \end{longtable}
 
 \section{Requisitos não funcionais}
-\begin{longtable}{L{1.9cm}L{4.2cm}L{0.7cm}L{6.5cm}L{2.1cm}}
+\begin{longtable}{L{\dimexpr0.12337662\linewidth-1.23376623\tabcolsep\relax}L{\dimexpr0.27272727\linewidth-2.72727273\tabcolsep\relax}L{\dimexpr0.04545455\linewidth-0.45454545\tabcolsep\relax}L{\dimexpr0.42207792\linewidth-4.22077922\tabcolsep\relax}L{\dimexpr0.13636364\linewidth-1.36363636\tabcolsep\relax}}
 \toprule
 \textbf{ID} & \textbf{Requisito} & \textbf{P.} & \textbf{Critério de aceitação} & \textbf{Situação} \\ \midrule \endhead
 RNF-SEG-01 & HTTPS no painel & A & 8443 com certificado da CA interna; 8080 redireciona; cookie Secure, HttpOnly, SameSite=Strict; HSTS & \ok \\
@@ -318,7 +187,7 @@ Atores: \textbf{Administrador}, \textbf{Operador}, \textbf{Leitor} e \textbf{Sis
 
 \newcommand{\uc}[6]{%
 \subsection*{#1}\addcontentsline{toc}{section}{#1}
-\begin{longtable}{L{3cm}L{12.5cm}}
+\begin{longtable}{L{\dimexpr0.19354839\linewidth-0.77419355\tabcolsep\relax}L{\dimexpr0.80645161\linewidth-3.22580645\tabcolsep\relax}}
 \toprule
 Ator & #2 \\ Pré-condições & #3 \\ Fluxo principal & #4 \\ Alternativas e falhas & #5 \\ Resultado & #6 \\
 \bottomrule
@@ -390,7 +259,7 @@ Ator & #2 \\ Pré-condições & #3 \\ Fluxo principal & #4 \\ Alternativas e fal
 Inventário conferido em 07 e 08/12/2026 com \cod{VBoxManage showvminfo}, \cod{ip}, \cod{ss} e os arquivos de configuração do Debian.
 
 \section{Host físico}
-\begin{longtable}{L{4cm}L{11.5cm}}
+\begin{longtable}{L{\dimexpr0.25806452\linewidth-1.03225806\tabcolsep\relax}L{\dimexpr0.74193548\linewidth-2.96774194\tabcolsep\relax}}
 \toprule
 \textbf{Item} & \textbf{Valor} \\ \midrule \endhead
 Sistema & Windows 11 Home 64 bits \\
@@ -404,7 +273,7 @@ Serviço próprio & Agente VDI (\cod{infra/windows/vdi\_agent.py}) em \cod{192.1
 \end{longtable}
 
 \section{Máquinas virtuais}
-\begin{longtable}{L{2.6cm}L{3cm}L{1.1cm}L{1.1cm}L{7.4cm}}
+\begin{longtable}{L{\dimexpr0.17105263\linewidth-1.71052632\tabcolsep\relax}L{\dimexpr0.19736842\linewidth-1.97368421\tabcolsep\relax}L{\dimexpr0.07236842\linewidth-0.72368421\tabcolsep\relax}L{\dimexpr0.07236842\linewidth-0.72368421\tabcolsep\relax}L{\dimexpr0.48684211\linewidth-4.86842105\tabcolsep\relax}}
 \toprule
 \textbf{VM} & \textbf{Sistema} & \textbf{vCPU} & \textbf{RAM} & \textbf{Adaptadores (MAC)} \\ \midrule \endhead
 Debian-Servidor & Debian 13.7 (trixie) & 1 & 2 GiB & 1: rede interna \cod{lab} (08:00:27:C5:C0:34); 2: NAT (08:00:27:8C:E9:4D); 3: host-only (08:00:27:1A:80:A6) \\
@@ -416,7 +285,7 @@ LAB-*-xxxxxx & Clones vinculados da base & 1 ou 2 & 2 ou 4 GiB & 1: \cod{lab}, M
 \end{longtable}
 
 \section{Versões e integridade da imagem-base}
-\begin{longtable}{L{1.2cm}L{5.2cm}L{6.6cm}L{2.3cm}}
+\begin{longtable}{L{\dimexpr0.07843137\linewidth-0.62745098\tabcolsep\relax}L{\dimexpr0.33986928\linewidth-2.71895425\tabcolsep\relax}L{\dimexpr0.43137255\linewidth-3.45098039\tabcolsep\relax}L{\dimexpr0.15032680\linewidth-1.20261438\tabcolsep\relax}}
 \toprule
 \textbf{Versão} & \textbf{Snapshot} & \textbf{Mudança} & \textbf{Data} \\ \midrule \endhead
 v1 & \cod{base-snap} & Debian 13 + GNOME + XRDP, usuário \cod{vboxuser} & 05/12/2026 \\
@@ -426,12 +295,12 @@ v2 & \cod{base-snap-v2} (4965516f-...) & \cod{n2-identidade}: hostname, machine-
 \end{longtable}
 
 SHA-256 da cadeia de discos da base em 08/12/2026 (base desligada). Clones vinculados leem essa cadeia, que não pode mudar enquanto houver clones.
-\begin{longtable}{L{4.6cm}L{11.6cm}}
+\begin{longtable}{L{\dimexpr0.28395062\linewidth-1.13580247\tabcolsep\relax}L{\dimexpr0.71604938\linewidth-2.86419753\tabcolsep\relax}}
 \toprule
 \textbf{Arquivo} & \textbf{SHA-256} \\ \midrule \endhead
-\cod{BASE-LINUX-v1.vdi} & {\footnotesize\ttfamily f9cd4382551557667de5fceb9093e2844fa73148eb3de3dd4a4ec688f31eae15} \\
-Diferenças até \cod{base-snap} & {\footnotesize\ttfamily 37ec3eeb8310cef99d140f2500a9ba3cbfe88f58d7abfe70031defbc7b835708} \\
-Diferenças até \cod{base-snap-v2} & {\footnotesize\ttfamily 6faaf03ce70d485f20bec389486a30309b9cccf225740c154356a924be5e20bb} \\
+\cod{BASE-LINUX-v1.vdi} & {\footnotesize\ttfamily f9cd4382551557667de5fceb9093e284\allowbreak{}4fa73148eb3de3dd4a4ec688f31eae15} \\
+Diferenças até \cod{base-snap} & {\footnotesize\ttfamily 37ec3eeb8310cef9\allowbreak{}9d140f2500a9ba3c\allowbreak{}bfe88f58d7abfe70\allowbreak{}031defbc7b835708} \\
+Diferenças até \cod{base-snap-v2} & {\footnotesize\ttfamily 6faaf03ce70d485f\allowbreak{}20bec389486a3030\allowbreak{}9b9cccf225740c15\allowbreak{}4356a924be5e20bb} \\
 \bottomrule
 \caption{Integridade da imagem-base}
 \end{longtable}
@@ -439,7 +308,7 @@ Diferenças até \cod{base-snap-v2} & {\footnotesize\ttfamily 6faaf03ce70d485f20
 Política: novas versões da base valem só para novos clones; clones existentes continuam no snapshot em que nasceram. Para trocar a versão, cria-se um snapshot novo, registra-se o UUID no \cod{config.json} do agente e o hash nesta tabela.
 
 \section{Endereçamento}
-\begin{longtable}{L{2.6cm}L{3cm}L{5.6cm}L{4.3cm}}
+\begin{longtable}{L{\dimexpr0.16774194\linewidth-1.34193548\tabcolsep\relax}L{\dimexpr0.19354839\linewidth-1.54838710\tabcolsep\relax}L{\dimexpr0.36129032\linewidth-2.89032258\tabcolsep\relax}L{\dimexpr0.27741935\linewidth-2.21935484\tabcolsep\relax}}
 \toprule
 \textbf{Rede} & \textbf{Sub-rede} & \textbf{Endereços} & \textbf{Uso} \\ \midrule \endhead
 \cod{lab} (interna) & 192.168.100.0/24 & .10 Debian (estático); .20 Ubuntu (reserva DHCP); .100--.150 faixa dinâmica (desktops) & Serviços, DNS, DHCP, RDP \\
@@ -482,11 +351,12 @@ O Debian \textbf{não} é gateway: o DHCP não anuncia roteador, e a comunicaç�
   \draw[seta] (vm.north) -- node[rot,right]{DHCP} ($(deb.south west)!0.85!(deb.south east)$);
   \draw[seta,draw=ambar] (agv.south) |- node[rot,pos=0.25,left]{clonevm\\startvm} ($(vm.south)+(0,-1.5)$) -- (vm.south);
 \end{tikzpicture}}
+\vspace{0.5cm}
 \caption{Topologia, portas e fluxos}\label{fig:topologia}
 \end{figure}
 
 \section{Portas abertas no Debian}
-\begin{longtable}{L{2.3cm}L{4.2cm}L{3.8cm}L{5.2cm}}
+\begin{longtable}{L{\dimexpr0.14838710\linewidth-1.18709677\tabcolsep\relax}L{\dimexpr0.27096774\linewidth-2.16774194\tabcolsep\relax}L{\dimexpr0.24516129\linewidth-1.96129032\tabcolsep\relax}L{\dimexpr0.33548387\linewidth-2.68387097\tabcolsep\relax}}
 \toprule
 \textbf{Porta} & \textbf{Serviço} & \textbf{Escuta em} & \textbf{Quem acessa} \\ \midrule \endhead
 8443/tcp & Console N2 (HTTPS) & todas & Navegadores do Windows e do Ubuntu \\
@@ -552,7 +422,7 @@ Executado no Ubuntu-Cliente pelo console da VM, como administrador local:
 Reversão: restaurar o arquivo de backup sobre o arquivo do Netplan e executar \cod{sudo netplan apply}; para voltar ao \cod{/etc/hosts} antigo, restaurar \cod{/var/backups/console-n2-hosts-before-dns}.
 
 \section{Dependências entre serviços}
-\begin{longtable}{L{3.5cm}L{12cm}}
+\begin{longtable}{L{\dimexpr0.22580645\linewidth-0.90322581\tabcolsep\relax}L{\dimexpr0.77419355\linewidth-3.09677419\tabcolsep\relax}}
 \toprule
 \textbf{Serviço} & \textbf{Depende de} \\ \midrule \endhead
 Console N2 & Java 21, \cod{/etc/console-n2/*}, SSH (coleta e \cod{n2-priv}), \cod{console-agent} (ciclo de vida), BIND (teste TLS), Postfix e Dovecot (e-mail), vsftpd (FTP), agente VDI (laboratório) \\
@@ -606,7 +476,7 @@ Discos de VM não vão para o Git; a receita acima, as versões e os hashes perm
 Responsabilidades separadas, como pede o enunciado: o navegador só apresenta; o backend autoriza, valida, registra e decide; a camada de comunicação é o único ponto que fala com servidores; os agentes executam uma lista fechada de operações.
 
 \section{Fronteiras de confiança}
-\begin{longtable}{L{3.4cm}L{12.1cm}}
+\begin{longtable}{L{\dimexpr0.21935484\linewidth-0.87741935\tabcolsep\relax}L{\dimexpr0.78064516\linewidth-3.12258065\tabcolsep\relax}}
 \toprule
 \textbf{Fronteira} & \textbf{Proteção} \\ \midrule \endhead
 Navegador → backend & HTTPS (TLS 1.3), cookie \cod{Secure; HttpOnly; SameSite=Strict}, CSRF em todo POST, CSP restrita, autorização por rota e por recurso \\
@@ -619,14 +489,14 @@ Aplicação → banco & Arquivo do usuário \cod{console-n2} em \cod{/var/lib/co
 \end{longtable}
 
 \section{Implantação}
-\begin{longtable}{L{3.6cm}L{11.9cm}}
+\begin{longtable}{L{\dimexpr0.23225806\linewidth-0.92903226\tabcolsep\relax}L{\dimexpr0.76774194\linewidth-3.07096774\tabcolsep\relax}}
 \toprule
 \textbf{Unidade} & \textbf{Detalhe} \\ \midrule \endhead
-\cod{console-n2.service} (Debian) & \cod{User=console-n2}; \cod{java -Xmx384m -jar /opt/console-n2/app.jar}; \cod{EnvironmentFile=/etc/console-n2/console.env}; \cod{ProtectSystem=strict}, \cod{ProtectHome=true}, \cod{NoNewPrivileges}, \cod{ReadWritePaths=/var/lib/console-n2} \\
-\cod{console-agent.service} (Debian) & \cod{User=console-agent}; \cod{python3 /opt/console-agent/agent.py}; regra polkit \cod{/etc/polkit-1/rules.d/50-console-agent.rules} \\
+\cod{console-\allowbreak{}n2.\allowbreak{}service} (Debian) & \cod{User=console-\allowbreak{}n2}; \cod{java -\allowbreak{}Xmx384m -\allowbreak{}jar /\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}app.\allowbreak{}jar}; \cod{EnvironmentFile=/\allowbreak{}etc/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}console.\allowbreak{}env}; \cod{ProtectSystem=strict}, \cod{ProtectHome=true}, \cod{NoNewPrivileges}, \cod{ReadWritePaths=/\allowbreak{}var/\allowbreak{}lib/\allowbreak{}console-\allowbreak{}n2} \\
+\cod{console-\allowbreak{}agent.\allowbreak{}service} (Debian) & \cod{User=console-\allowbreak{}agent}; \cod{python3 /\allowbreak{}opt/\allowbreak{}console-\allowbreak{}agent/\allowbreak{}agent.\allowbreak{}py}; regra polkit \cod{/\allowbreak{}etc/\allowbreak{}polkit-\allowbreak{}1/\allowbreak{}rules.\allowbreak{}d/\allowbreak{}50-\allowbreak{}console-\allowbreak{}agent.\allowbreak{}rules} \\
 \cod{n2-priv} (Debian) & \cod{/usr/local/lib/console-n2/n2-priv} (root, 0755), autorizado em \cod{/etc/sudoers.d/console-n2} \\
 \cod{/etc/console-n2} & \cod{root:console-n2 0750}: \cod{console.env}, \cod{ssh/} (chave e \cod{known\_hosts}), \cod{tls/console.p12} \\
-Tarefa \cod{ConsoleN2-VdiAgent} (Windows) & \cod{pythonw vdi\_agent.py --config config.json} na conta dona do VirtualBox \\
+Tarefa \cod{ConsoleN2-\allowbreak{}VdiAgent} (Windows) & \cod{pythonw vdi\_\allowbreak{}agent.\allowbreak{}py -\allowbreak{}-\allowbreak{}config config.\allowbreak{}json} na conta dona do VirtualBox \\
 \bottomrule
 \caption{Unidades e arquivos implantados}
 \end{longtable}
@@ -643,13 +513,13 @@ Tarefa \cod{ConsoleN2-VdiAgent} (Windows) & \cod{pythonw vdi\_agent.py --config 
 \section{Modelo de dados}
 Somente dados da aplicação ficam no SQLite. Concessões DHCP vivem no Kea (\cod{/var/lib/kea/kea-leases4.csv}), zonas no BIND, certificados na CA (\cod{/etc/pki/ca-n2}) e a configuração dos serviços nos próprios arquivos do Debian; o banco guarda apenas o histórico de versões das alterações feitas pelo painel.
 
-\begin{longtable}{L{3.2cm}L{12.3cm}}
+\begin{longtable}{L{\dimexpr0.20645161\linewidth-0.82580645\tabcolsep\relax}L{\dimexpr0.79354839\linewidth-3.17419355\tabcolsep\relax}}
 \toprule
 \textbf{Entidade} & \textbf{Atributos principais} \\ \midrule \endhead
 \cod{usuarios} & id, username (único), password\_hash (BCrypt 12), perfil (ADMINISTRADOR, OPERADOR, LEITOR), ativo, caixas\_email, criado\_em \\
 \cod{tarefas} & id, tipo, alvo, acao, status (SOLICITADA, EM\_EXECUCAO, CONCLUIDA, FALHA, RESULTADO\_DESCONHECIDO), solicitado\_por, perfil\_solicitante, chave\_idempotencia (única), criada/iniciada/finalizada\_em, duracao\_ms, estado\_antes, estado\_depois, correlation\_id, mensagem\_retorno \\
 \cod{instancias\_vdi} & id, nome (único), uuid\_virtual\_box, imagem\_base, perfil, cpus, ram\_mb, proprietario, ip\_atribuido, estado (EM\_CRIACAO, INICIANDO, DISPONIVEL, DESLIGADA, INTERROMPIDA, FALHA, EXCLUIDA), chave\_solicitacao (única), ultimo\_erro, criada/atualizada\_em, correlation\_id \\
-\cod{configuracoes\_versoes} & id, servico, parametro, valor\_anterior, valor\_novo, aplicado\_por, aplicado\_em, revertida \\
+\cod{configuracoes\_\allowbreak{}versoes} & id,\allowbreak{} servico,\allowbreak{} parametro,\allowbreak{} valor\_\allowbreak{}anterior,\allowbreak{} valor\_\allowbreak{}novo,\allowbreak{} aplicado\_\allowbreak{}por,\allowbreak{} aplicado\_\allowbreak{}em,\allowbreak{} revertida \\
 \cod{auditoria} & id, instante, usuario, perfil, recurso, acao, resultado, correlation\_id, detalhes\_sanitizados \\
 \bottomrule
 \caption{Entidades do banco}
@@ -665,7 +535,7 @@ As relações são lógicas (pelo nome do usuário e pelo identificador de corre
 \end{itemize}
 
 \subsection*{Retenção}
-\begin{longtable}{L{4cm}L{4cm}L{7.5cm}}
+\begin{longtable}{L{\dimexpr0.25806452\linewidth-1.54838710\tabcolsep\relax}L{\dimexpr0.25806452\linewidth-1.54838710\tabcolsep\relax}L{\dimexpr0.48387097\linewidth-2.90322581\tabcolsep\relax}}
 \toprule
 \textbf{Dado} & \textbf{Retenção} & \textbf{Observação} \\ \midrule \endhead
 Auditoria & Política de 1 ano & O painel não oferece exclusão nem edição; expurgo é tarefa manual do administrador do sistema, com exportação CSV antes \\
@@ -678,7 +548,7 @@ Backups de configuração & Arquivos \cod{*.console-n2.*} ao lado do original & 
 \end{longtable}
 
 \section{Organização do código}
-\begin{longtable}{L{4.6cm}L{10.9cm}}
+\begin{longtable}{L{\dimexpr0.29677419\linewidth-1.18709677\tabcolsep\relax}L{\dimexpr0.70322581\linewidth-2.81290323\tabcolsep\relax}}
 \toprule
 \textbf{Caminho} & \textbf{Responsabilidade} \\ \midrule \endhead
 \cod{app/.../config} & SecurityConfig (rotas, sessão, CSP, usuários iniciais), ConectorHttpsConfig (8080 → 8443), GlobalModelAdvice (notificações e caminho atual nas páginas) \\
@@ -703,7 +573,7 @@ Backups de configuração & Arquivos \cod{*.console-n2.*} ao lado do original & 
 \end{longtable}
 
 \section{Bibliotecas}
-\begin{longtable}{L{6.5cm}L{2.6cm}L{6.4cm}}
+\begin{longtable}{L{\dimexpr0.41935484\linewidth-2.51612903\tabcolsep\relax}L{\dimexpr0.16774194\linewidth-1.00645161\tabcolsep\relax}L{\dimexpr0.41290323\linewidth-2.47741935\tabcolsep\relax}}
 \toprule
 \textbf{Biblioteca} & \textbf{Versão} & \textbf{Uso} \\ \midrule \endhead
 Spring Boot (web, security, thymeleaf, data-jpa, mail) & 3.2.0 & Aplicação \\
@@ -730,13 +600,13 @@ Chart.js & 4.4.8 & Gráficos da visão geral (rolagem contínua) \\
 \section{Painel}
 Base \cod{https://<debian>:8443}. Autenticação por sessão (formulário \cod{/login}); todo POST exige o campo \cod{\_csrf}. Rotas de página respondem HTML e, em erro de negócio, redirecionam com mensagem; rotas \cod{/api/**} respondem JSON e devolvem 401 sem sessão e 403 sem permissão. Cada resposta traz \cod{X-Correlation-Id}; o cliente pode enviar o próprio (8--64 caracteres alfanuméricos ou hífen).
 
-\begin{longtable}{L{4cm}L{2.6cm}L{8.9cm}}
+\begin{longtable}{L{\dimexpr0.25806452\linewidth-1.54838710\tabcolsep\relax}L{\dimexpr0.16774194\linewidth-1.00645161\tabcolsep\relax}L{\dimexpr0.57419355\linewidth-3.44516129\tabcolsep\relax}}
 \toprule
 \textbf{Rota} & \textbf{Perfis} & \textbf{Parâmetros, validação e resultado} \\ \midrule \endhead
 \cod{GET /api/monitor} & todos & Última coleta do Debian (fonte, horário, CPU, RAM, disco, uptime, serviços, HTTP); nunca dispara coleta nova \\
 \cod{GET /api/tarefas/\{id\}} & todos & Estado, antes, depois, duração e mensagem; 404 se não existir \\
 \cod{POST /servicos/operar} & admin, operador & Serviço na lista de 7 unidades; ação start, stop ou restart; chave de 8--64 caracteres. Redireciona para a tarefa; mesma chave devolve a mesma tarefa \\
-\cod{POST /servicos/configurar} & admin & Serviço e parâmetro na lista; valor inteiro na faixa; backup, aplica, valida, reinicia, confere; falha restaura e registra RECUSADO \\
+\cod{POST /\allowbreak{}servicos/\allowbreak{}configurar} & admin & Serviço e parâmetro na lista; valor inteiro na faixa; backup, aplica, valida, reinicia, confere; falha restaura e registra RECUSADO \\
 \cod{POST /dns/operar/*} & admin, operador & Salvar, remover ou restaurar; nome, tipo A, CNAME ou TXT, valor; zona validada e serial conferido \\
 \cod{POST /dhcp/operar/*} & admin, operador & Reservar, remover ou restaurar; MAC, IPv4 da sub-rede fora da faixa, nome; \cod{kea-dhcp4 -t} antes de aplicar \\
 \cod{POST /vdi/solicitar} & admin, operador & Perfil BASICO ou AVANCADO e chave; responde em menos de 1 s \\
@@ -758,7 +628,7 @@ Base \cod{https://<debian>:8443}. Autenticação por sessão (formulário \cod{/
 
 \section{Agente de serviços (Debian)}
 Endereço \cod{http://192.168.100.10:8090/}; cabeçalho \cod{X-Agent-Token} (64 hexadecimais, comparação em tempo constante); origens 127.0.0.1 e 192.168.100.10; corpo JSON \cod{\{"servico", "acao"\}} com até 1024 bytes; execução de \cod{systemctl --no-ask-password <acao> <servico>} com lista de argumentos e timeout de 30 s, autorizada por polkit.
-\begin{longtable}{L{1.4cm}L{14.1cm}}
+\begin{longtable}{L{\dimexpr0.09032258\linewidth-0.36129032\tabcolsep\relax}L{\dimexpr0.90967742\linewidth-3.63870968\tabcolsep\relax}}
 \toprule
 \textbf{HTTP} & \textbf{Quando} \\ \midrule \endhead
 200 & Executado ou consulta \cod{is-active}; devolve \cod{estadoAtual} \\
@@ -773,7 +643,7 @@ Do lado do painel: conexão 4 s, resposta 25 s; timeout ou erro de rede gera res
 
 \section{Agente VDI (Windows)}
 Endereço \cod{http://192.168.56.1:8095}; cabeçalho \cod{X-Vdi-Token}; origem única 192.168.56.10; uma alteração por vez (outra simultânea recebe 409).
-\begin{longtable}{L{3.6cm}L{5.4cm}L{6.5cm}}
+\begin{longtable}{L{\dimexpr0.23225806\linewidth-1.39354839\tabcolsep\relax}L{\dimexpr0.34838710\linewidth-2.09032258\tabcolsep\relax}L{\dimexpr0.41935484\linewidth-2.51612903\tabcolsep\relax}}
 \toprule
 \textbf{Operação} & \textbf{Corpo} & \textbf{Resposta} \\ \midrule \endhead
 \cod{GET /inventario} & -- & CPUs, RAM livre, disco livre, VMs ativas, base disponível \\
@@ -797,7 +667,7 @@ Logs: somente as fontes do mapa permitido (geral, apache2, vsftpd, postfix, dove
 
 \section{Matriz de permissões}
 Verificada a cada requisição em duas camadas: regras de rota e verificações por recurso (proprietário da VM, caixas de e-mail atribuídas, escopo da auditoria, parar SSH). Esconder botões é apenas conveniência; toda recusa gera evento RECUSADO ou ACESSO\_NEGADO.
-\begin{longtable}{L{8.3cm}L{2.5cm}L{2.7cm}L{2cm}}
+\begin{longtable}{L{\dimexpr0.53548387\linewidth-4.28387097\tabcolsep\relax}L{\dimexpr0.16129032\linewidth-1.29032258\tabcolsep\relax}L{\dimexpr0.17419355\linewidth-1.39354839\tabcolsep\relax}L{\dimexpr0.12903226\linewidth-1.03225806\tabcolsep\relax}}
 \toprule
 \textbf{Ação} & \textbf{Admin} & \textbf{Operador} & \textbf{Leitor} \\ \midrule \endhead
 Visão geral, métricas, estado, DNS, DHCP, PKI, tarefas, logs & Sim & Sim & Sim \\
@@ -816,7 +686,7 @@ Auditoria & Global + CSV & Próprias + CSV & Não \\
 \end{longtable}
 
 \section{Autenticação e sessão}
-\begin{longtable}{L{3.6cm}L{11.9cm}}
+\begin{longtable}{L{\dimexpr0.23225806\linewidth-0.92903226\tabcolsep\relax}L{\dimexpr0.76774194\linewidth-3.07096774\tabcolsep\relax}}
 \toprule
 \textbf{Controle} & \textbf{Implementação} \\ \midrule \endhead
 Hash de senha & BCrypt custo 12 \\
@@ -834,7 +704,7 @@ HTTPS & Tomcat em 8443 com certificado \cod{console.empresa.test} emitido pela C
 \end{longtable}
 
 \section{Segredos}\label{sec:segredos}
-\begin{longtable}{L{4.6cm}L{7.1cm}L{4.2cm}}
+\begin{longtable}{L{\dimexpr0.28930818\linewidth-1.73584906\tabcolsep\relax}L{\dimexpr0.44654088\linewidth-2.67924528\tabcolsep\relax}L{\dimexpr0.26415094\linewidth-1.58490566\tabcolsep\relax}}
 \toprule
 \textbf{Segredo} & \textbf{Onde fica} & \textbf{Permissão} \\ \midrule \endhead
 Senhas FTP e das caixas, token dos agentes, senha do keystore (não há senha de sudo) & \cod{/etc/console-n2/console.env} & \cod{root:console-n2 0640} \\
@@ -842,7 +712,7 @@ Chave SSH do painel (\cod{console-exec}) & \cod{/etc/console-n2/ssh/id\_ed25519}
 Keystore TLS & \cod{/etc/console-n2/tls/console.p12} & 0640 \\
 Token do agente de serviços & \cod{/etc/console-agent/agent.env} & root 0600 \\
 Token do agente VDI & \cod{config.json} no perfil do usuário Windows & perfil do usuário \\
-Chave da CA & \cod{/etc/pki/ca-n2/private/ca-root.key} & root 0600 \\
+Chave da CA & \cod{/\allowbreak{}etc/\allowbreak{}pki/\allowbreak{}ca-\allowbreak{}n2/\allowbreak{}private/\allowbreak{}ca-\allowbreak{}root.\allowbreak{}key} & root 0600 \\
 \bottomrule
 \caption{Segredos}
 \end{longtable}
@@ -879,7 +749,7 @@ Agente de serviços só em 192.168.100.10 com origem local; agente VDI só na ho
 \chapter{Laboratório virtual sob demanda}
 
 \section{Catálogo, perfis, cotas e capacidade}
-\begin{longtable}{L{3.4cm}L{12.1cm}}
+\begin{longtable}{L{\dimexpr0.21935484\linewidth-0.87741935\tabcolsep\relax}L{\dimexpr0.78064516\linewidth-3.12258065\tabcolsep\relax}}
 \toprule
 \textbf{Item} & \textbf{Valor} \\ \midrule \endhead
 Imagem & \cod{BASE-LINUX-v1} (Debian 13 + GNOME + XRDP), snapshot \cod{base-snap-v2}; versões e SHA-256 no capítulo~\ref{cap:infra} \\
@@ -939,7 +809,7 @@ Evidência: \cod{evidencias/vdi/interrupcao-agente.txt} (dois cenários, auditor
 
 \section{Medições}
 Host: Windows 11, 4 núcleos e 8 threads, 32 502 MB, VirtualBox 7.2.14. Amostragem com \cod{amostrar\_host.py} (psutil) a cada 2 s, 531 amostras; convidado conferido com \cod{hostnamectl}, \cod{nproc}, \cod{free}, \cod{ip}, \cod{ss}.
-\begin{longtable}{L{2.2cm}L{3.6cm}L{2.6cm}L{3.2cm}L{3.4cm}}
+\begin{longtable}{L{\dimexpr0.14666667\linewidth-1.46666667\tabcolsep\relax}L{\dimexpr0.24000000\linewidth-2.40000000\tabcolsep\relax}L{\dimexpr0.17333333\linewidth-1.73333333\tabcolsep\relax}L{\dimexpr0.21333333\linewidth-2.13333333\tabcolsep\relax}L{\dimexpr0.22666667\linewidth-2.26666667\tabcolsep\relax}}
 \toprule
 \textbf{Perfil} & \textbf{Instância} & \textbf{Resposta} & \textbf{Até DISPONIVEL} & \textbf{Desligar / excluir} \\ \midrule \endhead
 BASICO & LAB-OPERADOR-D91C39 & 0,9 s & 138 s & 12,1 s / 1,2 s \\
@@ -948,7 +818,7 @@ AVANCADO & LAB-ADMIN-E27582 & 0,9 s & 139 s & 11,5 s / 1,7 s \\
 \caption{Tempos do laboratório virtual}
 \end{longtable}
 
-\begin{longtable}{L{4.6cm}L{2.8cm}L{2.6cm}L{5.5cm}}
+\begin{longtable}{L{\dimexpr0.29677419\linewidth-2.37419355\tabcolsep\relax}L{\dimexpr0.18064516\linewidth-1.44516129\tabcolsep\relax}L{\dimexpr0.16774194\linewidth-1.34193548\tabcolsep\relax}L{\dimexpr0.35483871\linewidth-2.83870968\tabcolsep\relax}}
 \toprule
 \textbf{Janela} & \textbf{CPU host méd./máx.} & \textbf{RAM host} & \textbf{VM do laboratório} \\ \midrule \endhead
 BASICO ativo, regime & 25,9 \% / 59,6 \% & 19 627 MB & 0,7 \% / 4,5 \% de CPU; 1 276 MB residentes (de 2 048) \\
@@ -967,7 +837,7 @@ O painel mostra, por instância ligada, o atribuído (por exemplo ``1 vCPU · 20
 \chapter{Serviço exclusivo: autoridade certificadora}
 
 \section{Registro}
-\begin{longtable}{L{3.6cm}L{11.9cm}}
+\begin{longtable}{L{\dimexpr0.23225806\linewidth-0.92903226\tabcolsep\relax}L{\dimexpr0.76774194\linewidth-3.07096774\tabcolsep\relax}}
 \toprule
 \textbf{Campo} & \textbf{Valor} \\ \midrule \endhead
 Responsável & Ney Adrian \\
@@ -996,7 +866,7 @@ A categoria não repete a base nem os outros incrementos: o HTTPS do painel é c
 
 \textbf{Método:} cliente no Windows (\cod{infra/experimentos/tls\_bench.py}) pela host-only; Apache 2.4.69 servindo a mesma página de 2 773 bytes em HTTP 80 e HTTPS 443 (TLS 1.3, RSA 2048, \cod{TLS\_AES\_256\_GCM\_SHA384}); o cliente valida cadeia e nome antes de medir. Fatores: protocolo × conexão (nova, keep-alive) × concorrência (1, 4, 16). Carga: 320 requisições por cenário após aquecimento, 3 rodadas completas (36 execuções, 11 520 requisições). Métricas: requisições por segundo, latência p50, p95 e máxima, erros; CPU do Debian com \cod{vmstat 1}.
 
-\begin{longtable}{L{1.4cm}L{2cm}L{1.7cm}L{1.8cm}L{1.6cm}L{3.2cm}L{3.2cm}}
+\begin{longtable}{L{\dimexpr0.09395973\linewidth-1.31543624\tabcolsep\relax}L{\dimexpr0.13422819\linewidth-1.87919463\tabcolsep\relax}L{\dimexpr0.11409396\linewidth-1.59731544\tabcolsep\relax}L{\dimexpr0.12080537\linewidth-1.69127517\tabcolsep\relax}L{\dimexpr0.10738255\linewidth-1.50335570\tabcolsep\relax}L{\dimexpr0.21476510\linewidth-3.00671141\tabcolsep\relax}L{\dimexpr0.21476510\linewidth-3.00671141\tabcolsep\relax}}
 \toprule
 \textbf{Conc.} & \textbf{Conexão} & \textbf{HTTP req/s} & \textbf{HTTPS req/s} & \textbf{Δ vazão} & \textbf{HTTP p50/p95 (ms)} & \textbf{HTTPS p50/p95 (ms)} \\ \midrule \endhead
 1 & nova & 81 & 59 & −27 \% & 12,6 / 13,4 & 16,6 / 20,1 \\
@@ -1020,7 +890,7 @@ A categoria não repete a base nem os outros incrementos: o HTTPS do painel é c
 \textbf{Limites:} um só cliente físico gera a carga; TLS 1.3 sem retomada de sessão; ECDSA não comparado.
 
 \section{Falha controlada e recuperação}
-\begin{longtable}{L{3cm}L{5.6cm}L{6.9cm}}
+\begin{longtable}{L{\dimexpr0.19354839\linewidth-1.16129032\tabcolsep\relax}L{\dimexpr0.36129032\linewidth-2.16774194\tabcolsep\relax}L{\dimexpr0.44516129\linewidth-2.67096774\tabcolsep\relax}}
 \toprule
 \textbf{Etapa} & \textbf{Ação} & \textbf{Resultado} \\ \midrule \endhead
 Nome errado & Teste TLS em \cod{site.empresa.test:8443} (certificado do painel é de outro nome) & \cod{Verify return code: 62 (hostname mismatch)} \\
@@ -1037,7 +907,7 @@ O teste do painel usa \cod{-crl\_check}: sem consultar a CRL, um certificado rev
 
 \newcommand{\adr}[6]{%
 \section{#1}
-\begin{longtable}{L{2.8cm}L{12.7cm}}
+\begin{longtable}{L{\dimexpr0.18064516\linewidth-0.72258065\tabcolsep\relax}L{\dimexpr0.81935484\linewidth-3.27741935\tabcolsep\relax}}
 \toprule
 Contexto & #2 \\ Alternativas & #3 \\ Decisão & #4 \\ Justificativa & #5 \\ Consequências & #6 \\
 \bottomrule
@@ -1083,7 +953,7 @@ Contexto & #2 \\ Alternativas & #3 \\ Decisão & #4 \\ Justificativa & #5 \\ Con
 Procedimento validado em 07/12/2026 sobre o Debian existente e com build a partir de clone limpo. Cada passo indica máquina e usuário.
 
 \section{Versões}
-\begin{longtable}{L{4.5cm}L{11cm}}
+\begin{longtable}{L{\dimexpr0.29032258\linewidth-1.16129032\tabcolsep\relax}L{\dimexpr0.70967742\linewidth-2.83870968\tabcolsep\relax}}
 \toprule
 \textbf{Componente} & \textbf{Versão} \\ \midrule \endhead
 JDK de build (Windows) & Temurin 21.0.10 (alvo Java 17) \\
@@ -1132,7 +1002,7 @@ Num banco vazio, \cod{APP\_BOOTSTRAP\_PASSWORD} no \cod{console.env} cria \cod{a
 \textbf{5. Agente VDI (Windows, conta dona do VirtualBox):} conforme \cod{infra/windows/README.md}; o token gerado vai em \cod{VDI\_AGENT\_TOKEN} do \cod{console.env}.
 
 \section{Teste de saúde}
-\begin{longtable}{L{2cm}L{8.5cm}L{5cm}}
+\begin{longtable}{L{\dimexpr0.12903226\linewidth-0.77419355\tabcolsep\relax}L{\dimexpr0.54838710\linewidth-3.29032258\tabcolsep\relax}L{\dimexpr0.32258065\linewidth-1.93548387\tabcolsep\relax}}
 \toprule
 \textbf{Onde} & \textbf{Comando} & \textbf{Esperado} \\ \midrule \endhead
 Debian & \cod{systemctl is-active console-n2 console-agent} & \cod{active active} \\
@@ -1143,7 +1013,7 @@ Navegador & Laboratório virtual & Agente Windows online \\
 \bottomrule
 \caption{Teste de saúde}
 \end{longtable}
-Confiança no certificado do painel: importar \cod{http://192.168.100.10/pki/ca-root.crt} como autoridade raiz (no Ubuntu, copiar para \cod{/usr/local/share/ca-certificates/} e executar \cod{update-ca-certificates}; no Firefox, importar em Certificados).
+Confiança no certificado do painel: importar \cod{http:/\allowbreak{}/\allowbreak{}192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10/\allowbreak{}pki/\allowbreak{}ca-\allowbreak{}root.\allowbreak{}crt} como autoridade raiz (no Ubuntu, copiar para \cod{/\allowbreak{}usr/\allowbreak{}local/\allowbreak{}share/\allowbreak{}ca-\allowbreak{}certificates/\allowbreak{}} e executar \cod{update-\allowbreak{}ca-\allowbreak{}certificates}; no Firefox, importar em Certificados).
 
 \section{Atualização e retorno à versão anterior}
 \begin{lstlisting}
@@ -1169,7 +1039,7 @@ A versão demonstrada é a tag anotada \cod{n2-entrega}; o hash é obtido com \c
 Comandos no Debian como \cod{vboxuser} (com sudo quando indicado), salvo outra indicação.
 
 \section{Iniciar, parar e reiniciar}
-\begin{longtable}{L{4.5cm}L{11cm}}
+\begin{longtable}{L{\dimexpr0.29032258\linewidth-1.16129032\tabcolsep\relax}L{\dimexpr0.70967742\linewidth-2.83870968\tabcolsep\relax}}
 \toprule
 \textbf{Componente} & \textbf{Comando} \\ \midrule \endhead
 Painel & \cod{sudo systemctl start|stop|restart console-n2} (cerca de 25 s para responder após iniciar) \\
@@ -1181,7 +1051,7 @@ Agente VDI (Windows) & \cod{Stop-ScheduledTask ConsoleN2-VdiAgent; Start-Schedul
 \end{longtable}
 
 \section{Logs}
-\begin{longtable}{L{4.5cm}L{11cm}}
+\begin{longtable}{L{\dimexpr0.29032258\linewidth-1.16129032\tabcolsep\relax}L{\dimexpr0.70967742\linewidth-2.83870968\tabcolsep\relax}}
 \toprule
 \textbf{O quê} & \textbf{Onde} \\ \midrule \endhead
 Painel & \cod{journalctl -u console-n2 -f} (correlação no log) \\
@@ -1195,13 +1065,13 @@ Ações dos usuários & Painel › Auditoria \\
 \end{longtable}
 
 \section{Diagnóstico}
-\begin{longtable}{L{4.4cm}L{5.2cm}L{5.9cm}}
+\begin{longtable}{L{\dimexpr0.28387097\linewidth-1.70322581\tabcolsep\relax}L{\dimexpr0.33548387\linewidth-2.01290323\tabcolsep\relax}L{\dimexpr0.38064516\linewidth-2.28387097\tabcolsep\relax}}
 \toprule
 \textbf{Sintoma} & \textbf{Verificar} & \textbf{Correção} \\ \midrule \endhead
 Visão geral ``desatualizado'' & Acesso SSH › teste; \cod{systemctl is-active ssh} & SSH parado: Serviços › ssh › Iniciar (pelo agente) \\
 Host key recusada & \cod{known\_hosts} desatualizado & Conferir a impressão digital no console da VM e regravar com \cod{ssh-keyscan} \\
-FALHA ``token'' & Token do painel diferente do agente & Copiar de \cod{/etc/console-agent/agent.env}; reiniciar o painel \\
-RESULTADO\_\allowbreak DESCONHECIDO & \cod{systemctl is-active}; log do agente & Conferir o estado real antes de repetir \\
+FALHA ``token'' & Token do painel diferente do agente & Copiar de \cod{/\allowbreak{}etc/\allowbreak{}console-\allowbreak{}agent/\allowbreak{}agent.\allowbreak{}env}; reiniciar o painel \\
+RESULTADO\_\allowbreak DESCONHECIDO & \cod{systemctl is-\allowbreak{}active}; log do agente & Conferir o estado real antes de repetir \\
 ``Agente offline'' (VDI) & Tarefa agendada; porta 8095 & Iniciar a tarefa; conferir token e origem \\
 VM presa em EM\_CRIACAO & Último erro; \cod{VBoxManage list vms} & Após 4 min sem a VM vira FALHA e pode ser excluída \\
 Aviso de certificado & Cliente não confia na CA & Importar \cod{ca-root.crt} \\
@@ -1227,7 +1097,7 @@ Painel não sobe após atualização & \cod{journalctl -u console-n2} & Variáve
 Ambiente: Debian-Servidor, Ubuntu-Cliente e Windows do laboratório, 05--08/12/2026. Testes de navegador com os scripts de \cod{tests/e2e} (Playwright + Edge) e comandos diretos; \textbf{OK} significa obtido igual ao esperado; desvios descritos.
 
 \section{Testes executados}
-\begin{longtable}{L{1.7cm}L{2.1cm}L{6.4cm}L{5.3cm}}
+\begin{longtable}{L{\dimexpr0.10967742\linewidth-0.87741935\tabcolsep\relax}L{\dimexpr0.13548387\linewidth-1.08387097\tabcolsep\relax}L{\dimexpr0.41290323\linewidth-3.30322581\tabcolsep\relax}L{\dimexpr0.34193548\linewidth-2.73548387\tabcolsep\relax}}
 \toprule
 \textbf{ID} & \textbf{Requisito} & \textbf{Passos e esperado} & \textbf{Obtido e evidência} \\ \midrule \endhead
 T-BUILD-01 & RNF-OPE-02 & \cod{mvnw package}: contexto Spring e migrações num SQLite vazio & OK \\
@@ -1250,8 +1120,8 @@ T-NOT-01 & RF-NOT-01 & Sino e Notificações com os três perfis & Admin 62 even
 T-DNS-01..04 & RF-DNS-01..03, §8.1 & Criar, consultar, alterar, restaurar, remover; NXDOMAIN; inválido recusado; Ubuntu sem \cod{/etc/hosts} & OK \\
 T-DHCP-01/02 & RF-DHCP-01/02 & Ubuntu renova; reserva criada, atualizada, restaurada, removida; conflito & OK \\
 T-VDI-01..06 & RF-VDI-01..07 & Solicitar e repetir; prontidão; cota; ciclo ligar, desligar, excluir; reconciliação; RDP do Ubuntu & OK; \cod{vdi-disponivel.png}, \cod{vdi-rdp-ubuntu.txt} \\
-T-VDI-07 & RF-VDI-06 (T-VDI-03 do enunciado) & Agente parado com solicitação a caminho e morto durante a clonagem & OK após correção; \cod{vdi/interrupcao-agente.txt} \\
-T-VDI-08 & RF-VDI-01 & AVANCADO com amostragem do host & 139 s; 2 vCPU e 3,8 GiB; \cod{vdi/carga-perfis.txt} \\
+T-VDI-07 & RF-VDI-06 (T-VDI-03 do enunciado) & Agente parado com solicitação a caminho e morto durante a clonagem & OK após correção; \cod{vdi/\allowbreak{}interrupcao-\allowbreak{}agente.\allowbreak{}txt} \\
+T-VDI-08 & RF-VDI-01 & AVANCADO com amostragem do host & 139 s; 2 vCPU e 3,8 GiB; \cod{vdi/\allowbreak{}carga-\allowbreak{}perfis.\allowbreak{}txt} \\
 T-VDI-09 & RF-VDI-01 & Identidade no convidado & Hostnames e machine-ids distintos; \cod{vdi-identidade.txt} \\
 T-VDI-10 & RF-VDI-08 & Atribuído × medido & CPU 0,4--0,5 \% do host, cerca de 1,29 GB; \cod{telas/vdi-medido.png} \\
 T-PKI-01..07 & RF-PKI-01..03 & Emitir, renovar, teste ok, nome errado, revogado, experimento, confiança no Ubuntu & OK; \cod{evidencias/pki/} \\
@@ -1265,7 +1135,7 @@ T-IMP-01..03 & RNF-OPE-01/02 & \cod{instalar.sh}; JAR anterior sobre banco migra
 \textbf{Não testado nesta versão:} duas sessões VDI ativas simultâneas; expiração absoluta de 8 h (verificada por leitura de código).
 
 \section{Correspondência com os testes de aceitação do enunciado}
-\begin{longtable}{L{2.4cm}L{13.1cm}}
+\begin{longtable}{L{\dimexpr0.15483871\linewidth-0.61935484\tabcolsep\relax}L{\dimexpr0.84516129\linewidth-3.38064516\tabcolsep\relax}}
 \toprule
 \textbf{Enunciado} & \textbf{Testes deste projeto} \\ \midrule \endhead
 T-BASE & T-SRV-01, T-FTP-01, T-MAIL-01, T-SSH-01, T-MON-01 \\
@@ -1285,28 +1155,28 @@ T-DEP & T-IMP-01 a T-IMP-03 \\
 
 \section{Rastreabilidade}
 Versão de todas as linhas: tag \cod{n2-entrega}.
-\begin{longtable}{L{2.2cm}L{6.6cm}L{2.6cm}L{4.1cm}}
+\begin{longtable}{L{\dimexpr0.14193548\linewidth-1.13548387\tabcolsep\relax}L{\dimexpr0.42580645\linewidth-3.40645161\tabcolsep\relax}L{\dimexpr0.16774194\linewidth-1.34193548\tabcolsep\relax}L{\dimexpr0.26451613\linewidth-2.11612903\tabcolsep\relax}}
 \toprule
 \textbf{Requisito} & \textbf{Componente} & \textbf{Teste} & \textbf{Evidência} \\ \midrule \endhead
 RF-SES-01..03 & SecurityConfig, FiltroSessao, LimitadorLogin & T-SEG-01, T-SES-01/02 & \cod{login-bloqueio.txt} \\
 RF-USR-01 & UsuarioController, UsuarioService & T-USR-01 & \cod{telas/usuarios.png} \\
-RF-MON-01/02 & DebianMetricsService, MonitorApiController, dashboard.js & T-MON-01, T-SSH-02 & \cod{telas/dashboard.png} \\
-RF-NAV-01 & ServidoresController, servidores.html & T-NAV-01 & \cod{telas/servidores.png} \\
-RF-NOT-01 & NotificacaoService, GlobalModelAdvice & T-NOT-01 & \cod{telas/notificacoes.png} \\
-RF-SRV-01..04 & TarefaService, DebianAgentService, console-agent, ServicoConfigService & T-SRV-01..04 & \cod{config-servicos.txt} \\
+RF-MON-01/02 & DebianMetricsService, MonitorApiController, dashboard.js & T-MON-01, T-SSH-02 & \cod{telas/\allowbreak{}dashboard.\allowbreak{}png} \\
+RF-NAV-01 & ServidoresController, servidores.html & T-NAV-01 & \cod{telas/\allowbreak{}servidores.\allowbreak{}png} \\
+RF-NOT-01 & NotificacaoService, GlobalModelAdvice & T-NOT-01 & \cod{telas/\allowbreak{}notificacoes.\allowbreak{}png} \\
+RF-SRV-01..04 & TarefaService, DebianAgentService, console-agent, ServicoConfigService & T-SRV-01..04 & \cod{config-\allowbreak{}servicos.\allowbreak{}txt} \\
 RF-FTP-01 & FtpService & T-FTP-01 & README da N1 \\
 RF-MAIL-01/02 & EmailService, EmailController & T-MAIL-01, T-PERM-03 & \cod{telas/email.png} \\
-RF-SSH-01..03 & SshService, ServicoConfigService, console-agent & T-SSH-01/02, T-SRV-04 & \cod{ssh-recuperacao.txt} \\
-RF-DNS-01..03 & DnsService, \cod{alterar\_rede.py}, BIND & T-DNS-01..04 & \cod{AUDITORIA-PROJETO-FINAL.md} \\
-RF-DHCP-01/02 & DhcpService, \cod{alterar\_rede.py}, Kea & T-DHCP-01/02 & \cod{AUDITORIA-PROJETO-FINAL.md} \\
-RF-VDI-01..05 & VdiService, \cod{vdi\_agent.py}, vdi.html & T-VDI-01..04, T-VDI-08/09 & \cod{vdi-disponivel.png}, \cod{vdi/carga-perfis.txt} \\
-RF-VDI-06 & VdiService.atualizarProntidao, \cod{recuperar\_interrompidas} & T-VDI-05, T-VDI-07 & \cod{vdi/interrupcao-agente.txt} \\
-RF-VDI-07 & XRDP na base, Kea & T-VDI-06 & \cod{vdi-rdp-ubuntu.txt} \\
-RF-VDI-08 & \cod{vdi\_agent.py} (métricas), VdiService.consumoMedido & T-VDI-10 & \cod{telas/vdi-medido.png} \\
-RF-PKI-01..03 & PkiService, \cod{tls\_bench.py} & T-PKI-01..07 & \cod{pki/} \\
+RF-SSH-01..03 & SshService, ServicoConfigService, console-agent & T-SSH-01/02, T-SRV-04 & \cod{ssh-\allowbreak{}recuperacao.\allowbreak{}txt} \\
+RF-DNS-01..03 & DnsService, \cod{alterar\_\allowbreak{}rede.\allowbreak{}py}, BIND & T-DNS-01..04 & \cod{AUDITORIA-\allowbreak{}PROJETO-\allowbreak{}FINAL.\allowbreak{}md} \\
+RF-DHCP-01/02 & DhcpService, \cod{alterar\_\allowbreak{}rede.\allowbreak{}py}, Kea & T-DHCP-01/02 & \cod{AUDITORIA-\allowbreak{}PROJETO-\allowbreak{}FINAL.\allowbreak{}md} \\
+RF-VDI-01..05 & VdiService, \cod{vdi\_\allowbreak{}agent.\allowbreak{}py}, vdi.html & T-VDI-01..04, T-VDI-08/09 & \cod{vdi-\allowbreak{}disponivel.\allowbreak{}png}, \cod{vdi/\allowbreak{}carga-\allowbreak{}perfis.\allowbreak{}txt} \\
+RF-VDI-06 & VdiService.atualizarProntidao, \cod{recuperar\_\allowbreak{}interrompidas} & T-VDI-05, T-VDI-07 & \cod{vdi/\allowbreak{}interrupcao-\allowbreak{}agente.\allowbreak{}txt} \\
+RF-VDI-07 & XRDP na base, Kea & T-VDI-06 & \cod{vdi-\allowbreak{}rdp-\allowbreak{}ubuntu.\allowbreak{}txt} \\
+RF-VDI-08 & \cod{vdi\_\allowbreak{}agent.\allowbreak{}py} (métricas), VdiService.consumoMedido & T-VDI-10 & \cod{telas/\allowbreak{}vdi-\allowbreak{}medido.\allowbreak{}png} \\
+RF-PKI-01..03 & PkiService, \cod{tls\_\allowbreak{}bench.\allowbreak{}py} & T-PKI-01..07 & \cod{pki/\allowbreak{}} \\
 RF-LOG-01 & LogsController, SshService & T-LOG-01 & \cod{telas/logs.png} \\
-RF-AUD-01/02 & AuditoriaService, AuditoriaController & T-AUD-01/02 & \cod{telas/auditoria.png} \\
-RNF-SEG-05 & SshService.priv, \cod{n2-priv}, sudoers, console-n2.service & T-SEG-03 & \cod{sudo-restrito.txt} \\
+RF-AUD-01/02 & AuditoriaService, AuditoriaController & T-AUD-01/02 & \cod{telas/\allowbreak{}auditoria.\allowbreak{}png} \\
+RNF-SEG-05 & SshService.priv, \cod{n2-\allowbreak{}priv}, sudoers, console-n2.service & T-SEG-03 & \cod{sudo-\allowbreak{}restrito.\allowbreak{}txt} \\
 RNF-OPE-01/02 & \cod{instalar.sh}, \cod{db/migration} & T-IMP-01..03 & \cod{rollback-banco.txt} \\
 \bottomrule
 \caption{Rastreabilidade}
@@ -1326,7 +1196,7 @@ RNF-OPE-01/02 & \cod{instalar.sh}, \cod{db/migration} & T-IMP-01..03 & \cod{roll
 \chapter{Guia rápido dos serviços}
 Resumo do guia completo (\cod{docs/guia-servicos.md}), com um exemplo de uso de cada serviço e a forma de conferir o efeito.
 
-\begin{longtable}{L{2.7cm}L{7.3cm}L{5.5cm}}
+\begin{longtable}{L{\dimexpr0.17419355\linewidth-1.04516129\tabcolsep\relax}L{\dimexpr0.47096774\linewidth-2.82580645\tabcolsep\relax}L{\dimexpr0.35483871\linewidth-2.12903226\tabcolsep\relax}}
 \toprule
 \textbf{Serviço} & \textbf{Exemplo no painel} & \textbf{Conferência} \\ \midrule \endhead
 Login e sessão & Entrar como operador, ver o perfil na barra, sair & Auditoria: LOGIN e LOGOUT \\
@@ -1350,6 +1220,44 @@ Usuários & Criar operador, atribuir caixa, desativar & Login do desativado recu
 \end{longtable}
 
 % =================================================================
+\chapter{Apresentação do projeto}\label{cap:apresentacao}
+A defesa tem no máximo 10 minutos e combina slides, o sistema funcionando ao vivo e a documentação no GitHub. Conforme pedido pelo professor, os slides são quatro e cobrem obrigatoriamente a evolução do projeto, a tecnologia empregada e a parte de redes, detalhada; o quarto apresenta os resultados medidos. O roteiro cronometrado, com falas, plano B e perguntas prováveis, está em \cod{docs/roteiro-apresentacao.md}.
+
+\section{Arquivos}
+\begin{longtable}{L{\dimexpr0.36\linewidth-2\tabcolsep\relax}L{\dimexpr0.64\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{Arquivo} & \textbf{Uso} \\ \midrule \endhead
+\cod{docs/\allowbreak{}apresentacao/\allowbreak{}slides.\allowbreak{}html} & Apresentação principal, aberta no navegador. Tecla T alterna entre tema claro e escuro, conforme o projetor; N mostra as notas de fala; F coloca em tela cheia; 1 a 4 vai direto ao slide. \\
+\cod{slides-\allowbreak{}claro.\allowbreak{}pdf}, \cod{slides-\allowbreak{}escuro.\allowbreak{}pdf} & Plano B em PDF, caso o computador da sala não abra o HTML. \\
+\cod{docs/\allowbreak{}roteiro-\allowbreak{}apresentacao.\allowbreak{}md} & Cronograma de 9 minutos, falas por slide, demonstrações, plano B e 27 perguntas com respostas. \\
+\bottomrule
+\caption{Material da apresentação}
+\end{longtable}
+
+\section{Cronograma}
+\begin{longtable}{L{\dimexpr0.16\linewidth-2\tabcolsep\relax}L{\dimexpr0.30\linewidth-2\tabcolsep\relax}L{\dimexpr0.54\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{Tempo} & \textbf{Bloco} & \textbf{Conteúdo} \\ \midrule \endhead
+0:00--0:20 & Disparar a VM & O operador pede um desktop Avançado, que é criado enquanto os slides são apresentados \\
+0:20--3:00 & Slides 1 a 3 & Evolução (45 s), tecnologia (45 s) e redes detalhada (70 s) \\
+3:00--4:15 & DNS e DHCP & Criar registro, resolver no Ubuntu, remover (NXDOMAIN); concessões e reserva \\
+4:15--5:50 & Laboratório virtual & VM pronta, acesso por RDP, identidade própria, atribuído × medido, cota \\
+5:50--7:05 & PKI e slide 4 & Teste TLS aceito e recusado por nome; resultados medidos \\
+7:05--8:00 & Segurança & Leitor recusado, auditoria por correlação, \cod{n2-priv} \\
+8:00--9:00 & GitHub & README, \cod{docs/}, tag \cod{n2-entrega}, licença e limitações \\
+\bottomrule
+\caption{Cronograma da apresentação}
+\end{longtable}
+
+\section{Slides}
+Os slides seguem o formato acadêmico: faixa de título com o número da seção, tópicos técnicos e uma figura principal numerada. As reproduções abaixo usam o tema claro.
+
+\figura{figuras/slides/slide1.png}{Slide 1 -- Evolução do projeto: problema, fases e a tabela base N1 × incrementos N2}{fig:slide1}
+\figura{figuras/slides/slide2.png}{Slide 2 -- Tecnologia empregada: pilha e arquitetura com os três canais de execução}{fig:slide2}
+\figura{figuras/slides/slide3.png}{Slide 3 -- Redes: topologia, interfaces, portas, DNS e DHCP}{fig:slide3}
+\figura{figuras/slides/slide4.png}{Slide 4 -- Resultados medidos: vazão HTTP × HTTPS, laboratório virtual e recuperação}{fig:slide4}
+
+% =================================================================
 \chapter{Repositório, limitações e conclusão}
 
 \section{Repositório e versão}
@@ -1361,7 +1269,7 @@ Usuários & Criar operador, atribuir caixa, desativar & Login do desativado recu
 \end{itemize}
 
 \section{Itens concluídos}
-Console completo com os serviços existentes, DNS, DHCP, laboratório virtual, serviço exclusivo e auditoria, executando na infraestrutura documentada; registro validado do serviço exclusivo; documentação de engenharia com diagramas, decisões, testes e evidências de implantação e recuperação; código, dependências, migrações, scripts e exemplos de configuração; roteiro de demonstração de até 10 minutos (\cod{docs/roteiro-apresentacao.md}).
+Console completo com os serviços existentes, DNS, DHCP, laboratório virtual, serviço exclusivo e auditoria, executando na infraestrutura documentada; registro validado do serviço exclusivo; documentação de engenharia com diagramas, decisões, testes e evidências de implantação e recuperação; código, dependências, migrações, scripts e exemplos de configuração; slides da apresentação em tema claro e escuro e roteiro de demonstração de até 10 minutos (capítulo~\ref{cap:apresentacao}); licença MIT no arquivo \cod{LICENSE}.
 
 \section{Limitações}
 \begin{itemize}
@@ -1373,7 +1281,16 @@ Console completo com os serviços existentes, DNS, DHCP, laboratório virtual, s
   \item Passos manuais documentados: instalação dos serviços de rede, construção da imagem-base, tarefa do agente VDI e importação da CA nos clientes.
 \end{itemize}
 
+\section{Licença e direitos autorais}
+O código-fonte e a documentação do repositório são distribuídos sob a \textbf{licença MIT}, cujo texto completo está no arquivo \cod{LICENSE} da raiz. A licença permite usar, copiar, modificar, mesclar, publicar, distribuir, sublicenciar e vender cópias do software, desde que o aviso de direitos autorais e o texto da licença acompanhem todas as cópias ou partes substanciais. O software é fornecido ``no estado em que se encontra'', sem garantias de qualquer tipo.
+
+\begin{center}
+\fbox{\parbox{0.85\linewidth}{\centering\small
+Copyright \textcopyright{} 2026 Ney Adrian Casimiro Oliveira\\
+Distribuído sob a licença MIT}}
+\end{center}
+
+Componentes de terceiros mantêm as próprias licenças: a fonte Poppins usada na interface (\cod{app/\allowbreak{}src/\allowbreak{}main/\allowbreak{}resources/\allowbreak{}static/\allowbreak{}fonts/}) é distribuída sob a SIL Open Font License 1.1, e as bibliotecas obtidas pelo Maven (Spring Boot, Flyway, JSch, entre outras) seguem as licenças de cada projeto. O modelo IFCETeX2, usado para formatar este documento, é distribuído sob a LaTeX Project Public License.
+
 \section{Conclusão}
 O Console N2 transformou um painel de leitura de status numa ferramenta de operação real e auditada: cada ação passa por autorização no servidor, é executada por uma conta de privilégio mínimo e só aparece como concluída após confirmação. Os quatro incrementos foram integrados com validação, versão anterior e restauração, e o laboratório virtual demonstra o cenário do Campus Acopiara num único host, com admissão por capacidade, identidade própria por clone e recuperação de falhas. O serviço exclusivo resolve uma necessidade do próprio sistema (certificados confiáveis e revogáveis) e foi acompanhado de um experimento que quantifica o custo do TLS. As limitações estão explícitas, e o repositório permite reproduzir e operar a versão entregue.
-
-\end{document}
