@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console N2 – Apresentação</title>
+<style>
+@font-face{font-family:"Poppins";font-weight:400;src:url("../../app/src/main/resources/static/fonts/poppins-400.woff2") format("woff2")}
+@font-face{font-family:"Poppins";font-weight:500;src:url("../../app/src/main/resources/static/fonts/poppins-500.woff2") format("woff2")}
+@font-face{font-family:"Poppins";font-weight:600;src:url("../../app/src/main/resources/static/fonts/poppins-600.woff2") format("woff2")}
+@font-face{font-family:"Poppins";font-weight:700;src:url("../../app/src/main/resources/static/fonts/poppins-700.woff2") format("woff2")}
+
+/* Tema escuro */
+:root{
+  --bg:#10141b; --band:#1b2742; --band-text:#ffffff; --band-sub:#aebbd8; --accent:#e0a43a;
+  --text:#eef1f6; --muted:#a7b0bf; --faint:#768296; --line:#344055; --zebra:rgba(255,255,255,.035);
+  --box:#171d28; --box-line:#4a5870;
+  --blue:#86a6ff; --green:#4fd1b5; --amber:#f0bd55; --purple:#c59bff; --gray:#8a94a6;
+  --s1:#6b8cf5; --s2:#d4822a;
+}
+/* Tema claro (projetor) */
+:root[data-theme="claro"]{
+  --bg:#ffffff; --band:#15306e; --band-text:#ffffff; --band-sub:#c3d0ef; --accent:#d28a12;
+  --text:#101724; --muted:#3c4657; --faint:#5e697b; --line:#c3cbd8; --zebra:#f3f5f9;
+  --box:#ffffff; --box-line:#5e697b;
+  --blue:#1d44c8; --green:#04765c; --amber:#985a00; --purple:#6a2dc2; --gray:#5e697b;
+  --s1:#2f5bd8; --s2:#c46f15;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+body{font-family:"Poppins","Segoe UI",system-ui,sans-serif;color:var(--text)}
+#palco{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+.slide{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column}
+.slide.ativo{display:flex}
+
+/* Faixa de título (estilo acadêmico) */
+.faixa{background:var(--band);color:var(--band-text);height:150px;padding:0 90px;display:flex;align-items:center;gap:36px;border-bottom:7px solid var(--accent);flex:none}
+.faixa .num{font-size:64px;font-weight:700;color:var(--accent);line-height:1}
+.faixa h1{font-size:54px;font-weight:700;line-height:1.1}
+.faixa p{font-size:26px;color:var(--band-sub);margin-top:4px}
+.conteudo{flex:1;min-height:0;padding:40px 90px 26px;display:flex;flex-direction:column}
+.rodape{flex:none;height:58px;margin:0 90px;border-top:2px solid var(--line);display:flex;align-items:center;font-size:21px;color:var(--faint)}
+.rodape span:last-child{margin-left:auto}
+
+/* Tópicos */
+.topicos{list-style:none;font-size:29px;line-height:1.45}
+.topicos li{position:relative;padding-left:32px;margin-bottom:24px}
+.topicos li::before{content:"";position:absolute;left:0;top:15px;width:12px;height:12px;background:var(--accent)}
+.topicos b{font-weight:600}
+.topicos code,.mono{font-family:"Cascadia Mono",Consolas,monospace;font-size:.9em}
+.legenda{font-size:21px;color:var(--faint);margin-top:10px}
+.legenda b{color:var(--muted);font-weight:600}
+.duas{display:grid;gap:56px;flex:1;min-height:0}
+
+/* Tabela acadêmica */
+table.acad{width:100%;border-collapse:collapse;font-size:26px;line-height:1.3}
+table.acad th{text-align:left;font-weight:600;padding:10px 14px;border-top:3px solid var(--text);border-bottom:2px solid var(--text)}
+table.acad td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+table.acad tr:last-child td{border-bottom:3px solid var(--text)}
+table.acad tbody tr:nth-child(even) td{background:var(--zebra)}
+table.acad td:first-child{font-weight:600}
+table.acad .nao{color:var(--faint)}
+table.acad .novo td:first-child::after{content:" novo";font-size:17px;font-weight:600;color:var(--green);vertical-align:2px;margin-left:6px}
+
+/* Diagramas SVG */
+svg.dg text{font-family:inherit;fill:var(--text)}
+svg.dg .m{fill:var(--muted)}
+svg.dg .b{font-weight:600}
+svg.dg .mn{font-family:"Cascadia Mono",Consolas,monospace}
+svg.dg .cx{fill:var(--box);stroke:var(--box-line);stroke-width:2.5}
+svg.dg .cx.dest{stroke:var(--blue);stroke-width:3.5}
+svg.dg .fio{stroke:var(--box-line);stroke-width:2.5;fill:none}
+svg.dg .seta{stroke:var(--text);stroke-width:2.5;fill:none}
+svg.dg .lab{stroke:var(--blue);stroke-width:10}
+svg.dg .ho{stroke:var(--purple);stroke-width:10}
+svg.dg .nat{stroke:var(--gray);stroke-width:4;stroke-dasharray:3 8;fill:none}
+svg.dg .tr{stroke:var(--amber);stroke-width:3;fill:none}
+svg.dg .t-lab{fill:var(--blue);font-weight:600}
+svg.dg .t-ho{fill:var(--purple);font-weight:600}
+svg.dg .t-tr{fill:var(--amber);font-weight:600}
+svg.dg .t-nat{fill:var(--gray)}
+svg.dg .faixa-int{fill:var(--zebra);stroke:var(--line);stroke-width:1.5}
+svg.dg .c1{fill:var(--amber)} svg.dg .c2{fill:var(--green)} svg.dg .c3{fill:var(--purple)}
+svg.dg .k1{stroke:var(--amber)} svg.dg .k2{stroke:var(--green)} svg.dg .k3{stroke:var(--purple)}
+
+/* Slide 3: DNS/DHCP */
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:14px}
+.dd h3{font-size:27px;font-weight:700;border-bottom:3px solid var(--blue);padding-bottom:4px;margin-bottom:8px}
+.dd h3 span{font-weight:500;color:var(--muted)}
+.dd ul{list-style:none;font-size:23px;line-height:1.42}
+.dd li{padding-left:22px;position:relative}
+.dd li::before{content:"";position:absolute;left:0;top:13px;width:9px;height:9px;background:var(--blue)}
+.dd code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.92em}
+
+/* Slide 4: gráfico */
+svg.graf text{font-family:inherit;fill:var(--muted)}
+svg.graf .eixo{stroke:var(--text);stroke-width:2}
+svg.graf .grade{stroke:var(--line);stroke-width:1}
+svg.graf .s1{fill:var(--s1)} svg.graf .s2{fill:var(--s2)}
+svg.graf .val{fill:var(--text);font-weight:600}
+svg.graf .delta{fill:var(--text);font-weight:700}
+svg.graf rect.hit{fill:transparent;cursor:default}
+svg.graf rect.hit:hover{fill:var(--zebra)}
+.leg{display:flex;gap:30px;font-size:23px;color:var(--muted);margin-bottom:6px}
+.leg i{display:inline-block;width:22px;height:22px;border-radius:3px;vertical-align:-3px;margin-right:8px}
+.metricas{width:100%;border-collapse:collapse;font-size:24px;line-height:1.3}
+.metricas td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.metricas td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:18px}
+.metricas tr.sec td{padding-top:16px;font-size:20px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border-bottom:2px solid var(--accent)}
+.entrega{margin-top:16px;font-size:23px;line-height:1.45}
+.entrega b{color:var(--blue)}
+
+/* Controles */
+#ctl{position:fixed;right:16px;bottom:14px;display:flex;gap:8px;opacity:0;transition:opacity .25s;z-index:5}
+body:hover #ctl{opacity:.85}
+#ctl button{font:500 14px "Poppins",sans-serif;padding:7px 12px;border-radius:9px;border:1px solid #555;background:#1b1f27;color:#eee;cursor:pointer}
+#notas{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:rgba(10,12,16,.94);color:#eee;font:400 17px/1.5 "Poppins",sans-serif;padding:14px 22px;display:none;z-index:6}
+#notas.on{display:block}
+#notas b{color:#9fb4ff}
+.nota{display:none}
+#dica{position:fixed;pointer-events:none;background:#111;color:#fff;font:500 15px/1.4 "Poppins",sans-serif;padding:6px 10px;border-radius:6px;display:none;z-index:7}
+
+body.print{background:var(--bg);overflow:visible;height:auto}
+body.print #palco{position:static;transform:none!important;width:1920px;height:auto}
+body.print .slide{position:relative;display:flex;width:1920px;height:1080px;break-after:page}
+body.print #ctl,body.print #notas{display:none!important}
+@page{size:1920px 1080px;margin:0}
+</style>
+</head>
+<body>
+<div id="palco">
+
+<!-- ================= 1. EVOLUÇÃO ================= -->
+<section class="slide">
+  <header class="faixa"><span class="num">01</span><div><h1>Evolução do projeto</h1><p>Do painel que só lia o estado (N1) ao console que opera e audita (N2)</p></div></header>
+  <div class="conteudo">
+    <div class="duas" style="grid-template-columns:690px 1fr">
+      <ul class="topicos">
+        <li><b>Problema:</b> serviços de rede administrados por comando manual, conhecimento concentrado e nenhum registro de quem alterou o quê.</li>
+        <li><b>N1 · nov/2026:</b> painel no Ubuntu (HTTP 8080) lia o estado de Apache, vsftpd, Postfix/Dovecot e OpenSSH por SSH, com sudo irrestrito.</li>
+        <li><b>N2 parte 1:</b> perfis admin, operador e leitor; auditoria; tarefas; primeiros módulos de DNS, DHCP, laboratório virtual e PKI.</li>
+        <li><b>N2 final · dez/2026:</b> painel migrado para o Debian com HTTPS 8443; toda ação é <b>conferida no servidor</b> antes de virar “sucesso”; privilégio mínimo.</li>
+      </ul>
+      <div>
+        <table class="acad">
+          <thead><tr><th style="width:250px">Item</th><th>N1</th><th>N2</th></tr></thead>
+          <tbody>
+            <tr><td>Painel</td><td>Ubuntu · HTTP 8080</td><td>Debian · HTTPS 8443</td></tr>
+            <tr><td>Privilégio</td><td>sudo irrestrito</td><td>sem sudo; só a lista <span class="mono">n2-priv</span></td></tr>
+            <tr><td>Serviços</td><td>estado, iniciar/parar</td><td>tarefa verificada e reconciliação</td></tr>
+            <tr><td>Nomes e IP</td><td><span class="mono">/etc/hosts</span> · IP fixo</td><td>DNS + DHCP (reserva .20)</td></tr>
+            <tr><td>Auditoria</td><td>tabela simples</td><td>correlação, filtros, CSV</td></tr>
+            <tr class="novo"><td>DNS</td><td class="nao">—</td><td>BIND 9.20, zonas direta e reversa</td></tr>
+            <tr class="novo"><td>DHCP</td><td class="nao">—</td><td>Kea 2.6, concessões e reservas</td></tr>
+            <tr class="novo"><td>Lab. virtual</td><td class="nao">—</td><td>clones VirtualBox sob demanda</td></tr>
+            <tr class="novo"><td>Exclusivo</td><td class="nao">—</td><td>autoridade certificadora (OpenSSL)</td></tr>
+          </tbody>
+        </table>
+        <p class="legenda"><b>Tabela 1</b> – Base N1 e incrementos N2</p>
+      </div>
+    </div>
+  </div>
+  <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 1/4</span></footer>
+  <div class="nota">O ponto de partida era administrar serviço por comando manual, sem saber quem mudou o quê. No N1 o painel só lia o estado e usava sudo irrestrito. Na N2 ele foi para o Debian com HTTPS, passou a operar com conferência no servidor e ganhou os quatro incrementos: DNS, DHCP, laboratório virtual e a autoridade certificadora como serviço exclusivo. (≈ 45 s)</div>
+</section>
+
+<!-- ================= 2. TECNOLOGIA ================= -->
+<section class="slide">
+  <header class="faixa"><span class="num">02</span><div><h1>Tecnologia empregada</h1><p>Arquitetura em camadas: o painel decide, quem executa é o servidor</p></div></header>
+  <div class="conteudo">
+    <div class="duas" style="grid-template-columns:640px 1fr">
+      <ul class="topicos" style="font-size:27px">
+        <li><b>Backend:</b> Java 17, Spring Boot 3.2, Spring Security, Thymeleaf</li>
+        <li><b>Dados:</b> SQLite com migrações Flyway</li>
+        <li><b>Integração:</b> JSch (SSH ed25519), Commons Net (FTP), JavaMail (SMTP/IMAP)</li>
+        <li><b>Agentes:</b> Python · <span class="mono">console-agent</span> no Debian e agente VDI no Windows</li>
+        <li><b>Rede:</b> BIND 9.20, Kea 2.6, Apache 2.4, vsftpd, Postfix, Dovecot, OpenSSH, OpenSSL 3.5, XRDP</li>
+        <li><b>Virtualização:</b> VirtualBox 7.2, clones vinculados, Debian 13 + GNOME</li>
+      </ul>
+      <div>
+        <svg class="dg" viewBox="0 0 1060 680" style="width:100%;height:auto">
+          <defs><marker id="ps" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:var(--text)"/></marker></defs>
+          <!-- Navegador -->
+          <rect class="cx" x="330" y="4" width="400" height="66"/>
+          <text x="530" y="47" font-size="27" text-anchor="middle" class="b">Navegador</text>
+          <line class="seta" x1="530" y1="72" x2="530" y2="128" marker-end="url(#ps)"/>
+          <text x="552" y="108" font-size="22" class="m">HTTPS 8443 · sessão · CSRF</text>
+          <!-- Backend -->
+          <rect class="cx dest" x="40" y="132" width="780" height="168"/>
+          <text x="64" y="172" font-size="28" class="b">Console N2 · Spring Boot (Debian)</text>
+          <g font-size="21">
+            <rect class="faixa-int" x="64" y="194" width="140" height="44"/><text x="134" y="223" text-anchor="middle">autoriza</text>
+            <rect class="faixa-int" x="214" y="194" width="140" height="44"/><text x="284" y="223" text-anchor="middle">valida</text>
+            <rect class="faixa-int" x="364" y="194" width="140" height="44"/><text x="434" y="223" text-anchor="middle">executa</text>
+            <rect class="faixa-int" x="514" y="194" width="140" height="44"/><text x="584" y="223" text-anchor="middle">confere</text>
+            <rect class="faixa-int" x="664" y="194" width="140" height="44"/><text x="734" y="223" text-anchor="middle">audita</text>
+          </g>
+          <text x="64" y="278" font-size="20" class="m">conta console-n2 · sem shell · sem sudo</text>
+          <!-- SQLite -->
+          <line class="fio" x1="820" y1="216" x2="870" y2="216"/>
+          <rect class="cx" x="870" y="176" width="180" height="80"/>
+          <text x="960" y="212" font-size="25" text-anchor="middle" class="b">SQLite</text>
+          <text x="960" y="242" font-size="20" text-anchor="middle" class="m">Flyway</text>
+          <!-- Canais -->
+          <path class="tr k1" d="M180 302 V380" marker-end="url(#ps)"/>
+          <path class="tr k2" d="M430 302 V380" marker-end="url(#ps)"/>
+          <path class="tr k3" d="M680 302 V380" marker-end="url(#ps)"/>
+          <text x="180" y="410" font-size="21" text-anchor="middle" class="c1 b">SSH :22 · chave ed25519</text>
+          <text x="430" y="410" font-size="21" text-anchor="middle" class="c2 b">HTTP :8090 + token</text>
+          <text x="680" y="410" font-size="21" text-anchor="middle" class="c3 b">HTTP :8095 + token</text>
+          <g font-size="23">
+            <rect class="cx" x="40" y="430" width="280" height="110"/>
+            <text x="180" y="472" text-anchor="middle" class="b">console-exec</text>
+            <text x="180" y="504" text-anchor="middle" font-size="20" class="m">sudo só em n2-priv</text>
+            <text x="180" y="528" text-anchor="middle" font-size="20" class="m">(lista fixa de operações)</text>
+            <rect class="cx" x="340" y="430" width="180" height="110"/>
+            <text x="430" y="472" text-anchor="middle" class="b">console-agent</text>
+            <text x="430" y="504" text-anchor="middle" font-size="20" class="m">systemctl</text>
+            <text x="430" y="528" text-anchor="middle" font-size="20" class="m">via polkit</text>
+            <rect class="cx" x="540" y="430" width="280" height="110"/>
+            <text x="680" y="472" text-anchor="middle" class="b">Agente VDI</text>
+            <text x="680" y="504" text-anchor="middle" font-size="20" class="m">Windows · host-only</text>
+            <text x="680" y="528" text-anchor="middle" font-size="20" class="m">VBoxManage clonevm</text>
+          </g>
+          <line class="seta" x1="180" y1="542" x2="180" y2="590" marker-end="url(#ps)"/>
+          <line class="seta" x1="430" y1="542" x2="430" y2="590" marker-end="url(#ps)"/>
+          <line class="seta" x1="680" y1="542" x2="680" y2="590" marker-end="url(#ps)"/>
+          <g font-size="21">
+            <text x="180" y="622" text-anchor="middle">zonas · Kea · CA</text>
+            <text x="430" y="622" text-anchor="middle">iniciar / parar</text>
+            <text x="680" y="622" text-anchor="middle">desktops LAB-*</text>
+          </g>
+          <text x="40" y="668" font-size="21" class="m">A ação só é “sucesso” depois de conferida no servidor; resultado incerto vira reconciliação.</text>
+        </svg>
+        <p class="legenda"><b>Figura 1</b> – Arquitetura e os três canais de execução, cada um com credencial própria</p>
+      </div>
+    </div>
+  </div>
+  <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 2/4</span></footer>
+  <div class="nota">O navegador só fala com o painel, por HTTPS. O painel em Spring Boot autoriza, valida, executa, confere e audita, mas não tem root. Quem executa são três canais, cada um com sua credencial: SSH por chave para uma lista fixa de operações, o agente de serviços para iniciar e parar, e o agente no Windows para clonar as máquinas. (≈ 50 s)</div>
+</section>
+
+<!-- ================= 3. REDES ================= -->
+<section class="slide">
+  <header class="faixa"><span class="num">03</span><div><h1>Redes: topologia, endereçamento e serviços</h1><p>Três segmentos no VirtualBox; o Debian é o servidor DNS e DHCP da rede lab</p></div></header>
+  <div class="conteudo" style="padding-top:26px">
+    <svg class="dg" viewBox="0 0 1740 560" style="width:100%;height:auto">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:var(--amber)"/></marker></defs>
+
+      <!-- Windows -->
+      <rect class="cx" x="1170" y="4" width="560" height="92"/>
+      <text x="1192" y="40" font-size="25" class="b">Windows 11 (host) · VirtualBox 7.2</text>
+      <text x="1192" y="76" font-size="22" class="m">192.168.56.1 · Agente VDI :8095</text>
+      <line class="fio" x1="1300" y1="96" x2="1300" y2="132"/>
+
+      <!-- host-only -->
+      <line class="ho" x1="10" y1="137" x2="1730" y2="137"/>
+      <text x="10" y="120" font-size="23" class="t-ho">host-only 192.168.56.0/24</text>
+
+      <!-- Debian -->
+      <line class="fio" x1="870" y1="137" x2="870" y2="168"/>
+      <text x="886" y="163" font-size="19" class="t-tr">painel → agente: HTTP 8095 + token</text>
+      <rect class="cx dest" x="560" y="168" width="620" height="222"/>
+      <text x="584" y="206" font-size="27" class="b">Debian-Servidor (Debian 13)</text>
+      <g font-size="22" class="mn">
+        <text x="584" y="242"><tspan class="t-lab">enp0s3</tspan> 192.168.100.10/24  lab</text>
+        <text x="584" y="272"><tspan class="t-ho">enp0s9</tspan> 192.168.56.10/24   host-only</text>
+        <text x="584" y="302"><tspan class="t-nat">enp0s8</tspan> 10.0.3.15           NAT</text>
+      </g>
+      <line x1="584" y1="318" x2="1156" y2="318" style="stroke:var(--line);stroke-width:1.5"/>
+      <g font-size="20">
+        <text x="584" y="348">BIND :53 · Kea :67 · Apache :80/443 · vsftpd :21</text>
+        <text x="584" y="376">Postfix :25 · Dovecot :143 · SSH :22 · painel :8443</text>
+      </g>
+
+      <!-- NAT -->
+      <path class="nat" d="M560 300 H420"/>
+      <rect class="cx" x="10" y="258" width="410" height="84" style="stroke-dasharray:6 6"/>
+      <text x="30" y="292" font-size="23" class="b">NAT 10.0.3.0/24</text>
+      <text x="30" y="324" font-size="20" class="m">gateway .2 · só atualização (apt)</text>
+
+      <!-- lab -->
+      <line class="fio" x1="870" y1="390" x2="870" y2="436"/>
+      <line class="lab" x1="10" y1="441" x2="1730" y2="441"/>
+      <text x="886" y="426" font-size="23" class="t-lab">rede interna lab 192.168.100.0/24</text>
+
+      <!-- Ubuntu -->
+      <line class="fio" x1="230" y1="441" x2="230" y2="468"/>
+      <rect class="cx" x="10" y="468" width="480" height="88"/>
+      <text x="30" y="503" font-size="24" class="b">Ubuntu-Cliente · .20</text>
+      <text x="30" y="538" font-size="20" class="m">reserva por MAC · navegador, dig, xfreerdp</text>
+
+      <!-- Clones -->
+      <line class="fio" x1="1450" y1="441" x2="1450" y2="468"/>
+      <rect class="cx" x="1170" y="468" width="560" height="88"/>
+      <text x="1192" y="503" font-size="24" class="b">Desktops LAB-* · .100 a .150</text>
+      <text x="1192" y="538" font-size="20" class="m">concessão DHCP · XRDP :3389</text>
+
+      <!-- RDP -->
+      <line class="tr" x1="494" y1="512" x2="1162" y2="512" marker-end="url(#pa)"/>
+      <text x="828" y="500" font-size="22" text-anchor="middle" class="t-tr">RDP 3389 (Ubuntu → desktop)</text>
+      <!-- clonevm -->
+      <line class="tr" x1="1690" y1="98" x2="1690" y2="462" stroke-dasharray="9 7" marker-end="url(#pa)"/>
+      <text x="1676" y="300" font-size="20" text-anchor="end" class="t-tr">clonevm · startvm</text>
+    </svg>
+    <p class="legenda" style="margin-top:4px"><b>Figura 2</b> – Topologia: o Ubuntu acessa os serviços do Debian pela rede lab (HTTPS 8443, DNS 53, DHCP 67, HTTP, FTP, SMTP, IMAP)</p>
+    <div class="dd">
+      <div><h3>DNS <span>· BIND 9.20</span></h3><ul>
+        <li>Zonas <code>empresa.test</code> e <code>100.168.192.in-addr.arpa</code></li>
+        <li>A <code>site</code>, <code>mail</code>, <code>console</code>, <code>ns1</code> → .10 · MX 10 <code>mail</code></li>
+        <li>Consulta e recursão só da ACL <code>rede-lab</code> (não é resolvedor aberto)</li>
+        <li>Alteração: valida → <code>named-checkzone</code> → serial+1 → reload → confere</li>
+      </ul></div>
+      <div><h3>DHCP <span>· Kea DHCPv4 2.6</span></h3><ul>
+        <li>Só em <code>enp0s3</code>; DHCP do VirtualBox desligado</li>
+        <li>Faixa .100–.150 · validade 3600 s · DNS .10 · sem gateway</li>
+        <li>Reserva <code>08:00:27:77:f8:86</code> → .20 (Ubuntu)</li>
+        <li>Alteração: valida → <code>kea-dhcp4 -t</code> → aplica → confere</li>
+      </ul></div>
+    </div>
+  </div>
+  <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 3/4</span></footer>
+  <div class="nota">São três segmentos. A rede lab, interna, onde o Debian tem IP fixo .10 e é o DNS e o DHCP. A host-only, que liga o Debian ao Windows, por onde o painel chama o agente que clona as VMs. E a NAT, só para atualizar pacotes. O BIND só responde para a rede lab; o Kea entrega a faixa .100 a .150 e reserva o .20 para o Ubuntu. Toda alteração é validada pela ferramenta oficial antes de aplicar e conferida depois. (≈ 70 s)</div>
+</section>
+
+<!-- ================= 4. RESULTADOS ================= -->
+<section class="slide">
+  <header class="faixa"><span class="num">04</span><div><h1>Resultados medidos</h1><p>Serviço exclusivo (HTTP × HTTPS com a CA própria), laboratório virtual e recuperação</p></div></header>
+  <div class="conteudo">
+    <div class="duas" style="grid-template-columns:1000px 1fr">
+      <div>
+        <div class="leg"><span><i style="background:var(--s1)"></i>HTTP</span><span><i style="background:var(--s2)"></i>HTTPS (certificado da CA própria)</span></div>
+        <svg class="graf" id="graf" viewBox="0 0 1000 560" style="width:100%;height:auto"></svg>
+        <p class="legenda"><b>Figura 3</b> – Vazão (req/s) por concorrência e tipo de conexão; acima de cada par, a perda do HTTPS. 11 520 requisições, 0 erros.</p>
+      </div>
+      <div>
+        <table class="metricas">
+          <tr class="sec"><td colspan="2">Serviço exclusivo · PKI</td></tr>
+          <tr><td>Handshake TLS 1.3 (RSA 2048)</td><td>≈ 4 ms CPU</td></tr>
+          <tr><td>Perda com keep-alive</td><td>12–25 %</td></tr>
+          <tr><td>Perda com conexão nova</td><td>27–66 %</td></tr>
+          <tr class="sec"><td colspan="2">Laboratório virtual</td></tr>
+          <tr><td>Pedido aceito</td><td>0,9 s</td></tr>
+          <tr><td>Desktop pronto (RDP ok)</td><td>138–139 s</td></tr>
+          <tr><td>RAM real no host por VM</td><td>1,3 GB</td></tr>
+          <tr class="sec"><td colspan="2">Recuperação</td></tr>
+          <tr><td>SSH parado → religado</td><td>pelo agente</td></tr>
+          <tr><td>Agente cai na clonagem</td><td>limpeza segura</td></tr>
+        </table>
+        <p class="entrega"><b>github.com/neyadrian/console-n2</b> · tag <span class="mono">n2-entrega</span><br>Limites: um host de virtualização; sem OCSP.</p>
+      </div>
+    </div>
+  </div>
+  <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 4/4</span></footer>
+  <div class="nota">No serviço exclusivo eu medi o custo do HTTPS com certificado da minha CA. Com conexão reaproveitada o HTTPS perde de 12 a 25 por cento; com conexão nova a perda chega a 66 por cento, porque o handshake custa cerca de 4 ms de CPU numa VM de uma vCPU. O desktop virtual fica pronto em cerca de 2 minutos e 20 segundos. Tudo está no GitHub com as evidências. (≈ 45 s)</div>
+</section>
+
+</div>
+
+<div id="ctl"><button id="bTema" title="Tecla T">Tema claro/escuro</button><button id="bNotas" title="Tecla N">Notas</button><button id="bTela" title="Tecla F">Tela cheia</button></div>
+<div id="notas"></div>
+<div id="dica"></div>
+
+<script>
+(function(){
+  var raiz=document.documentElement, palco=document.getElementById("palco");
+  var slides=[].slice.call(document.querySelectorAll(".slide"));
+  var notas=document.getElementById("notas"), dica=document.getElementById("dica");
+  var q=new URLSearchParams(location.search);
+  var atual=0;
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function ler(k){try{return localStorage.getItem(k)}catch(e){return null}}
+
+  var tema=q.get("tema")||ler("n2-tema")||"escuro";
+  raiz.setAttribute("data-theme",tema==="claro"?"claro":"escuro");
+  function trocarTema(){
+    var t=raiz.getAttribute("data-theme")==="claro"?"escuro":"claro";
+    raiz.setAttribute("data-theme",t); guardar("n2-tema",t);
+  }
+
+  /* Gráfico da Figura 3 (dados de docs/servico-exclusivo-pki.md) */
+  var dados=[["c=1","nova",81,59],["c=1","keep-alive",1229,1080],["c=4","nova",303,151],
+             ["c=4","keep-alive",1373,1157],["c=16","nova",365,123],["c=16","keep-alive",1175,880]];
+  var g=document.getElementById("graf"), NS="http://www.w3.org/2000/svg";
+  function el(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;g.appendChild(e);return e}
+  var x0=90,x1=990,y0=440,yt=64,max=1400,h=function(v){return (y0-yt)*v/max};
+  [0,350,700,1050,1400].forEach(function(v){var y=y0-h(v);
+    if(v)el("line",{x1:x0,x2:x1,y1:y,y2:y,"class":"grade"});
+    el("text",{x:x0-14,y:y+7,"text-anchor":"end","font-size":20},v.toLocaleString("pt-BR"));});
+  var gw=(x1-x0)/dados.length, bw=56;
+  dados.forEach(function(d,i){
+    var cx=x0+gw*i+gw/2, perda=Math.round((d[3]-d[2])/d[2]*100);
+    var hit=el("rect",{x:cx-gw/2+4,y:yt-30,width:gw-8,height:y0-yt+30,"class":"hit"});
+    hit.dataset.t=d[0]+", conexão "+d[1]+" — HTTP "+d[2]+" req/s · HTTPS "+d[3]+" req/s ("+perda+" %)";
+    [[d[2],"s1",-bw-1],[d[3],"s2",1]].forEach(function(s){
+      var hh=Math.max(h(s[0]),3), x=cx+s[2], y=y0-hh;
+      el("path",{d:"M"+x+" "+y0+"V"+(y+4)+"q0-4 4-4h"+(bw-8)+"q4 0 4 4V"+y0+"z","class":s[1],"pointer-events":"none"});
+    });
+    var topo=y0-h(Math.max(d[2],d[3]));
+    el("text",{x:cx,y:topo-14,"text-anchor":"middle","font-size":23,"class":"delta"},"−"+Math.abs(perda)+" %");
+    el("text",{x:cx,y:y0+34,"text-anchor":"middle","font-size":21},d[1]);
+    el("text",{x:cx,y:y0+62,"text-anchor":"middle","font-size":21,"font-weight":600},d[0]);
+  });
+  el("line",{x1:x0,x2:x1,y1:y0,y2:y0,"class":"eixo"});
+  el("text",{x:x0-14,y:yt-38,"text-anchor":"end","font-size":19},"req/s");
+  g.addEventListener("mousemove",function(e){var t=e.target.dataset&&e.target.dataset.t;
+    if(t){dica.textContent=t;dica.style.display="block";dica.style.left=(e.clientX+14)+"px";dica.style.top=(e.clientY+14)+"px"}else dica.style.display="none"});
+  g.addEventListener("mouseleave",function(){dica.style.display="none"});
+
+  if(q.get("print")){document.body.classList.add("print");return;}
+
+  function escala(){
+    var s=Math.min(innerWidth/1920,innerHeight/1080);
+    palco.style.transform="translate(-50%,-50%) scale("+s+")";
+  }
+  function ir(i){
+    atual=Math.max(0,Math.min(slides.length-1,i));
+    slides.forEach(function(s,k){s.classList.toggle("ativo",k===atual)});
+    var n=slides[atual].querySelector(".nota");
+    notas.innerHTML="<b>Slide "+(atual+1)+":</b> "+(n?n.textContent:"");
+    try{history.replaceState(null,"","#"+(atual+1))}catch(e){}
+  }
+  function tela(){
+    if(document.fullscreenElement)document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
+  }
+  addEventListener("resize",escala);
+  addEventListener("keydown",function(e){
+    var k=e.key;
+    if(["ArrowRight","PageDown"," ","Enter","ArrowDown"].indexOf(k)>=0){e.preventDefault();ir(atual+1)}
+    else if(["ArrowLeft","PageUp","Backspace","ArrowUp"].indexOf(k)>=0){e.preventDefault();ir(atual-1)}
+    else if(k==="Home")ir(0);
+    else if(k==="End")ir(slides.length-1);
+    else if(k==="t"||k==="T")trocarTema();
+    else if(k==="n"||k==="N")notas.classList.toggle("on");
+    else if(k==="f"||k==="F")tela();
+    else if(/^[1-9]$/.test(k))ir(+k-1);
+  });
+  palco.addEventListener("click",function(e){ir(e.clientX<innerWidth/4?atual-1:atual+1)});
+  document.getElementById("bTema").onclick=trocarTema;
+  document.getElementById("bNotas").onclick=function(){notas.classList.toggle("on")};
+  document.getElementById("bTela").onclick=tela;
+  escala();
+  ir((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body>
+</html>
