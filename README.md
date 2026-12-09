@@ -43,7 +43,7 @@ Toda ação passa por perfil de acesso e confirmação. Ela é executada por uma
 
 ## 1. O problema
 
-O laboratório de redes do **IFCE Campus Acopiara** mantém arquivos, correio e acesso remoto num servidor Debian (a "empresa" do enunciado é este laboratório):
+O laboratório de redes do **IFCE Campus Acopiara** mantém arquivos, correio e acesso remoto num servidor Debian:
 
 - tudo é operado por comandos manuais que poucas pessoas conhecem;
 - ninguém sabe quem alterou o quê;
