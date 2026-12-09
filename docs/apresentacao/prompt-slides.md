@@ -29,8 +29,8 @@ TÍTULO DA APRESENTAÇÃO (no topo do slide 1, pequeno):
 SLIDE 1 — EVOLUÇÃO DO PROJETO
 Título: "Da leitura de status à operação auditada"
 Faixa superior com o problema (uma frase):
-  "Serviços operados por comandos manuais, conhecimento em poucas pessoas e nenhum registro
-  de quem alterou o quê."
+  "No laboratório do IFCE Campus Acopiara, serviços operados por comandos manuais,
+  conhecimento em poucas pessoas e nenhum registro de quem alterou o quê."
 Linha do tempo horizontal com 3 marcos:
   1) N1 — nov/2026: painel web lê o estado de Apache, vsftpd, Postfix/Dovecot e OpenSSH por
      SSH; FTP com SHA-256; envio e leitura de e-mail. Console rodava no Ubuntu.

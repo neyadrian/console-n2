@@ -43,7 +43,7 @@ Toda ação passa por perfil de acesso e confirmação. Ela é executada por uma
 
 ## 1. O problema
 
-Uma empresa mantém arquivos, correio e acesso remoto num servidor Debian:
+O laboratório de redes do **IFCE Campus Acopiara** mantém arquivos, correio e acesso remoto num servidor Debian (a "empresa" do enunciado é este laboratório):
 
 - tudo é operado por comandos manuais que poucas pessoas conhecem;
 - ninguém sabe quem alterou o quê;
@@ -56,7 +56,7 @@ O Console N2 resolve isso com um painel único em que:
 - cada alteração de configuração é **validada antes** de ser aplicada, guarda a **versão anterior** e pode ser **restaurada**;
 - tudo fica numa **auditoria** persistente, ligada por um identificador de correlação.
 
-**Cenário de aplicação proposto:** laboratório do IFCE Campus Acopiara. Um servidor local fornece desktops Linux padronizados sob demanda para estações leves. O protótipo roda num notebook com VirtualBox.
+**Cenário de aplicação:** o mesmo laboratório do IFCE Campus Acopiara passa a oferecer, a partir de um servidor local, desktops Linux padronizados sob demanda para estações leves. Este é o cenário proposto, não uma implantação já feita no campus: o protótipo roda num notebook com VirtualBox.
 
 ---
 

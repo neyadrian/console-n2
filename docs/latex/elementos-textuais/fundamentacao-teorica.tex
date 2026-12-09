@@ -16,7 +16,7 @@ Este documento reúne a documentação de engenharia do repositório: visão, re
 \chapter{Introdução}
 
 \section{Problema}
-Uma empresa mantém serviços de arquivos (vsftpd e Apache), correio (Postfix e Dovecot) e acesso remoto (OpenSSH) num servidor Debian. Esses serviços são operados por comandos manuais que poucas pessoas conhecem, não há registro de quem alterou o quê e não existe uma forma segura de delegar uma tarefa simples, como reiniciar o FTP, sem entregar a senha de administrador do sistema.
+O laboratório de redes do IFCE 	extit{Campus} Acopiara (a ``empresa'' do enunciado) mantém serviços de arquivos (vsftpd e Apache), correio (Postfix e Dovecot) e acesso remoto (OpenSSH) num servidor Debian. Esses serviços são operados por comandos manuais que poucas pessoas conhecem, não há registro de quem alterou o quê e não existe uma forma segura de delegar uma tarefa simples, como reiniciar o FTP, sem entregar a senha de administrador do sistema.
 
 O Console N2 concentra essas operações numa interface web única. Ela permite delegar com segurança, porque cada operação é:
 \begin{itemize}
@@ -28,7 +28,7 @@ O Console N2 concentra essas operações numa interface web única. Ela permite 
 \end{itemize}
 
 \section{Contexto de aplicação}
-O cenário proposto é o Campus Acopiara do IFCE. Um servidor local potente forneceria CPU, memória e armazenamento sob demanda, e estações leves acessariam pela rede desktops Linux padronizados. O usuário escolhe um perfil autorizado e a plataforma reserva recursos e cria a sua máquina virtual. Este é o cenário de aplicação, não uma implantação já realizada: o protótipo foi validado num único notebook com VirtualBox e nas máquinas virtuais do laboratório.
+O cenário proposto é o mesmo laboratório do IFCE 	extit{Campus} Acopiara. Um servidor local potente forneceria CPU, memória e armazenamento sob demanda, e estações leves acessariam pela rede desktops Linux padronizados. O usuário escolhe um perfil autorizado e a plataforma reserva recursos e cria a sua máquina virtual. Este é o cenário de aplicação, não uma implantação já realizada: o protótipo foi validado num único notebook com VirtualBox e nas máquinas virtuais do laboratório.
 
 \section{Público-alvo e perfis}
 \begin{longtable}{L{\dimexpr0.19354839\linewidth-0.77419355\tabcolsep\relax}L{\dimexpr0.80645161\linewidth-3.22580645\tabcolsep\relax}}
@@ -846,7 +846,7 @@ Software & OpenSSL 3.5 (\cod{openssl ca}); Apache 2.4 (\cod{mod\_ssl}) e o Tomca
 Problema & Serviços do laboratório em texto claro ou com certificados autoassinados aceitos ``às cegas''; sem como revogar uma chave comprometida nem saber quais certificados estão em uso \\
 Operações no console & Criar a CA; emitir (CN + SAN DNS/IP, validade 30--825 dias, ativação opcional no Apache); renovar (mesma chave, novo serial, anterior revogado como \textit{superseded}); revogar; gerar e publicar a CRL; baixar a raiz; testar a confiança TLS de um host (cadeia, nome, CRL) em 443 ou 8443 \\
 Recursos & Debian existente; CA em \cod{/etc/pki/ca-n2}; publicação em \cod{http://192.168.100.10/pki/} \\
-Utilidade empresarial & Uma empresa com vários serviços internos (site, correio, painel) precisa que os clientes confiem neles sem aceitar alertas e que uma chave comprometida possa ser invalidada. A CA interna centraliza emissão, renovação e revogação, publica a CRL e mostra no console quais certificados estão válidos, sem custo de certificados públicos para nomes que só existem na rede interna (\cod{empresa.test}) \\
+Utilidade empresarial & O laboratório do IFCE, como qualquer empresa com vários serviços internos (site, correio, painel), precisa que os clientes confiem neles sem aceitar alertas e que uma chave comprometida possa ser invalidada. A CA interna centraliza emissão, renovação e revogação, publica a CRL e mostra no console quais certificados estão válidos, sem custo de certificados públicos para nomes que só existem na rede interna (\cod{empresa.test}) \\
 Testes & T-PKI-01 a T-PKI-07 \\
 Hipótese e experimento & Custo do TLS concentrado no handshake; mesmo site por HTTP e HTTPS sob carga controlada (seções seguintes) \\
 Validação do professor & Aprovada em aula pelo Prof. Matias; registrada no repositório em 07/12/2026 (commit \cod{f97763d}) \\

@@ -111,8 +111,8 @@ Fale pouco em cada slide: o detalhe aparece na demonstração.
 
 *Na tela: quatro tópicos à esquerda e a Tabela 1 à direita.* Abra com o problema e a aplicação no campus e termine apontando as linhas marcadas como **novo** na tabela.
 
-> "O problema é o de uma empresa que administra Apache, FTP, e-mail e SSH por comando manual, com o conhecimento concentrado em poucas pessoas e sem registro de quem mudou o quê.
-> A aplicação proposta é aqui no Campus Acopiara: um servidor potente fornecendo desktops padronizados sob demanda para estações leves de um laboratório. O protótipo valida isso num único host.
+> "O problema é o do nosso laboratório aqui no IFCE Campus Acopiara: Apache, FTP, e-mail e SSH administrados por comando manual, com o conhecimento concentrado em poucas pessoas e sem registro de quem mudou o quê.
+> E a aplicação proposta é no mesmo laboratório: um servidor potente fornecendo desktops padronizados sob demanda para estações leves. O protótipo valida isso num único host.
 > *(apontando a tabela)* Da N1 para a N2 o painel foi para o Debian com HTTPS, perdeu o sudo irrestrito, e entraram os quatro incrementos: DNS, DHCP, laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
 
 **Slide 2: Tecnologia empregada (≈ 25 s)**

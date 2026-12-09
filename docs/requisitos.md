@@ -2,15 +2,15 @@
 
 ## Problema
 
-A empresa do cenário mantém arquivos (vsftpd + Apache), correio (Postfix + Dovecot) e acesso remoto (OpenSSH) em um servidor Debian, operados por comandos manuais que poucas pessoas conhecem. Não há registro de quem alterou o quê, nem forma segura de delegar tarefas simples. O console concentra essas operações em uma interface web com perfis, confirmação, verificação posterior e auditoria.
+O laboratório de redes do IFCE Campus Acopiara (a "empresa" do enunciado) mantém arquivos (vsftpd + Apache), correio (Postfix + Dovecot) e acesso remoto (OpenSSH) em um servidor Debian, operados por comandos manuais que poucas pessoas conhecem. Não há registro de quem alterou o quê, nem forma segura de delegar tarefas simples. O console concentra essas operações em uma interface web com perfis, confirmação, verificação posterior e auditoria.
 
-O contexto de aplicação proposto é o Campus Acopiara do IFCE: um servidor local fornecendo desktops Linux padronizados sob demanda para estações leves de laboratório. O protótipo roda em um único notebook com VirtualBox.
+No mesmo laboratório, o cenário de aplicação proposto é um servidor local fornecendo desktops Linux padronizados sob demanda para estações leves. É um cenário, não uma implantação já feita no campus: o protótipo roda em um único notebook com VirtualBox.
 
 ## Público-alvo
 
 | Perfil | Uso |
 | --- | --- |
-| Administrador | Equipe de TI: altera configurações, cria contas, consulta toda a auditoria. |
+| Administrador | Equipe de TI do campus: altera configurações, cria contas, consulta toda a auditoria. |
 | Operador | Técnico de suporte: opera serviços, envia arquivos e mensagens de teste, solicita desktops, emite certificados. |
 | Leitor | Coordenação ou monitoria: acompanha estado, métricas e logs, sem alterar nada. |
 
