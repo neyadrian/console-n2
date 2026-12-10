@@ -1,280 +1,250 @@
 # Roteiro da apresentação
 
-**Duração-alvo: 9 min 15 s.** O máximo é 10 e quem passar é penalizado, então sobram 45 s de folga.
+**Tempo máximo: 10 min** (quem passar é penalizado). O roteiro segue **exatamente a divisão sugerida no §13 do enunciado**: cada bloco começa e termina no minuto que o professor indicou. Dentro de cada bloco, o conteúdo foi planejado para ocupar **menos** que o tempo do bloco: a folga já vem embutida, e o total falado fica em ~8 min 45 s.
+
+**Regra de ouro:** se terminou um bloco adiantado, siga para o próximo. **Nunca** estique um bloco para "gastar" a folga; se atrasou, use os cortes indicados.
 
 O professor pediu três coisas:
 
-1. **Slides (3 a 4 páginas)**, obrigatoriamente sobre:
-   - a **evolução** do projeto;
-   - a **tecnologia empregada**;
-   - a **parte de redes, detalhada**.
+1. **Slides (3 a 4 páginas)**, obrigatoriamente sobre a **evolução** do projeto, a **tecnologia empregada** e a **parte de redes, detalhada**.
 2. O **código funcionando ao vivo**.
 3. A **documentação no GitHub**.
 
-O enunciado (§13) pede demonstração das novas funcionalidades sem instalar nada na hora. Ele também pede para **iniciar o provisionamento da VM logo no começo** e manter uma instância de apoio pronta caso o tempo estoure. Os slides **apenas apoiam** a demonstração ao vivo, então ficam curtos e o tempo vai para os incrementos, principalmente o laboratório virtual (que vale 3 pontos).
+O §13 pede ainda que a criação da VM comece **logo no início** e que haja uma **instância de apoio** pronta, caso o tempo estoure.
 
-Comparação com a divisão sugerida no §13:
+| Tempo (§13) | Bloco | Conteúdo planejado | Folga |
+| --- | --- | --- | --- |
+| 0:00–1:00 | Problema, arquitetura e aplicação | Pedir a VM (10 s) + slide 1 (25 s) + slide 2 (20 s) | 5 s |
+| 1:00–3:00 | DNS e DHCP | Slide 3 (35 s) + DNS ao vivo (50 s) + DHCP ao vivo (25 s) | 10 s |
+| 3:00–6:00 | Laboratório virtual | Estado da VM, histórico, cota, recursos, abrir o desktop por RDP | 20 s |
+| 6:00–8:00 | Serviço exclusivo (PKI) | Teste aceito e teste recusado (50 s) + slide 4 (40 s) | 30 s |
+| 8:00–9:00 | Autorização, auditoria e recuperação | Leitor sem permissão + auditoria + fala da recuperação | 10 s |
+| 9:00–10:00 | Repositório, versão e limites | README, `docs/`, tag, limitações | 20 s |
 
-| Conteúdo (§13) | Sugerido | Neste roteiro |
+**Slides:** [apresentacao/slides.html](apresentacao/slides.html), com plano B em PDF ([claro](apresentacao/slides-claro.pdf) e [escuro](apresentacao/slides-escuro.pdf)).
+
+**Teclas no HTML:** → / espaço / passador avança, ← volta, **1–4** vai direto ao slide, **T** troca claro/escuro, **N** mostra as notas de fala, **F** tela cheia. Sala clara ou projetor fraco → tema **claro**; sala escura → **escuro**.
+
+---
+
+## 0. Cola: cada serviço em palavras simples
+
+Leia isto antes de ensaiar. Se você entender estas frases, consegue explicar tudo sem decorar termo técnico. Os termos entre parênteses só aparecem se o professor perguntar.
+
+| Coisa | Em uma frase | Comparação para usar na fala |
 | --- | --- | --- |
-| Problema, arquitetura e aplicação no Campus Acopiara | 1 min | 1 min 55 s (inclui disparar a VM e os 3 slides pedidos pelo professor) |
-| DNS e DHCP: console e efeito no cliente | 2 min | 1 min 45 s |
-| Laboratório virtual: solicitação, perfil, progresso e acesso | 3 min | 2 min 30 s (+ o pedido feito no início) |
-| Serviço exclusivo: operação e experimento | 2 min | 1 min 30 s |
-| Autorização, auditoria e recuperação | 1 min | 50 s |
-| Repositório, documentação, versão e limites | 1 min | 45 s |
-| **Total** | 10 min | **9 min 15 s** |
-
-**Slides:** [apresentacao/slides.html](apresentacao/slides.html), com plano B em PDF ([claro](apresentacao/slides-claro.pdf) e [escuro](apresentacao/slides-escuro.pdf)). Passo a passo de cada serviço: [guia-servicos.md](guia-servicos.md).
-
-| Slide | Título | Conteúdo na tela |
-| --- | --- | --- |
-| 1 | Evolução do projeto | Problema, fases N1 → N2 parte 1 → N2 final; **Tabela 1** (base N1 × incrementos N2) |
-| 2 | Tecnologia empregada | Pilha de tecnologias; **Figura 1** (arquitetura e os três canais de execução) |
-| 3 | Redes: topologia, endereçamento e serviços | **Figura 2** (três segmentos, interfaces, portas e fluxos); DNS e DHCP com configuração e validação |
-| 4 | Resultados medidos | **Figura 3** (vazão HTTP × HTTPS nos 6 cenários); tabela de números da PKI, do laboratório virtual e da recuperação |
-
-**Teclas no HTML:** → / espaço / passador avança, ← volta, **1–4** vai direto ao slide, **T** troca claro/escuro, **N** mostra as notas de fala, **F** tela cheia. Abra pelo repositório clonado: a fonte vem da pasta do projeto e funciona sem internet.
-
-**Qual tema usar:** teste os dois no projetor antes de começar. Sala clara ou projetor fraco → **claro**; sala escura → **escuro**.
-
-### Onde cada coisa acontece
-
-| Máquina | O que fica aberto | Usado nos blocos |
-| --- | --- | --- |
-| **Windows** (host, projetado) | Slides; Firefox/Edge com o painel como `admin`; janela anônima com o painel como `operador`; GitHub; um PowerShell com os comandos de socorro da VM | Todos |
-| **Ubuntu-Cliente** (janela do VirtualBox, em tela cheia quando for usar) | Terminal com os comandos no histórico | DNS, DHCP, RDP |
-| **Debian-Servidor** | Nada aberto: só precisa estar ligado | — |
-
-Troca de janela: **Alt+Tab** no Windows. Para sair da tela cheia do Ubuntu, **Ctrl direito + F**.
+| **Painel** | Um site onde a equipe do laboratório administra os servidores sem digitar comando | "Em vez de entrar no servidor e digitar comando, a pessoa clica, e o painel faz, confere e anota quem fez." |
+| **DNS** (BIND) | Traduz nome em número (IP) | "É a **lista de contatos** da rede: eu procuro pelo nome e ela me devolve o número." |
+| **DHCP** (Kea) | Entrega o endereço IP para cada máquina que liga na rede | "É a **recepção** que entrega o crachá com o endereço de cada máquina que chega." |
+| **Reserva** | Uma máquina específica sempre recebe o mesmo IP | "**Lugar marcado**: o Ubuntu sempre senta na cadeira 20." |
+| **Concessão** | O IP que a máquina está usando agora, por um tempo | "**Empréstimo** de 1 hora, que a máquina vai renovando." |
+| **Laboratório virtual** (VDI) | Computadores que rodam dentro do servidor e são usados à distância | "O computador fica **no servidor**; a máquina do aluno só **mostra a tela**, como assistir a um computador pela rede." |
+| **Perfil Básico / Avançado** | Tamanho do computador virtual | "Básico é o computador mais simples (1 processador, 2 GB); Avançado é o mais forte (2 processadores, 4 GB)." |
+| **Cota** | Limite de computadores por pessoa | "Cada pessoa pode ter **um** desktop por vez." |
+| **RDP** | O jeito de ver e usar a tela do computador virtual | "É a **janela** que mostra o desktop que está no servidor." |
+| **PKI / CA** (serviço exclusivo) | Um "cartório" que emite as identidades dos sites | "É o **cartório** do laboratório: ele emite a **carteira de identidade** de cada site. Quando o site mostra a carteira, o navegador confere se foi o nosso cartório que emitiu e se o nome bate. É isso que faz aparecer o **cadeado**." |
+| **Revogar** | Cancelar uma identidade antes do vencimento | "Como **cancelar um documento roubado**: ele entra numa lista de cancelados que todo mundo consulta." |
+| **HTTPS** | Site com conversa criptografada | "É o site com o **cadeado**: ninguém no meio do caminho consegue ler." |
+| **Auditoria** | Registro de tudo que foi feito no painel | "É o **livro de registro**: quem fez, o quê, quando e se deu certo." |
+| **Agente** | Programa pequeno que executa a ação a pedido do painel | "É o **funcionário** que executa: o painel pede, ele faz, e o painel confere." |
 
 ---
 
 ## 1. Preparação
 
-### Na véspera (ensaio completo, cronometrado)
+### Na véspera
 
-- [ ] Ligar Debian-Servidor e Ubuntu-Cliente. **Não** ligar a BASE-LINUX-v1: ela fica desligada.
-- [ ] No Windows, confirmar que o agente VDI está rodando: `Get-ScheduledTask ConsoleN2-VdiAgent` (Estado `Running`). Se não estiver, `Start-ScheduledTask ConsoleN2-VdiAgent`.
-- [ ] No painel, em **Laboratório virtual**, conferir **Agente Windows** online e **Instâncias em uso** 0 de 2.
-- [ ] Ensaiar o roteiro inteiro com cronômetro, **anotando quanto tempo a VM Avançado levou** até DISPONIVEL. O normal é ~2 min 20 s. Se travar, use o socorro da seção 4.1 e anote que precisou.
-- [ ] Ao fim do ensaio, **Excluir** todas as instâncias criadas (Laboratório virtual › Operações › Excluir).
-- [ ] Conferir o `git log -1` e a tag `entrega-final-n2` no GitHub (o slide 4 mostra a tag).
-- [ ] Abrir `docs/apresentacao/slides.html` no computador da apresentação, testar o passador e as teclas **T** e **F**. Levar os dois PDFs num pendrive.
+- [ ] Ligar Debian-Servidor e Ubuntu-Cliente. **Não** ligar a BASE-LINUX-v1.
+- [ ] No Windows: `Get-ScheduledTask ConsoleN2-VdiAgent` deve mostrar `Running`. Se não, `Start-ScheduledTask ConsoleN2-VdiAgent`.
+- [ ] No painel, em **Laboratório virtual**: **Agente Windows** online e **Instâncias em uso** 0 de 2.
+- [ ] Um ensaio completo com cronômetro, conferindo os **marcos** (1:00, 3:00, 6:00, 8:00, 9:00).
+- [ ] Ao fim, **Excluir** todas as instâncias do ensaio (Laboratório virtual › Operações › **Excluir**).
+- [ ] Conferir no GitHub a tag `entrega-final-n2` (o slide 4 mostra a tag).
+- [ ] Testar `slides.html` no computador da apresentação (passador, **T**, **F**). Levar os dois PDFs num pendrive.
 
 ### 20 minutos antes
 
-1. **Ligar as VMs fixas** (Debian primeiro, depois o Ubuntu) se ainda não estiverem ligadas. O painel leva ~25 s para responder depois que o Debian sobe.
-2. **Verificação rápida no PowerShell do Windows:**
-
-   ```powershell
-   Get-ScheduledTask ConsoleN2-VdiAgent | Select-Object State
-   & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list runningvms
-   ```
-
-   Deve aparecer `Running`, e só `Debian-Servidor` e `Ubuntu-Cliente` na lista.
-3. **Criar a instância de apoio:** no painel como `admin`, **Laboratório virtual** › perfil **Básico · 1 vCPU e 2 GiB de RAM** › **Solicitar**. Esperar ficar **DISPONIVEL** (~2 min 20 s) e anotar o IP (normalmente `192.168.100.100`). Se em 4 min ela continuar em INICIANDO, use o socorro da seção 4.1 com o nome dela.
-4. **Testar o RDP da instância de apoio** no Ubuntu (abre o GNOME? então fecha a janela). Assim o comando já fica no histórico com o IP certo.
-5. **No Ubuntu, deixar o terminal aberto** com os comandos já digitados uma vez (para achar com a seta para cima):
+1. **Ligar** Debian e depois Ubuntu (se ainda não estiverem). O painel leva ~25 s para responder depois que o Debian sobe.
+2. **Criar a instância de apoio:** painel como `admin` › **Laboratório virtual** › **Básico** › **Solicitar** › **OK**. Esperar **DISPONIVEL** (~2 min 20 s) e anotar o IP. Se passar de 4 min em INICIANDO, use o socorro da seção 4.1 com `LAB-ADMIN`.
+3. **Testar o RDP da instância de apoio** no Ubuntu. Abriu o desktop? Feche a janela. Assim o comando fica no histórico com o IP certo.
+4. **No Ubuntu, terminal aberto** com estes comandos já usados uma vez (achar com a seta para cima):
 
    ```bash
    resolvectl query demo.empresa.test
    dig @192.168.100.10 demo.empresa.test A
-   xfreerdp3 /v:<IP-da-instância-de-apoio> /u:vboxuser /p:'<senha>' /cert:ignore
+   xfreerdp3 /v:<IP> /u:vboxuser /p:'<senha>' /cert:ignore
    ```
 
-   Rode `resolvectl query demo.empresa.test` uma vez **antes** de criar o registro: ele deve falhar. Depois `resolvectl flush-caches`, para não ficar resposta negativa guardada.
-6. **No Windows, abrir em abas/janelas:**
-   - painel como `admin` na **Visão geral**;
+   Depois rode `resolvectl flush-caches` para limpar o resultado de teste.
+5. **No Windows, deixar abertos:**
+   - painel como `admin`;
    - janela anônima com o painel como `operador`, já na página **Laboratório virtual**;
-   - GitHub do repositório (README);
-   - slides em tela cheia (**F**) no slide 1;
-   - PowerShell com o bloco de socorro da seção 4.1 já colado (sem apertar Enter).
-7. Fechar a interface gráfica do VirtualBox. Com ela aberta, o VirtualBox já falhou uma leitura em teste.
-8. Celular no silencioso e cronômetro visível.
+   - GitHub do repositório;
+   - PowerShell com o bloco de socorro da seção 4.1 já colado (sem apertar Enter);
+   - slides em tela cheia (**F**) no slide 1.
+6. Fechar a interface gráfica do VirtualBox (com ela aberta, uma leitura já falhou em teste).
+7. Celular no silencioso e cronômetro visível.
 
-**Estado esperado ao começar:** Instâncias em uso 1 de 2 (a de apoio, do `admin`), o `operador` sem nenhuma instância.
-
----
-
-## 2. Cronograma
-
-| Tempo | Bloco | Mostrar | Duração |
-| --- | --- | --- | --- |
-| 0:00–0:15 | **Disparar a VM** | Operador pede o desktop **Avançado** (roda ao fundo) | 15 s |
-| 0:15–1:55 | **Slides 1 a 3** | Problema + Campus Acopiara + evolução (30 s), tecnologia (25 s), redes (45 s) | 1 min 40 s |
-| 1:55–3:40 | **Demo DNS e DHCP** | Criar registro → Ubuntu resolve → remover → NXDOMAIN; concessão real e reserva. **Checagem da VM** na tabela de concessões | 1 min 45 s |
-| 3:40–6:10 | **Demo laboratório virtual** | Progresso na auditoria; VM pronta; RDP; `hostnamectl`; atribuído × medido; cota | 2 min 30 s |
-| 6:10–7:40 | **Demo PKI + slide 4** | Teste TLS ok × nome errado; resultados medidos (Figura 3) | 1 min 30 s |
-| 7:40–8:30 | **Segurança, auditoria e recuperação** | Leitor recusado; auditoria por correlação; SSH religado pelo agente | 50 s |
-| 8:30–9:15 | **GitHub e fechamento** | README, `docs/`, tag e hash; limitações | 45 s |
-
-**Marcos do cronômetro:** 1:55 terminou o slide 3 · 3:40 saiu do DHCP · 6:10 começou a PKI · 8:30 está no GitHub. Se atrasou mais de 30 s num marco, aplique os cortes abaixo.
-
-**Se o tempo apertar** (corte para ~6 min): no slide 3 fale só a figura (os quadros de DNS/DHCP você vai demonstrar), pule a reserva DHCP, o renovar da PKI e as notificações. **Nunca corte:** os 3 slides pedidos pelo professor, a VM funcionando com RDP e o GitHub.
+**Estado esperado ao começar:** 1 de 2 instâncias em uso (a de apoio, do `admin`); o `operador` sem nenhuma.
 
 ---
 
-## 3. Roteiro detalhado com falas
+## 2. Cronograma e marcos
 
-As falas são sugestões: fale com suas palavras, mas mantenha a ordem e o tempo. Em cada bloco: **Ação** é o que você faz, **Na tela** é o que deve aparecer, **Se der errado** é a saída rápida.
+| Marco | Onde você deve estar | Se estiver atrasado |
+| --- | --- | --- |
+| **1:00** | Saindo do slide 2 para o slide 3 | Fale só a figura do slide 3 |
+| **3:00** | Saindo do DHCP para o Laboratório virtual | Pule a explicação de reserva × concessão |
+| **6:00** | Abrindo a página de Certificados | Faça só o teste aceito e o recusado; slide 4 em 25 s |
+| **8:00** | Entrando como `leitor` | Pule o sino de notificações |
+| **9:00** | No GitHub | Só README, tag e uma frase de limitação |
 
-### 0:00–0:15 · Disparar a VM
+**Nunca corte:** os 3 slides pedidos (evolução, tecnologia, redes), a VM aberta por RDP e o GitHub.
 
-**Ação:**
+---
 
-1. Alt+Tab para a janela anônima do `operador` (já em **Laboratório virtual**).
-2. Em **Solicitar desktop**, escolha **Avançado · 2 vCPUs e 4 GiB de RAM**.
-3. Clique em **Solicitar** e confirme com **OK**.
+## 3. Roteiro com falas
 
-**Na tela:** uma linha nova `LAB-OPERADOR-xxxxxx` em **EM_CRIACAO**; em ~8 s ela passa para **INICIANDO**. Olhe o nome e guarde os 6 últimos caracteres (servem no socorro e na auditoria).
+As falas estão em linguagem simples, para você falar com naturalidade. Não precisa decorar: entenda a ideia e diga do seu jeito. **Ação** = o que fazer; **Na tela** = o que deve aparecer.
 
-> "Antes de começar, já vou pedir um desktop virtual pelo painel, porque ele leva uns dois minutos para ficar pronto. Ele vai sendo criado enquanto eu apresento."
+### 0:00–1:00 · Problema, arquitetura e aplicação (conteúdo: 55 s)
 
-Alt+Tab de volta para os slides. **Não espere** a linha mudar.
+**0:00 · Pedir a VM (10 s)**
 
-**Se der errado:** "Agente offline" ou erro ao solicitar → siga para os slides e, no bloco VDI, use a instância de apoio (seção 4).
+**Ação:** janela anônima do `operador` › **Laboratório virtual** › escolha **Avançado · 2 vCPUs e 4 GiB de RAM** › **Solicitar** › **OK**. Guarde os 6 últimos caracteres do nome `LAB-OPERADOR-xxxxxx`. Alt+Tab para os slides, **sem esperar**.
 
-### 0:15–1:55 · Slides
+> "Antes de começar, já vou pedir um computador virtual pelo painel. Ele leva uns dois minutos para ficar pronto, então vai sendo criado enquanto eu apresento."
 
-Fale pouco em cada slide: o detalhe aparece na demonstração.
+**Slide 1: Evolução do projeto (25 s)**
 
-**Slide 1: Evolução do projeto (≈ 30 s)**
+> "O problema é o do nosso laboratório aqui no IFCE Campus Acopiara: os servidores eram administrados digitando comando, só poucas pessoas sabiam fazer, e não ficava registrado quem mudou o quê.
+> A solução é um painel web, onde a equipe administra tudo clicando, e o painel confere e registra cada ação.
+> *(apontando a tabela)* Na N1 o painel só mostrava o estado dos serviços. Na N2 ele passou a operar de verdade, com segurança, e ganhou quatro coisas novas: DNS, DHCP, o laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
 
-*Na tela: quatro tópicos à esquerda e a Tabela 1 à direita.* Abra com o problema e a aplicação no campus e termine apontando as linhas marcadas como **novo** na tabela.
+**Slide 2: Tecnologia empregada (20 s)**
 
-> "O problema é o do nosso laboratório aqui no IFCE Campus Acopiara: Apache, FTP, e-mail e SSH administrados por comando manual, com o conhecimento concentrado em poucas pessoas e sem registro de quem mudou o quê.
-> E a aplicação proposta é no mesmo laboratório: um servidor potente fornecendo desktops padronizados sob demanda para estações leves. O protótipo valida isso num único host.
-> *(apontando a tabela)* Da N1 para a N2 o painel foi para o Debian com HTTPS, perdeu o sudo irrestrito, e entraram os quatro incrementos: DNS, DHCP, laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
+Não leia a lista; aponte a figura.
 
-**Slide 2: Tecnologia empregada (≈ 25 s)**
+> "O painel é feito em Java com Spring Boot e guarda os dados num banco SQLite.
+> *(figura)* O navegador só conversa com o painel, e sempre por conexão segura. O painel não executa nada sozinho com poder total: ele pede para três 'funcionários' de confiança, cada um com sua própria senha: um no servidor Debian, outro que só liga e desliga serviços, e um no Windows, que cria os computadores virtuais."
 
-*Na tela: a pilha à esquerda e a Figura 1 à direita.* Não leia a pilha; fale a figura.
+### 1:00–3:00 · DNS e DHCP (conteúdo: 1 min 50 s)
 
-> "Java 17 com Spring Boot, Thymeleaf e SQLite com Flyway; agentes em Python.
-> *(Figura 1)* O navegador só fala com o painel por HTTPS. O painel autoriza, valida, executa, confere e audita, sem sudo. Quem executa são três canais com credencial própria: SSH restrito ao n2-priv, o agente de serviços na 8090, que religa o SSH, e o agente do Windows na 8095, que clona as VMs."
+**Slide 3: Redes (35 s)**: é o slide que o professor mais quer ver. Siga a figura de cima para baixo.
 
-**Slide 3: Redes: topologia, endereçamento e serviços (≈ 45 s)**: é o slide mais importante para o professor.
-
-*Na tela: a Figura 2 em cima e os quadros de DNS e DHCP embaixo.* Siga a figura de cima para baixo: host-only (roxa), Debian, NAT, rede lab (azul), clientes.
-
-> "São três segmentos.
-> - Em roxo, a **host-only** 192.168.56.0/24, entre o Windows e o Debian: por ela o painel chama o agente do VirtualBox, com token.
-> - O **Debian** tem três interfaces: enp0s3 na rede lab com o .10 fixo, enp0s9 na host-only e enp0s8 na **NAT**, que só serve para atualizar pacotes.
-> - Em azul, a **rede lab** 192.168.100.0/24: o Ubuntu recebe o .20 por reserva, e os desktops virtuais pegam IP da faixa .100 a .150 e são acessados por RDP na 3389.
+> "A rede tem três partes.
+> - Em **azul**, a **rede do laboratório**, 192.168.100.0/24. O servidor Debian fica sempre no endereço .10, e é ele que faz o DNS e o DHCP. O Ubuntu, que faz o papel da máquina do aluno, recebe sempre o .20, e os computadores virtuais recebem endereços do .100 ao .150.
+> - Em **roxo**, uma rede separada só entre o Debian e o Windows, por onde o painel pede para criar os computadores virtuais.
+> - E a **NAT**, que serve só para baixar atualizações.
 >
-> *(quadros de baixo)* O BIND só responde para a rede lab, então não é resolvedor aberto. O Kea escuta só na enp0s3 e não anuncia gateway. Toda alteração passa pelo validador oficial antes de aplicar e é conferida depois. É o que eu vou mostrar agora."
+> *(quadros de baixo)* O DNS só atende a rede do laboratório, e toda mudança é conferida antes e depois de aplicar. Vou mostrar funcionando."
 
-**Transição:** saia da tela cheia (**F** ou Esc) e Alt+Tab para o painel do `operador`.
+**Transição:** **F**/Esc e Alt+Tab para o painel do `operador`.
 
-### 1:55–3:40 · Demo DNS e DHCP
+**DNS ao vivo (50 s)**
 
-**Ação (painel como operador, menu DNS):**
+1. Menu **DNS** › **Criar ou atualizar registro**: **Nome na zona** = `demo`, **Tipo** = `A`, **Valor** = `192.168.100.10` › **Aplicar registro**.
+   > "O DNS é a lista de contatos da rede. Estou cadastrando o nome 'demo' apontando para o servidor. O painel confere se está tudo certo antes de aplicar e depois confirma que o servidor realmente pegou a mudança."
+2. Ubuntu: seta para cima até `resolvectl query demo.empresa.test` › Enter. **Na tela:** `192.168.100.10`.
+   > "Aqui na máquina do aluno, o nome já funciona. Não configurei nada nela: ela aprendeu quem é o DNS pelo próprio DHCP."
+3. Painel: **Remover** na linha `demo`. Ubuntu: `dig @192.168.100.10 demo.empresa.test A`. **Na tela:** `NXDOMAIN`.
+   > "Removi, e agora o servidor responde que esse nome não existe."
 
-1. Em **Criar ou atualizar registro**, preencha **Nome na zona** = `demo`, **Tipo** = `A`, **Valor** = `192.168.100.10` e clique em **Aplicar registro**.
-   - **Na tela:** mensagem de sucesso, a linha `demo.empresa.test` em **Registros** e o **Serial da zona** maior que antes.
-   > "O painel valida o nome e o IP, gera a zona com serial novo, valida com named-checkzone e confere o serial que o BIND responde."
-2. Vá ao **Ubuntu** (Alt+Tab para a janela do VirtualBox) e rode `resolvectl query demo.empresa.test`.
-   - **Na tela:** `demo.empresa.test: 192.168.100.10`.
-   > "Aqui é o resolvedor normal do Ubuntu, que recebeu o DNS pelo DHCP. Não há nada no /etc/hosts."
-3. Volte ao painel e clique em **Remover** na linha `demo`. No Ubuntu, rode `dig @192.168.100.10 demo.empresa.test A`.
-   - **Na tela:** `status: NXDOMAIN` no cabeçalho do `dig`.
-   > "Removido no painel, o servidor responde na hora que o nome não existe."
+*Se o Ubuntu ainda mostrar o resultado antigo:* `resolvectl flush-caches` e repita, ou use direto o `dig`.
 
-**Se der errado:** o `resolvectl` ainda mostra o resultado antigo → `resolvectl flush-caches` e repita; ou mostre direto com `dig @192.168.100.10`, que não usa cache.
+**DHCP ao vivo (25 s)**
 
-**Ação (menu DHCP):**
+4. Menu **DHCP** › tabela **Concessões do Kea**.
+   > "O DHCP é a recepção da rede: entrega o endereço de cada máquina que liga. Aqui estão os empréstimos ativos: o Ubuntu com o .20, que é lugar marcado para ele, e *(apontando)* o computador virtual que eu pedi no começo já ganhou endereço e já se apresentou com o nome dele."
 
-4. Mostre a tabela **Concessões do Kea**.
-   - **Na tela:** o Ubuntu em `192.168.100.20` (MAC `08:00:27:77:f8:86`), a instância de apoio em `.100` e, se tudo correu bem, **a VM do operador com IP da faixa `.10x`** e o nome `lab-operador-xxxxxx`.
-   > "Reserva é a regra MAC→IP, concessão é o empréstimo em vigor. Repare que o desktop que eu pedi no começo já pegou IP aqui. Remover uma reserva não derruba a concessão ativa: o cliente mantém o IP até renovar."
-5. *(Opcional, se houver tempo)* Em **Reservas**, tente reservar `192.168.100.20` para outro MAC (ex.: `08:00:27:00:00:01`) e clique em **Salvar reserva**: recusado por conflito.
+> **Checagem da VM (≈ 2:40).** Procure na tabela o nome `lab-operador-xxxxxx`. **Se não estiver lá**, a VM travou ao ligar (seção 4.1): sem comentar, Alt+Tab para o PowerShell, **Enter** no socorro e volte. Ela fica pronta em ~1 min 45 s, a tempo do fim do próximo bloco.
 
-> **Checagem da VM (≈ 3:00 no cronômetro).** A VM foi pedida há ~3 min. Se ela **ainda não aparece** em Concessões do Kea, ela travou no boot (ver seção 4.1). Sem comentar, Alt+Tab para o PowerShell, aperte **Enter** no bloco de socorro e volte. Ela fica pronta em ~1 min 45 s, a tempo da segunda metade do bloco VDI.
+### 3:00–6:00 · Laboratório virtual (conteúdo: 2 min 40 s)
 
-### 3:40–6:10 · Demo laboratório virtual
+A ordem foi pensada para **não ficar esperando** o desktop: você manda abrir o RDP primeiro e, enquanto ele carrega, mostra o resto no painel.
 
-A ordem deste bloco foi pensada para dar tempo à VM: primeiro o que **não depende** dela pronta, depois o RDP.
+**1. Estado da VM (30 s)**: painel do `operador` › **Laboratório virtual**. **Na tela:** `LAB-OPERADOR-xxxxxx`, **AVANCADO**, **DISPONIVEL**, com o IP.
 
-**Ação:**
+> "Esse é o computador que eu pedi no início, no perfil Avançado: 2 processadores e 4 GB. Antes de criar, o painel conferiu se eu tinha direito e se o servidor tinha espaço. Ele só aparece como disponível quando já recebeu endereço da rede **e** já aceita conexão. Não basta estar ligado: tem que estar pronto para usar."
 
-1. Alt+Tab para o painel do `operador` › **Laboratório virtual**.
-   - **Na tela (caminho normal):** a linha `LAB-OPERADOR-xxxxxx`, perfil **AVANCADO**, estado **DISPONIVEL**, coluna **Acesso RDP** com o IP e o comando.
-   > "Eu pedi o perfil Avançado, 2 vCPUs e 4 GiB. Antes de clonar, o painel conferiu a cota do usuário e reservou a capacidade do host. Ela passou por EM_CRIACAO e INICIANDO. Só ficou disponível depois que o Kea deu o IP e a porta do RDP respondeu, porque VM ligada não é desktop pronto."
-   - **Se ainda estiver INICIANDO:** diga a verdade, e é um ponto a favor:
-   > "Ela ainda está em INICIANDO: o painel só marca disponível quando o Kea deu IP e a porta do RDP respondeu. Enquanto ela termina, mostro o resto e volto nela."
-2. **Progresso da solicitação:** no painel do `admin`, abra **Auditoria**, digite `xxxxxx` (os 6 caracteres do nome) em **Recurso, ação ou correlação** e clique em **Filtrar**. Clique em **ver** na solicitação para mostrar a **correlação**.
-   - **Na tela:** solicitação, provisionamento (clonagem e início) e as transições de estado (`RECONCILIAR … INICIANDO → DISPONIVEL`), cada um com horário.
-   > "Cada pedido tem uma correlação que amarra a solicitação, a clonagem, o boot e a prontidão. Dá para ver quanto tempo levou cada etapa."
-3. **Cota:** no painel do `operador`, peça outro desktop (**Básico** › **Solicitar** › **OK**).
-   - **Na tela:** recusado, cota de 1 instância por usuário.
-   > "A regra é uma instância por usuário, conferida no backend antes de reservar qualquer coisa."
-4. **Atribuído × medido:** mostre a coluna **Recursos: atribuído × medido** da VM (ou da instância de apoio, se a do operador ainda estiver iniciando).
-   > "À esquerda, o que foi reservado; à direita, o que o VirtualBox mede de verdade: CPU no host, memória no host e no convidado. A reserva usa o pior caso, mas o consumo real em regime ficou em 1,3 GB por VM."
-5. **RDP** (por volta de 5:00): no **Ubuntu**, rode o `xfreerdp3` com o IP da VM do operador (seta para cima, troque só o final do IP). Abre o desktop GNOME.
-   - Se a VM do operador não ficou pronta, use o IP da **instância de apoio** e diga: "Esta é a instância de apoio, igual, só com o perfil Básico."
-6. No desktop remoto, abra o **Terminal** e rode `hostnamectl; nproc; free -h`.
-   - **Na tela:** `Static hostname: lab-operador-xxxxxx`, `nproc` = 2 e ~3,8 Gi de memória (Avançado). Na de apoio: `lab-admin-…`, 1 e ~1,9 Gi.
-   > "O hostname é o da instância, não o do Ubuntu. Cada clone gera no primeiro boot hostname, machine-id e chaves SSH próprios. São 2 vCPUs e quase 4 GiB, que é o perfil Avançado."
-7. Feche a janela do RDP (o desktop continua ligado no servidor).
+- **Se ainda estiver INICIANDO:** "Ele ainda está ligando. O painel só libera quando o computador realmente pode ser usado. Enquanto isso, mostro o resto." Pule para o item 3 e volte aqui no fim.
 
-### 6:10–7:40 · Demo PKI e slide 4
+**2. Mandar abrir o desktop (10 s)**: Ubuntu: seta para cima até o `xfreerdp3`, troque o IP pelo da VM nova › Enter. **Não espere** carregar: Alt+Tab de volta para o Windows.
 
-**Ação (painel, menu Certificados):**
+> "Já mandei abrir a tela dele lá na máquina do aluno. Enquanto carrega, mostro outras coisas."
 
-1. Em **Testar cadeia TLS**, preencha **Host** = `site.empresa.test`, **Porta** = `443 · Apache` e clique em **Testar**.
-   - **Na tela:** `Verify return code: 0 (ok)`.
-2. Mesmo host com **Porta** = `8443 · painel` › **Testar**.
-   - **Na tela:** `Verify return code: 62 (hostname mismatch)`.
-   > "O teste confere cadeia, nome e lista de revogação. Aqui o certificado é válido, mas é de outro nome, então o cliente recusa."
-3. *(Se houver tempo)* Em **Certificados emitidos**, clique em **Renovar** no `site.empresa.test`: sai um novo serial, o antigo vai para a CRL e o Apache é recarregado.
+**3. Histórico do pedido (35 s)**: painel do `admin` › **Auditoria** › digite os 6 caracteres em **Recurso, ação ou correlação** › **Filtrar**.
 
-**Transição:** Alt+Tab para os slides, tecla **4**.
+> "Cada pedido fica registrado passo a passo: quem pediu, a criação, a hora que ligou e a hora que ficou pronto. Dá para ver quanto tempo levou cada etapa."
 
-**Slide 4: Resultados medidos (≈ 45 s)**
+**4. Cota (20 s)**: painel do `operador` › escolha **Básico** › **Solicitar** › **OK**. **Na tela:** recusado.
 
-*Na tela: a Figura 3 (barras azuis = HTTP, laranja = HTTPS) e a tabela de números à direita.* Aponte primeiro um par **keep-alive** e depois um par **nova**.
+> "Se eu tentar pedir um segundo computador, o painel recusa: é um por pessoa, para não faltar para os outros."
 
-> "Este é o experimento do serviço exclusivo: o mesmo site servido por HTTP e por HTTPS com o certificado da minha CA, com 1, 4 e 16 clientes, 11 520 requisições e nenhum erro.
-> *(par keep-alive)* Reaproveitando a conexão, o HTTPS perde de 12 a 25 % de vazão.
-> *(par nova)* Abrindo conexão nova a cada requisição, a perda chega a 66 %, porque o handshake TLS 1.3 custa uns 4 ms de CPU numa VM de uma vCPU. A conclusão prática é manter keep-alive ligado.
-> *(tabela)* No laboratório virtual, o pedido é aceito em 0,9 s e o desktop fica pronto em cerca de 2 minutos e 20 segundos, com 1,3 GB de RAM real por VM. E a recuperação foi testada: o SSH parado é religado pelo agente, e uma queda do agente no meio da clonagem termina numa limpeza segura."
+**5. Recursos (25 s)**: coluna **Recursos: atribuído × medido**.
 
-### 7:40–8:30 · Segurança, auditoria e recuperação
+> "À esquerda, o que foi reservado para ele. À direita, o que ele está gastando de verdade no servidor. A reserva sempre conta o pior caso, para nunca prometer mais do que o servidor aguenta."
 
-1. Na janela anônima, **Sair** do `operador` e entre como `leitor`. Abra **Serviços**.
-   - **Na tela:** tabela com estados, mas sem os botões **Iniciar / Parar / Reiniciar** (aparece **Somente consulta**).
-   > "A permissão é conferida no backend a cada requisição. Esconder botão não é controle de acesso: um POST direto desta conta recebe acesso negado e fica registrado."
-2. Como `admin`, abra **Auditoria**, escolha **Resultado** = `RECUSADO` e clique em **Filtrar**: aparecem as tentativas recusadas, com usuário, ação e horário.
-3. Mostre o **sino** de **Notificações** no topo (serviço parado, VM pronta etc.).
-4. Fala sobre privilégio mínimo:
-   > "O painel roda como uma conta sem sudo. O SSH dele só pode executar como root um programa, o n2-priv, com uma lista fixa de operações que revalida cada argumento."
-5. Evidência de recuperação (fala, sem parar o SSH ao vivo):
-   > "A recuperação foi testada: parei o SSH pelo painel, a coleta virou 'desconhecido' depois de três ciclos e o agente independente religou o serviço. O registro está em evidencias/ssh-recuperacao.txt."
+**6. Mostrar o desktop (40 s)**: Alt+Tab para o Ubuntu. O desktop já deve estar aberto.
 
-### 8:30–9:15 · GitHub e fechamento
+> "E aqui está: um desktop Linux completo, rodando lá no servidor, e o Ubuntu só mostra a tela. Na prática, a máquina do aluno pode ser simples, porque quem trabalha é o servidor. Cada computador criado ganha nome e identidade próprios, que é o nome que apareceu na tabela do DHCP."
 
-**Ação:** Alt+Tab para a aba do GitHub.
+- **Não** abra terminal nem rode comando dentro do desktop: é lento e não acrescenta nada.
+- Se a tela estiver preta ou demorando: "Está terminando de carregar a área de trabalho." Espere no máximo 15 s; se não abrir, feche e abra o RDP da **instância de apoio** (Ctrl+C no terminal, seta para cima, IP da de apoio): "Esta é a instância de apoio, igual, só que no perfil Básico."
 
-1. Role o README: problema (laboratório do IFCE Campus Acopiara), funcionalidades, arquitetura, como rodar. Abra `docs/` (requisitos, rastreabilidade, testes, ADRs) e `evidencias/`.
-2. Mostre a tag `entrega-final-n2` (menu de branches › **Tags**) e o hash do commit, e a licença MIT no fim do README.
-   > "Tudo o que mostrei está no repositório, com requisitos ligados a componente, teste e evidência, cinco registros de decisão, instalação reproduzível e nenhum segredo versionado."
-3. Limitações, com honestidade:
-   > "É um único host de virtualização, então não comprova alta disponibilidade nem uma turma inteira. Testei uma sessão ativa por vez. A capacidade está configurada em 2 pelo limite de RAM medido."
-4. Encerramento:
-   > "Obrigado. Fico à disposição para perguntas."
+Feche a janela do RDP e volte para o Windows.
 
-**Depois:** **Excluir** a VM criada na apresentação e a instância de apoio (Laboratório virtual › Operações › Excluir), para liberar as vagas.
+### 6:00–8:00 · Serviço exclusivo: autoridade certificadora (conteúdo: 1 min 30 s)
+
+**1. Teste aceito (25 s)**: painel › **Certificados** › **Testar cadeia TLS**: **Host** = `site.empresa.test`, **Porta** = `443 · Apache` › **Testar**. **Na tela:** `Verify return code: 0 (ok)`.
+
+> "Meu serviço exclusivo é o cartório de identidades do laboratório. Ele emite a 'carteira de identidade' de cada site, e é isso que faz o navegador mostrar o cadeado. Aqui o painel faz o mesmo que um navegador: pede a identidade do site e confere. Resultado 'ok': a identidade é válida, foi o nosso cartório que emitiu e o nome bate."
+
+**2. Teste recusado (25 s)**: mesmo host, **Porta** = `8443 · painel` › **Testar**. **Na tela:** `62 (hostname mismatch)`.
+
+> "Agora pedi a mesma página, mas quem respondeu foi outro serviço, com a identidade de outro nome. A identidade é verdadeira, mas o nome não bate, então é recusada. É exatamente o que protege contra um site falso. E se uma identidade for roubada, eu consigo cancelar, e ela entra numa lista de cancelados que é consultada em todo teste."
+
+**3. Slide 4 (40 s)**: Alt+Tab para os slides, tecla **4**.
+
+> "O experimento foi medir quanto essa segurança custa. Servi o mesmo site sem cadeado e com cadeado, com 1, 4 e 16 usuários ao mesmo tempo: mais de 11 mil acessos, sem nenhum erro.
+> *(barras do par keep-alive)* Quando a conexão é reaproveitada, o site com cadeado fica só de 12 a 25 % mais lento.
+> *(barras do par nova)* Quando cada acesso abre uma conexão nova, fica até 66 % mais lento, porque toda vez é preciso conferir a identidade de novo. A lição é: manter a conexão reaproveitada.
+> *(tabela)* E no laboratório virtual: o pedido é aceito em menos de 1 segundo e o desktop fica pronto em cerca de 2 minutos e 20 segundos."
+
+### 8:00–9:00 · Autorização, auditoria e recuperação (conteúdo: 50 s)
+
+1. **Leitor (20 s)**: janela anônima › **Sair** › entre como `leitor` › **Serviços**. **Na tela:** sem botões de Iniciar/Parar/Reiniciar, com **Somente consulta**.
+   > "Cada pessoa só faz o que tem permissão. Esta conta só pode olhar. E não é só esconder o botão: se alguém tentar mandar a ordem direto, o servidor recusa e registra."
+2. **Auditoria (15 s)**: painel do `admin` › **Auditoria** › **Resultado** = `RECUSADO` › **Filtrar**.
+   > "Aqui ficam as tentativas recusadas, com quem tentou e quando. Esse registro não pode ser editado nem apagado pelo painel."
+3. **Recuperação (15 s, só fala):**
+   > "O painel também não tem poder total no servidor: ele só pode executar uma lista fechada de operações. E testei a recuperação: desliguei o acesso remoto ao servidor de propósito, e o agente percebeu e religou sozinho. Está registrado nas evidências."
+
+### 9:00–10:00 · Repositório, versão e limites (conteúdo: 40 s)
+
+**Ação:** Alt+Tab para o GitHub.
+
+1. Role o README e abra `docs/` e `evidencias/`.
+   > "Tudo o que mostrei está documentado aqui: o problema, os requisitos, os testes com as evidências, as decisões e o passo a passo para instalar do zero. Nenhuma senha está no repositório."
+2. Mostre a tag `entrega-final-n2` (menu de branches › **Tags**).
+   > "Esta é a versão entregue, marcada com a tag."
+3. Limitações:
+   > "O limite é que tudo roda em um único computador, então testei até dois desktops cadastrados, que é o que a memória dele aguenta. Para uma turma inteira, seria preciso um servidor maior."
+4. > "Obrigado. Fico à disposição para perguntas."
+
+**Depois:** **Excluir** a VM da apresentação e a instância de apoio.
 
 ---
 
 ## 4. Plano B (problemas na hora)
 
-### 4.1 VM parada em INICIANDO (boot travado)
+### 4.1 VM parada em INICIANDO (travou ao ligar)
 
-**Sintoma:** a VM fica em **INICIANDO** por mais de 3 min e **não aparece** em Concessões do Kea. A tela do convidado fica preta, só com um cursor, e o processo da VM gasta CPU sem avançar.
+**Sintoma:** a VM fica em **INICIANDO** por mais de 3 min e **não aparece** em Concessões do Kea. A tela dela fica preta, só com um cursor.
 
-**Causa (diagnosticada em 09/12/2026):** neste Windows o Hyper-V está ativo, então o VirtualBox roda sobre ele (modo NEM, registrado no `VBox.log` como "Attempting fall back to NEM: VT-x is not available"). Nesse modo, um convidado com **2 vCPUs** às vezes trava logo depois de carregar o kernel, antes de pedir IP. É intermitente: o mesmo perfil ficou pronto em 139 s em 08/12. Não é falha do painel, do Kea nem da rede: o pedido de DHCP nunca chega a sair.
+**Causa (diagnosticada em 09/12/2026):** neste Windows o Hyper-V está ativo, então o VirtualBox roda por cima dele (modo NEM; no `VBox.log`: "Attempting fall back to NEM: VT-x is not available"). Nesse modo, um convidado com **2 vCPUs** às vezes trava logo depois de carregar o kernel, antes de pedir IP. É intermitente: o mesmo perfil ficou pronto em 139 s em 08/12. Não é falha do painel, do Kea nem da rede.
+
+**Em palavras simples, se perguntarem:** "O computador virtual às vezes trava ao ligar por causa de um conflito do VirtualBox com o Windows. O painel não finge que está pronto: só libera quando ele realmente pegou endereço e aceita conexão. A solução é reiniciar o computador virtual."
 
 **Socorro (PowerShell no Windows, deixar colado antes de começar):**
 
@@ -284,34 +254,26 @@ $vm = (& $vb list runningvms | Select-String '"(LAB-OPERADOR-[0-9A-F]+)"').Match
 & $vb controlvm $vm reset; "reset em $vm"
 ```
 
-O reset reinicia só o convidado. O painel **continua** em INICIANDO e passa sozinho para DISPONIVEL quando o Kea dá o IP e o RDP responde. No teste de 09/12, depois do reset: concessão e RDP em **~1 min 45 s**. Para a instância de apoio, troque `LAB-OPERADOR` por `LAB-ADMIN`.
+O reset reinicia só o convidado. O painel **continua** em INICIANDO e passa sozinho para DISPONIVEL quando o Kea dá o IP e o RDP responde: no teste de 09/12, **~1 min 45 s** depois do reset. Para a instância de apoio, troque `LAB-OPERADOR` por `LAB-ADMIN`.
 
-**Para conferir sem o painel** (opcional):
+**Se nem o reset resolver a tempo:** mostre o estado real (INICIANDO), explique que o painel só libera quando está pronto de verdade e faça o RDP na instância de apoio.
 
-```powershell
-& $vb controlvm $vm screenshotpng "$env:TEMP\vm.png"; Start-Process "$env:TEMP\vm.png"
-```
-
-Tela preta com cursor depois de 2 min = travou; tela de login do GNOME = está subindo normal.
-
-**Se nem o reset resolver a tempo:** mostre o estado real (INICIANDO), explique a regra de prontidão (IP do Kea + porta 3389) e faça o RDP na instância de apoio.
-
-**Correção definitiva (não fazer na véspera):** desligar o Hyper-V do Windows (`bcdedit /set hypervisorlaunchtype off` em PowerShell de administrador, mais o "Isolamento de núcleo › Integridade de memória" desligado e reinício) faz o VirtualBox usar o VT-x direto. Isso afeta WSL, Docker e o Windows Sandbox, e exigiria repetir as medições, então só vale depois da entrega.
+**Correção definitiva (só depois da entrega):** desligar o Hyper-V do Windows (`bcdedit /set hypervisorlaunchtype off`, "Integridade de memória" desligada e reinício). Afeta WSL, Docker e Windows Sandbox e exigiria repetir as medições.
 
 ### 4.2 Outros problemas
 
 | Problema | O que fazer |
 | --- | --- |
-| Painel mostra "Agente offline" | No Windows, `Start-ScheduledTask ConsoleN2-VdiAgent`; contar que a reconciliação está testada em `evidencias/vdi/interrupcao-agente.txt` |
-| "Limite de instâncias cadastradas" | Excluir uma instância que sobrou do ensaio (o host comporta 2 cadastradas: a de apoio e a da demo) |
-| "Desligue a imagem-base para liberar novas solicitações" | A BASE-LINUX-v1 foi ligada por engano: desligar (`VBoxManage controlvm BASE-LINUX-v1 acpipowerbutton`) |
+| Painel mostra "Agente offline" | No Windows, `Start-ScheduledTask ConsoleN2-VdiAgent` |
+| "Limite de instâncias cadastradas" | Excluir uma instância que sobrou do ensaio (cabem 2: a de apoio e a da demo) |
+| "Desligue a imagem-base para liberar novas solicitações" | A BASE-LINUX-v1 foi ligada por engano: `VBoxManage controlvm BASE-LINUX-v1 acpipowerbutton` |
 | Ubuntu não resolve o nome | `resolvectl flush-caches` e repetir; ou usar `dig @192.168.100.10` |
-| RDP pede senha e falha | Passar a senha no comando com `/p:` (a caixa de login do XRDP altera a senha) |
-| RDP abre tela preta | Fechar e repetir o `xfreerdp3`; se persistir, usar a instância de apoio |
-| Painel lento logo após ligar o Debian | A JVM leva ~25 s para subir com 1 vCPU; ligar o Debian com antecedência |
-| Firefox reclama do certificado | O Ubuntu já confia na CA; se for outra máquina, importar `http://192.168.100.10/pki/ca-root.crt` |
-| Conta bloqueada no login | O painel bloqueia após 5 tentativas erradas: entrar com outra conta (ex.: `admin`) e seguir |
-| Projetor/HTML falha | Abrir o PDF do pendrive (claro ou escuro) |
+| RDP pede senha e falha | Passar a senha no comando com `/p:` |
+| RDP abre tela preta | Esperar 15 s; se continuar, usar a instância de apoio |
+| Painel lento logo após ligar o Debian | Esperar ~25 s; ligar o Debian com antecedência |
+| Firefox reclama do certificado | O Ubuntu já confia na CA; em outra máquina, importar `http://192.168.100.10/pki/ca-root.crt` |
+| Conta bloqueada no login | O painel bloqueia após 5 tentativas erradas: usar outra conta (ex.: `admin`) |
+| Projetor/HTML falha | Abrir o PDF do pendrive |
 
 ---
 
@@ -427,4 +389,4 @@ Tela preta com cursor depois de 2 min = travou; tela de login do GNOME = está s
     Não, de propósito. Os discos somam dezenas de GB (o GitHub recusa arquivos acima de 100 MB) e contêm segredos: a chave privada da CA, chaves SSH, tokens e senhas. O repositório guarda o que é necessário para **reconstruir** o ambiente: scripts, unidades e agentes em `infra/` (incluindo o serviço que dá identidade aos clones) e, em `infraestrutura.md` e `implantacao.md`, a configuração de DNS e DHCP e o passo a passo de montagem das VMs.
 
 28. **Por que a VM às vezes demora ou trava em INICIANDO?**
-    O Hyper-V do Windows está ativo, então o VirtualBox roda sobre ele (modo NEM) e não usa o VT-x direto. Nesse modo, convidados com 2 vCPUs ocasionalmente travam logo após carregar o kernel, antes do DHCP. O painel não mascara isso: só marca DISPONIVEL com IP do Kea e porta 3389 respondendo. Reiniciar o convidado resolve; a correção definitiva é desligar o Hyper-V no host, o que fica fora do escopo da entrega.
+    Em palavras simples: o VirtualBox, neste Windows, roda por cima do Hyper-V e, com 2 processadores, às vezes trava ao ligar. Tecnicamente: sem VT-x direto ele usa o modo NEM, e convidados SMP ocasionalmente param logo após carregar o kernel, antes do DHCP. O painel não mascara isso: só marca DISPONIVEL com IP do Kea e porta 3389 respondendo. Reiniciar o convidado resolve; a correção definitiva é desligar o Hyper-V no host, fora do escopo da entrega.

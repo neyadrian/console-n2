@@ -162,7 +162,7 @@ body.print #ctl,body.print #notas{display:none!important}
     </div>
   </div>
   <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 1/4</span></footer>
-  <div class="nota">O problema é o do laboratório do IFCE Campus Acopiara: serviços administrados por comando manual, sem saber quem mudou o quê. A aplicação proposta é no mesmo laboratório: um servidor potente fornecendo desktops padronizados sob demanda para estações leves. No N1 o painel só lia o estado e usava sudo irrestrito. Na N2 ele foi para o Debian com HTTPS, passou a operar com conferência no servidor e ganhou os quatro incrementos: DNS, DHCP, laboratório virtual e a autoridade certificadora como serviço exclusivo. (≈ 30 s)</div>
+  <div class="nota">O problema é o do nosso laboratório no IFCE Campus Acopiara: os servidores eram administrados digitando comando, poucas pessoas sabiam fazer e não ficava registrado quem mudou o quê. A solução é um painel web: a equipe clica, e o painel faz, confere e registra. Na N1 ele só mostrava o estado; na N2 passou a operar com segurança e ganhou DNS, DHCP, laboratório virtual e a autoridade certificadora. (≈ 25 s)</div>
 </section>
 
 <!-- ================= 2. TECNOLOGIA ================= -->
@@ -238,7 +238,7 @@ body.print #ctl,body.print #notas{display:none!important}
     </div>
   </div>
   <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 2/4</span></footer>
-  <div class="nota">O navegador só fala com o painel, por HTTPS. O painel em Spring Boot autoriza, valida, executa, confere e audita, mas não tem root. Quem executa são três canais, cada um com sua credencial: SSH por chave para uma lista fixa de operações, o agente de serviços para iniciar e parar, e o agente no Windows para clonar as máquinas. (≈ 25 s)</div>
+  <div class="nota">Java com Spring Boot e banco SQLite. O navegador só conversa com o painel, por conexão segura. O painel não executa nada com poder total: pede para três "funcionários" de confiança, cada um com sua senha: um no Debian, outro que só liga e desliga serviços, e um no Windows, que cria os computadores virtuais. (≈ 20 s)</div>
 </section>
 
 <!-- ================= 3. REDES ================= -->
@@ -321,7 +321,7 @@ body.print #ctl,body.print #notas{display:none!important}
     </div>
   </div>
   <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 3/4</span></footer>
-  <div class="nota">São três segmentos. A rede lab, interna, onde o Debian tem IP fixo .10 e é o DNS e o DHCP. A host-only, que liga o Debian ao Windows, por onde o painel chama o agente que clona as VMs. E a NAT, só para atualizar pacotes. O BIND só responde para a rede lab; o Kea entrega a faixa .100 a .150 e reserva o .20 para o Ubuntu. Toda alteração é validada pela ferramenta oficial antes de aplicar e conferida depois. (≈ 45 s)</div>
+  <div class="nota">Três partes. Azul: a rede do laboratório; o Debian fica no .10 e faz DNS e DHCP, o Ubuntu recebe sempre o .20 e os computadores virtuais recebem do .100 ao .150. Roxo: rede só entre o Debian e o Windows, por onde o painel pede para criar os computadores virtuais. NAT: só para atualizações. O DNS só atende o laboratório, e toda mudança é conferida antes e depois. (≈ 35 s)</div>
 </section>
 
 <!-- ================= 4. RESULTADOS ================= -->
@@ -353,7 +353,7 @@ body.print #ctl,body.print #notas{display:none!important}
     </div>
   </div>
   <footer class="rodape"><span>Console N2 · Redes de Computadores II · IFCE Campus Acopiara</span><span>Ney Adrian · 4/4</span></footer>
-  <div class="nota">No serviço exclusivo eu medi o custo do HTTPS com certificado da minha CA. Com conexão reaproveitada o HTTPS perde de 12 a 25 por cento; com conexão nova a perda chega a 66 por cento, porque o handshake custa cerca de 4 ms de CPU numa VM de uma vCPU. O desktop virtual fica pronto em cerca de 2 minutos e 20 segundos. Tudo está no GitHub com as evidências. (≈ 45 s)</div>
+  <div class="nota">Quanto custa o cadeado: mesmo site sem e com HTTPS, 1, 4 e 16 usuários, mais de 11 mil acessos sem erro. Conexão reaproveitada: só 12 a 25 % mais lento. Conexão nova a cada acesso: até 66 % mais lento, porque a identidade é conferida toda vez. Lição: reaproveitar a conexão. Desktop virtual: pedido aceito em menos de 1 s, pronto em cerca de 2 min 20 s. (≈ 40 s)</div>
 </section>
 
 </div>

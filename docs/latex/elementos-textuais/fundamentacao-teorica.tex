@@ -1232,7 +1232,7 @@ A defesa tem no máximo 10 minutos e combina slides, o sistema funcionando ao vi
 \textbf{Arquivo} & \textbf{Uso} \\ \midrule \endhead
 \cod{docs/\allowbreak{}apresentacao/\allowbreak{}slides.\allowbreak{}html} & Apresentação principal, aberta no navegador. Tecla T alterna entre tema claro e escuro, conforme o projetor; N mostra as notas de fala; F coloca em tela cheia; 1 a 4 vai direto ao slide. \\
 \cod{slides-\allowbreak{}claro.\allowbreak{}pdf}, \cod{slides-\allowbreak{}escuro.\allowbreak{}pdf} & Plano B em PDF, caso o computador da sala não abra o HTML. \\
-\cod{docs/\allowbreak{}roteiro-\allowbreak{}apresentacao.\allowbreak{}md} & Cronograma de 9 min 15 s alinhado ao §13 do enunciado, falas por slide, demonstrações, plano B e 27 perguntas com respostas. \\
+\cod{docs/\allowbreak{}roteiro-\allowbreak{}apresentacao.\allowbreak{}md} & Cronograma nos tempos do §13 do enunciado (1, 2, 3, 2, 1 e 1 min, com folga em cada bloco), falas em linguagem simples, demonstrações, plano B e 28 perguntas com respostas. \\
 \bottomrule
 \caption{Material da apresentação}
 \end{longtable}
@@ -1241,13 +1241,12 @@ A defesa tem no máximo 10 minutos e combina slides, o sistema funcionando ao vi
 \begin{longtable}{L{\dimexpr0.16\linewidth-2\tabcolsep\relax}L{\dimexpr0.30\linewidth-2\tabcolsep\relax}L{\dimexpr0.54\linewidth-2\tabcolsep\relax}}
 \toprule
 \textbf{Tempo} & \textbf{Bloco} & \textbf{Conteúdo} \\ \midrule \endhead
-0:00--0:15 & Disparar a VM & O operador pede um desktop Avançado, que é criado enquanto os slides são apresentados \\
-0:15--1:55 & Slides 1 a 3 & Problema e aplicação no Campus Acopiara com a evolução (30 s), tecnologia (25 s) e redes (45 s) \\
-1:55--3:40 & DNS e DHCP & Criar registro, resolver no Ubuntu, remover (NXDOMAIN); concessões e reserva \\
-3:40--6:10 & Laboratório virtual & Progresso da tarefa, VM pronta, acesso por RDP, identidade própria, atribuído × medido, cota \\
-6:10--7:40 & PKI e slide 4 & Teste TLS aceito e recusado por nome; resultados medidos \\
-7:40--8:30 & Segurança e recuperação & Leitor recusado, auditoria por correlação, \cod{n2-priv}, SSH religado pelo agente \\
-8:30--9:15 & GitHub & README, \cod{docs/}, tag e hash, licença e limitações \\
+0:00--1:00 & Problema, arquitetura e aplicação & Pedido do desktop Avançado (criado ao fundo); slide 1 (evolução e problema no Campus Acopiara) e slide 2 (tecnologia) \\
+1:00--3:00 & DNS e DHCP & Slide 3 (redes); criar registro, resolver no Ubuntu, remover (NXDOMAIN); concessões do Kea com o desktop recém-criado \\
+3:00--6:00 & Laboratório virtual & VM pronta, histórico por correlação, recusa por cota, atribuído × medido e acesso ao desktop por RDP \\
+6:00--8:00 & Serviço exclusivo (PKI) & Teste TLS aceito e recusado por nome; slide 4 (resultados medidos) \\
+8:00--9:00 & Autorização, auditoria e recuperação & Leitor sem permissão, auditoria de recusas, \cod{n2-priv}, SSH religado pelo agente \\
+9:00--10:00 & Repositório e limites & README, \cod{docs/}, tag e limitações \\
 \bottomrule
 \caption{Cronograma da apresentação}
 \end{longtable}
