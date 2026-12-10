@@ -15,7 +15,7 @@ O §13 pede ainda que a criação da VM comece **logo no início** e que haja um
 | Tempo (§13) | Bloco | Conteúdo planejado | Folga |
 | --- | --- | --- | --- |
 | 0:00–1:00 | Problema, arquitetura e aplicação | Pedir a VM (10 s) + slide 1 (25 s) + slide 2 (20 s) | 5 s |
-| 1:00–3:00 | DNS e DHCP | Slide 3 (35 s) + DNS ao vivo (50 s) + DHCP ao vivo (25 s) | 10 s |
+| 1:00–3:00 | DNS e DHCP | Slide 3 (30 s) + DNS ao vivo (50 s) + DHCP ao vivo (35 s) | 5 s |
 | 3:00–6:00 | Laboratório virtual | Estado da VM, histórico, cota, recursos, abrir o desktop por RDP | 20 s |
 | 6:00–8:00 | Serviço exclusivo (PKI) | Teste aceito e teste recusado (50 s) + slide 4 (40 s) | 30 s |
 | 8:00–9:00 | Autorização, auditoria e recuperação | Leitor sem permissão + auditoria + fala da recuperação | 10 s |
@@ -34,8 +34,8 @@ Leia isto antes de ensaiar. Se você entender estas frases, consegue explicar tu
 | Coisa | Em uma frase | Comparação para usar na fala |
 | --- | --- | --- |
 | **Painel** | Um site onde a equipe do laboratório administra os servidores sem digitar comando | "Em vez de entrar no servidor e digitar comando, a pessoa clica, e o painel faz, confere e anota quem fez." |
-| **DNS** (BIND) | Traduz nome em número (IP) | "É a **lista de contatos** da rede: eu procuro pelo nome e ela me devolve o número." |
-| **DHCP** (Kea) | Entrega o endereço IP para cada máquina que liga na rede | "É a **recepção** que entrega o crachá com o endereço de cada máquina que chega." |
+| **DNS** (BIND) | Traduz nome em número (IP) | "É a **lista de contatos** da rede: eu procuro pelo nome e ela me devolve o número." **Na prática:** ninguém decora IP; o aluno digita `site.empresa.test` e chega no servidor. Se o servidor mudar de IP, troca só no DNS e ninguém mexe nas máquinas. |
+| **DHCP** (Kea) | Entrega o endereço IP para cada máquina que liga na rede | "É a **recepção** que entrega o crachá com o endereço de cada máquina que chega." **Na prática:** a máquina liga e já funciona, sem configurar uma por uma, e sem duas máquinas brigarem pelo mesmo endereço. Junto com o endereço, ela já recebe quem é o DNS. |
 | **Reserva** | Uma máquina específica sempre recebe o mesmo IP | "**Lugar marcado**: o Ubuntu sempre senta na cadeira 20." |
 | **Concessão** | O IP que a máquina está usando agora, por um tempo | "**Empréstimo** de 1 hora, que a máquina vai renovando." |
 | **Laboratório virtual** (VDI) | Computadores que rodam dentro do servidor e são usados à distância | "O computador fica **no servidor**; a máquina do aluno só **mostra a tela**, como assistir a um computador pela rede." |
@@ -117,7 +117,7 @@ As falas estão em linguagem simples, para você falar com naturalidade. Não pr
 
 **Slide 1: Evolução do projeto (25 s)**
 
-> "O problema é o do nosso laboratório aqui no IFCE Campus Acopiara: os servidores eram administrados digitando comando, só poucas pessoas sabiam fazer, e não ficava registrado quem mudou o quê.
+> "O problema é o do nosso laboratório aqui no IFCE Campus Acopiara. O servidor tem os serviços que o laboratório usa: o **Apache**, que publica os sites, o **FTP**, para trocar arquivos, o **e-mail** e o **SSH**, para acesso remoto. Tudo isso era administrado digitando comando, só poucas pessoas sabiam fazer, e não ficava registrado quem mudou o quê.
 > A solução é um painel web, onde a equipe administra tudo clicando, e o painel confere e registra cada ação.
 > *(apontando a tabela)* Na N1 o painel só mostrava o estado dos serviços. Na N2 ele passou a operar de verdade, com segurança, e ganhou quatro coisas novas: DNS, DHCP, o laboratório virtual e, como serviço exclusivo, uma autoridade certificadora."
 
@@ -128,9 +128,9 @@ Não leia a lista; aponte a figura.
 > "O painel é feito em Java com Spring Boot e guarda os dados num banco SQLite.
 > *(figura)* O navegador só conversa com o painel, e sempre por conexão segura. O painel não executa nada sozinho com poder total: ele pede para três 'funcionários' de confiança, cada um com sua própria senha: um no servidor Debian, outro que só liga e desliga serviços, e um no Windows, que cria os computadores virtuais."
 
-### 1:00–3:00 · DNS e DHCP (conteúdo: 1 min 50 s)
+### 1:00–3:00 · DNS e DHCP (conteúdo: 1 min 55 s)
 
-**Slide 3: Redes (35 s)**: é o slide que o professor mais quer ver. Siga a figura de cima para baixo.
+**Slide 3: Redes (30 s)**: é o slide que o professor mais quer ver. Siga a figura de cima para baixo.
 
 > "A rede tem três partes.
 > - Em **azul**, a **rede do laboratório**, 192.168.100.0/24. O servidor Debian fica sempre no endereço .10, e é ele que faz o DNS e o DHCP. O Ubuntu, que faz o papel da máquina do aluno, recebe sempre o .20, e os computadores virtuais recebem endereços do .100 ao .150.
@@ -143,19 +143,26 @@ Não leia a lista; aponte a figura.
 
 **DNS ao vivo (50 s)**
 
+Ideia para passar: **"o DNS deixa todo mundo usar nomes em vez de números, e quem cuida da lista é o painel"**.
+
 1. Menu **DNS** › **Criar ou atualizar registro**: **Nome na zona** = `demo`, **Tipo** = `A`, **Valor** = `192.168.100.10` › **Aplicar registro**.
-   > "O DNS é a lista de contatos da rede. Estou cadastrando o nome 'demo' apontando para o servidor. O painel confere se está tudo certo antes de aplicar e depois confirma que o servidor realmente pegou a mudança."
+   > "O DNS é a lista de contatos da rede. No laboratório, ninguém decora endereço IP: o aluno digita um nome, como site.empresa.test, e o DNS diz em qual máquina ele está.
+   > Imagine que o professor colocou um servidor novo para a aula. Em vez de passar o IP para a turma, ele cadastra um nome aqui. Vou cadastrar 'demo' apontando para o nosso servidor. O painel confere se o nome e o endereço estão certos antes de aplicar e, depois, confirma que o DNS realmente passou a responder."
 2. Ubuntu: seta para cima até `resolvectl query demo.empresa.test` › Enter. **Na tela:** `192.168.100.10`.
-   > "Aqui na máquina do aluno, o nome já funciona. Não configurei nada nela: ela aprendeu quem é o DNS pelo próprio DHCP."
+   > "Agora, da máquina do aluno, o nome já funciona, na hora. E eu não configurei nada nesta máquina: ela já sabia quem é o DNS porque recebeu essa informação do DHCP, que eu mostro já já."
 3. Painel: **Remover** na linha `demo`. Ubuntu: `dig @192.168.100.10 demo.empresa.test A`. **Na tela:** `NXDOMAIN`.
-   > "Removi, e agora o servidor responde que esse nome não existe."
+   > "Quando o servidor da aula sai, eu removo o nome, e ele deixa de existir para todo mundo ao mesmo tempo. NXDOMAIN é o DNS dizendo 'esse nome não existe'. E se um dia o servidor mudar de endereço, eu troco só aqui; nenhuma máquina de aluno precisa ser mexida."
 
 *Se o Ubuntu ainda mostrar o resultado antigo:* `resolvectl flush-caches` e repita, ou use direto o `dig`.
 
-**DHCP ao vivo (25 s)**
+**DHCP ao vivo (35 s)**
+
+Ideia para passar: **"a máquina liga e já funciona, sem ninguém configurar"**.
 
 4. Menu **DHCP** › tabela **Concessões do Kea**.
-   > "O DHCP é a recepção da rede: entrega o endereço de cada máquina que liga. Aqui estão os empréstimos ativos: o Ubuntu com o .20, que é lugar marcado para ele, e *(apontando)* o computador virtual que eu pedi no começo já ganhou endereço e já se apresentou com o nome dele."
+   > "O DHCP é a recepção da rede. Sem ele, alguém teria que ir em cada computador do laboratório e digitar o endereço, a máscara e o DNS na mão; e se duas máquinas ficassem com o mesmo endereço, uma delas parava de funcionar. Com o DHCP, o aluno liga a máquina e ela já recebe tudo sozinha.
+   > *(apontando a tabela)* Aqui estão as máquinas que receberam endereço agora. O Ubuntu está com o .20 porque eu fiz uma reserva: é um lugar marcado, útil para a máquina do professor ou uma impressora, que precisam estar sempre no mesmo endereço.
+   > *(apontando a linha lab-operador)* E este é o computador virtual que eu pedi no começo da apresentação: ele ligou, pediu endereço e recebeu sozinho, sem eu fazer nada. É assim que o painel sabe que ele está pronto, como vou mostrar agora."
 
 > **Checagem da VM (≈ 2:40).** Procure na tabela o nome `lab-operador-xxxxxx`. **Se não estiver lá**, a VM travou ao ligar (seção 4.1): sem comentar, Alt+Tab para o PowerShell, **Enter** no socorro e volte. Ela fica pronta em ~1 min 45 s, a tempo do fim do próximo bloco.
 
