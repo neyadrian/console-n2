@@ -279,114 +279,120 @@ O reset reinicia só o convidado. O painel **continua** em INICIANDO e passa soz
 
 ## 5. Perguntas prováveis e respostas
 
-**Arquitetura e escolhas**
+Cada resposta tem duas partes: **a resposta simples**, que você fala primeiro, e **"se ele aprofundar"**, com o detalhe técnico para o caso de o professor pedir mais. Responda curto: 2 ou 3 frases bastam.
+
+### Arquitetura e escolhas
 
 1. **Por que Spring Boot e SQLite, e não PostgreSQL?**
-   O painel tem poucos usuários e roda numa VM de 2 GiB e 1 vCPU. O SQLite não precisa de outro serviço, o backup é copiar um arquivo, e o Flyway versiona o esquema. O PostgreSQL gastaria ~100 MiB a mais numa VM já em 70 % de RAM (ADR 0005).
+   Porque o painel tem poucos usuários e roda num servidor pequeno. O SQLite é só um arquivo: não precisa instalar outro programa, e o backup é copiar esse arquivo.
+   *Se ele aprofundar:* o Debian tem 2 GiB e 1 vCPU e já usa ~70 % da RAM; o PostgreSQL gastaria ~100 MiB a mais. O Flyway versiona o esquema do banco (ADR 0005).
 
 2. **Por que três canais (SSH, agente do Debian, agente do Windows)?**
-   Cada um tem um papel:
-   - O SSH lê métricas e aplica configuração validada.
-   - O agente do Debian só inicia, para e reinicia serviços. Ele existe para religar o SSH, porque se tudo dependesse de SSH, pará-lo cortaria o próprio canal.
-   - O agente do Windows existe porque as VMs rodam no host físico, não no Debian (ADR 0001 e 0003).
+   Cada um faz uma coisa só. O SSH aplica as configurações. O agente do Debian só liga e desliga serviços, e existe para religar o próprio SSH se ele cair. O agente do Windows existe porque os computadores virtuais rodam no Windows, não no Debian.
+   *Se ele aprofundar:* se tudo dependesse do SSH, parar o SSH cortaria o único caminho para religá-lo (ADR 0001 e 0003).
 
 3. **Onde fica a fila de tarefas?**
-   Na própria tabela `tarefas` do banco, com os estados SOLICITADA, EM_EXECUCAO, CONCLUIDA, FALHA e RESULTADO_DESCONHECIDO. Ao reiniciar, o backend reconcilia o que ficou pendente consultando o estado real; ele nunca repete uma operação às cegas.
+   No próprio banco do painel. Cada pedido fica anotado com o estado dele: pedido, executando, concluído ou falhou. Se o painel reiniciar, ele olha o que ficou pendente e confere como as coisas realmente estão antes de fazer qualquer coisa.
+   *Se ele aprofundar:* tabela `tarefas`, estados SOLICITADA, EM_EXECUCAO, CONCLUIDA, FALHA e RESULTADO_DESCONHECIDO. Ele nunca repete uma operação às cegas.
 
 4. **O que é "resultado desconhecido"?**
-   É quando o agente não respondeu a tempo. A operação pode ou não ter acontecido. O painel não declara sucesso nem falha: consulta o estado real e reconcilia.
+   É quando o painel mandou fazer algo e não recebeu resposta a tempo. Ele não sabe se deu certo, então não chuta: vai conferir o estado real e só depois decide.
 
-**Redes**
+### Redes
 
 5. **Por que o Debian não é gateway no DHCP?**
-   Ele não está configurado para rotear, e a comunicação interna não precisa de gateway (o enunciado pede isso). A saída para a internet é só pela NAT de cada VM, para atualizar pacotes.
+   Porque a rede do laboratório só precisa conversar internamente, e o enunciado pede isso. Ninguém precisa sair para a internet por ele. A internet de cada VM é só pela NAT, para baixar atualizações.
 
 6. **Como você garante que o DHCP não vaza para outras redes?**
-   O Kea escuta só na `enp0s3` (rede interna `lab`). A host-only está com o DHCP do VirtualBox desligado, e a rede `lab` não tem servidor do hipervisor. O Kea é o único servidor do segmento.
+   O DHCP só "escuta" na placa de rede do laboratório. Nas outras redes ele nem responde, e o DHCP do próprio VirtualBox está desligado. Então ele é o único que entrega endereço na rede do laboratório.
+   *Se ele aprofundar:* o Kea escuta só na `enp0s3` (rede interna `lab`); a host-only está com o DHCP do VirtualBox desativado.
 
 7. **O DNS é um resolvedor aberto?**
-   Não. `allow-query` e `allow-recursion` estão limitados à ACL da rede do laboratório, e ele escuta só no loopback e no `.10`.
+   Não. Ele só responde para as máquinas da rede do laboratório; quem está fora recebe recusa.
+   *Se ele aprofundar:* `allow-query` e `allow-recursion` limitados à ACL do laboratório; ele escuta só no loopback e no `.10`.
 
 8. **Qual a diferença entre reserva, concessão e renovação?**
-   - A reserva é a regra (este MAC recebe este IP).
-   - A concessão é o empréstimo em vigor, com validade de 1 h.
-   - A renovação é o cliente estendendo o empréstimo.
+   A **reserva** é o lugar marcado: "esta máquina sempre recebe este endereço". A **concessão** é o empréstimo que está valendo agora, por 1 hora. A **renovação** é a máquina pedindo mais tempo antes de vencer. Por isso, apagar a reserva não tira o endereço de quem já está usando: ela só perde o lugar marcado quando o empréstimo acabar.
 
-   Apagar a reserva não tira o IP de quem já tem concessão.
-
-9. **Por que uma rede host-only separada para o agente VDI?**
-   A rede interna `lab` do VirtualBox não alcança o host Windows. A host-only liga o Debian ao host sem passar pela rede física, e o agente só aceita conexões vindas do `192.168.56.10`, com token.
+9. **Por que uma rede separada (host-only) para o agente VDI?**
+   Porque a rede do laboratório não chega até o Windows. Essa rede separada liga só o Debian ao Windows, sem passar pela rede física. E o agente só aceita pedido vindo do Debian, com senha (token).
 
 10. **Como o Ubuntu passou de IP fixo para DHCP sem perder acesso?**
-    Pelo Netplan, com backup da configuração anterior e acesso pelo console da VM. A reversão é restaurar o backup e rodar `netplan apply` (documentado em infraestrutura.md).
+    Fiz backup da configuração antiga antes de trocar e tinha acesso pela tela da própria VM. Se desse errado, era só restaurar o backup.
+    *Se ele aprofundar:* Netplan, com reversão por `netplan apply` sobre o backup (em `infraestrutura.md`).
 
-**Laboratório virtual**
+### Laboratório virtual
 
 11. **O desktop roda no Ubuntu ou no servidor?**
-    No servidor (o host físico, no VirtualBox). O Ubuntu só transmite teclado e mouse e mostra a tela por RDP.
+    No servidor. O Ubuntu só mostra a tela e envia teclado e mouse, como se estivesse assistindo ao computador pela rede. Por isso a máquina do aluno pode ser simples.
 
-12. **O que impede dois clones iguais ou duas VMs com o mesmo pedido?**
-    O pedido carrega uma chave única. A reserva é feita num bloco sincronizado que confere chave, cota e capacidade antes de gravar. Reenviar o formulário devolve a mesma instância.
+12. **O que impede de criar duas VMs com o mesmo pedido?**
+    Cada pedido tem um código único. Se a pessoa clicar duas vezes ou reenviar, o painel reconhece o código e devolve a mesma VM, em vez de criar outra. E ele confere cota e espaço antes de criar.
+    *Se ele aprofundar:* a reserva é feita num bloco sincronizado que confere chave, cota e capacidade antes de gravar.
 
-13. **E se o agente cair no meio da clonagem?**
-    Foi testado. Quando o agente volta, marca o cadastro como INTERROMPIDA. A exclusão remove só o clone parcial daquela operação, e a base e as outras VMs nunca são tocadas.
+13. **E se o agente cair no meio da criação?**
+    Testei. Quando o agente volta, ele marca aquela VM como interrompida. Ao excluir, ele apaga só o pedaço que ficou pela metade; a imagem original e as outras VMs não são tocadas.
 
-14. **Como cada clone ganha identidade própria?**
-    O VirtualBox gera UUID e MAC novos. O agente grava o nome da instância numa propriedade do convidado, e um serviço da imagem-base (`n2-identidade`) aplica no 1º boot o hostname, um novo `machine-id` e novas chaves SSH e RDP.
+14. **Como cada VM ganha identidade própria?**
+    Todas nascem da mesma imagem, mas no primeiro boot cada uma troca o nome e gera as próprias chaves. Assim não existem duas máquinas iguais na rede.
+    *Se ele aprofundar:* o VirtualBox gera UUID e MAC novos; o agente grava o nome numa propriedade do convidado, e o serviço `n2-identidade` aplica hostname, `machine-id` e chaves SSH e RDP novas.
 
-15. **Por que a capacidade é 2?**
-    Medi: o host tem 32,5 GB de RAM, e o Windows mais as VMs fixas usam ~19,6 GB. Sobram ~12,9 GB; com margem de 2 GB cabem duas Avançado (4 GiB cada). A reserva usa o valor atribuído (pior caso), não o consumo médio.
+15. **Por que no máximo 2 VMs?**
+    Porque eu medi a memória do computador: depois do Windows e das VMs fixas, sobram uns 12,9 GB. Com uma margem de segurança, cabem duas do perfil maior (4 GB cada). O painel sempre conta o pior caso para não prometer mais do que o computador aguenta.
 
-16. **O desktop é persistente?**
-    Sim, enquanto a instância existir. Excluir apaga o disco dela. Uma nova versão da base vale só para novos clones.
+16. **O desktop guarda o que o aluno faz?**
+    Sim, enquanto a VM existir. Quando ela é excluída, tudo dela é apagado. Se a imagem base for atualizada, só as VMs novas recebem a mudança.
 
-**Serviço exclusivo**
+17. **Por que a VM às vezes demora ou trava em INICIANDO?**
+    Por um conflito do VirtualBox com o Windows: às vezes, com 2 processadores, a VM trava ao ligar. O painel não finge que está pronta: só libera quando ela pegou endereço e aceita conexão. Reiniciar a VM resolve.
+    *Se ele aprofundar:* o Hyper-V está ativo no host, então o VirtualBox usa o modo NEM em vez do VT-x direto; convidados com 2 vCPUs ocasionalmente param logo após o kernel, antes do DHCP. A correção definitiva é desligar o Hyper-V, fora do escopo da entrega.
 
-17. **Por que uma CA conta como serviço de rede?**
-    É a categoria 16 do enunciado, validada em aula. O serviço é o ciclo de vida dos certificados (emitir, renovar, revogar, publicar a CRL) e a verificação de confiança do cliente. O HTTPS do painel é consequência, não o serviço.
+### Serviço exclusivo (PKI)
 
-18. **Como o cliente sabe que um certificado foi revogado?**
-    Pela CRL publicada em `http://192.168.100.10/pki/`. O teste do painel usa `-crl_check`. Sem a CRL, o revogado ainda seria aceito (mostrado em `evidencias/pki/falha-2-revogado.txt`). OCSP não foi implementado.
+18. **Por que uma CA conta como serviço de rede?**
+    Porque é a categoria 16 do enunciado e foi aprovada em aula. O serviço é o "cartório": emitir, renovar e cancelar as identidades dos sites e deixar os clientes conferirem se uma identidade é válida. O HTTPS do painel é só uma consequência disso.
 
-19. **O que o experimento mostrou?**
-    O custo do HTTPS está no handshake (~4 ms de CPU). Com keep-alive a perda é de 12–25 %; com conexão nova por requisição é de 50–66 %, e há um teto de vazão.
+19. **Como o cliente sabe que um certificado foi cancelado?**
+    O cartório publica uma lista de cancelados, e quem confere a identidade consulta essa lista. Sem consultar a lista, um certificado cancelado ainda passaria, e isso está mostrado nas evidências.
+    *Se ele aprofundar:* CRL em `http://192.168.100.10/pki/`, teste com `-crl_check`; evidência em `evidencias/pki/falha-2-revogado.txt`. OCSP não foi implementado.
 
-**Segurança**
+20. **O que o experimento mostrou?**
+    Que o cadeado tem um custo, e ele está no "aperto de mão" inicial, quando a identidade é conferida. Reaproveitando a conexão, o custo é pequeno (12 a 25 %). Abrindo conexão nova toda vez, chega a 66 %. A lição é manter a conexão reaproveitada (keep-alive).
 
-20. **O painel roda como root?**
-    Não. Roda como `console-n2`, sem shell e sem sudo. O SSH entra como `console-exec`, cujo único comando como root é o `n2-priv`, com uma lista fixa de operações e argumentos revalidados. `sudo bash` é negado (`evidencias/sudo-restrito.txt`).
+### Segurança
 
-21. **Como evita injeção de comandos?**
-    Serviços, ações e parâmetros vêm de listas fechadas, validados no painel e de novo no agente ou no `n2-priv`. Os processos são chamados com lista de argumentos, sem concatenar texto do usuário em shell. As consultas ao banco são parametrizadas e toda saída é codificada.
+21. **O painel roda como administrador (root)?**
+    Não. Ele roda com uma conta sem poder nenhum. Quando precisa fazer algo como administrador, só pode chamar um único programa, que tem uma lista fechada do que é permitido. Tentar outra coisa é negado.
+    *Se ele aprofundar:* conta `console-n2` sem shell e sem sudo; o SSH entra como `console-exec`, cujo único comando como root é o `n2-priv`; `sudo bash` é negado (`evidencias/sudo-restrito.txt`).
 
-22. **A auditoria pode ser apagada?**
-    Pelo painel, não: não há rota de edição nem exclusão, e as colunas são imutáveis no código. Quem tem acesso root ao Debian consegue alterar o arquivo do banco; por isso a exportação CSV serve de cópia externa.
+22. **Como evita que alguém injete comandos?**
+    O usuário nunca digita comando: ele escolhe numa lista fechada, e tudo é conferido duas vezes, no painel e de novo no servidor. O texto que a pessoa digita nunca vira comando.
+    *Se ele aprofundar:* argumentos passados como lista, sem montar texto para o shell; consultas ao banco parametrizadas; saída sempre codificada.
 
-23. **Onde ficam as senhas?**
-    - As senhas dos usuários ficam no banco, só como hash BCrypt.
-    - Os segredos dos serviços ficam em `/etc/console-n2/console.env`, com permissão 0640, fora do Git.
-    - O token do agente VDI fica no perfil do usuário Windows.
+23. **A auditoria pode ser apagada?**
+    Pelo painel, não: não existe botão nem caminho para editar ou apagar. Quem tem acesso total ao servidor conseguiria mexer no arquivo do banco; por isso dá para exportar a auditoria em CSV e guardar uma cópia fora.
 
-    Senhas antigas que estavam no histórico do Git foram trocadas.
+24. **Onde ficam as senhas?**
+    As senhas dos usuários são guardadas embaralhadas (hash), então nem eu consigo lê-las. As senhas dos serviços ficam num arquivo protegido no servidor, fora do GitHub. E as senhas antigas que já tinham ido para o histórico do Git foram trocadas.
+    *Se ele aprofundar:* BCrypt no banco; `/etc/console-n2/console.env` com permissão 0640; token do agente VDI no perfil do usuário Windows.
 
-**Engenharia**
+### Engenharia
 
-24. **Como outra pessoa instala?**
-    1. Clona o repositório.
-    2. Roda `mvnw package`.
-    3. Copia o JAR e `infra/debian` para o Debian.
-    4. Executa `instalar.sh`, que é idempotente: cria as contas técnicas, chaves, certificado e unidades, e migra o banco.
+25. **Como outra pessoa instala?**
+    Baixa o repositório, gera o programa com um comando e roda um script de instalação no Debian. O script pode ser rodado mais de uma vez sem estragar nada. O passo a passo completo, dizendo em qual máquina rodar cada comando, está no `implantacao.md`.
+    *Se ele aprofundar:* `mvnw package`, copiar o JAR e `infra/debian`, rodar `instalar.sh`, que cria contas, chaves, certificado e unidades e migra o banco.
 
-    O passo a passo, com máquina e usuário de cada comando, está em implantacao.md.
+26. **E se a versão nova der problema?**
+    O instalador guarda uma cópia da versão anterior e do banco. Para voltar, é só restaurar as duas cópias. Testei a versão antiga rodando com o banco novo, e funcionou.
+    *Se ele aprofundar:* as migrações até agora só acrescentam colunas; teste em `evidencias/rollback-banco.txt`.
 
-25. **E se a versão nova der problema?**
-    O `instalar.sh` guarda o JAR e o banco anteriores com carimbo de data. Voltar é restaurar os dois. As migrações até agora só acrescentam colunas, e o JAR anterior foi testado sobre o banco migrado (`evidencias/rollback-banco.txt`).
+27. **Quantas sessões de desktop você testou?**
+    Uma em uso por vez, com o perfil Básico e o Avançado. Também testei o limite: com duas VMs cadastradas, o sistema recusou a terceira. Duas pessoas usando ao mesmo tempo eu não medi, e isso está registrado como limitação.
 
-26. **Quantas sessões VDI você testou?**
-    Uma sessão ativa por vez, com os perfis Básico e Avançado medidos em sequência. O limite foi verificado pela recusa do agente quando já havia 2 instâncias cadastradas. Duas sessões ativas simultâneas não foram medidas, e isso está registrado como limite.
+28. **Por que as VMs não estão no repositório?**
+    Porque são arquivos enormes (dezenas de GB, e o GitHub não aceita acima de 100 MB) e porque dentro delas há senhas e chaves. No repositório está tudo o que é preciso para **montar de novo** o ambiente: scripts, configurações e o passo a passo.
+    *Se ele aprofundar:* `infra/` (incluindo o serviço de identidade dos clones), `infraestrutura.md` e `implantacao.md`.
 
-27. **As VMs estão no repositório?**
-    Não, de propósito. Os discos somam dezenas de GB (o GitHub recusa arquivos acima de 100 MB) e contêm segredos: a chave privada da CA, chaves SSH, tokens e senhas. O repositório guarda o que é necessário para **reconstruir** o ambiente: scripts, unidades e agentes em `infra/` (incluindo o serviço que dá identidade aos clones) e, em `infraestrutura.md` e `implantacao.md`, a configuração de DNS e DHCP e o passo a passo de montagem das VMs.
+### Se você não souber a resposta
 
-28. **Por que a VM às vezes demora ou trava em INICIANDO?**
-    Em palavras simples: o VirtualBox, neste Windows, roda por cima do Hyper-V e, com 2 processadores, às vezes trava ao ligar. Tecnicamente: sem VT-x direto ele usa o modo NEM, e convidados SMP ocasionalmente param logo após carregar o kernel, antes do DHCP. O painel não mascara isso: só marca DISPONIVEL com IP do Kea e porta 3389 respondendo. Reiniciar o convidado resolve; a correção definitiva é desligar o Hyper-V no host, fora do escopo da entrega.
+Diga com tranquilidade: "Isso eu não testei / não implementei nesta versão, mas seria o próximo passo." É melhor do que inventar. Os limites já estão assumidos na documentação.
