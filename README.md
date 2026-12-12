@@ -16,7 +16,6 @@ Toda ação passa por perfil de acesso e confirmação. Ela é executada por uma
 | **Repositório** | `github.com/neyadrian/console-n2` |
 | **Documentação completa** | [`docs/`](docs/README.md) · documento único em LaTeX: [`docs/latex/`](docs/latex/README.md) |
 | **Guia de uso de cada serviço** | [`docs/guia-servicos.md`](docs/guia-servicos.md) |
-| **Roteiro da apresentação** | [`docs/roteiro-apresentacao.md`](docs/roteiro-apresentacao.md) |
 
 ---
 
@@ -421,7 +420,7 @@ Cobertura dos testes de aceitação do enunciado (§11): T-BASE, T-DNS-01/02, T-
 | §8.4–8.5 Serviço exclusivo | [servico-exclusivo-pki](docs/servico-exclusivo-pki.md), [ADR 0004](docs/adr/0004-servico-exclusivo-pki.md) |
 | §9 Documentação de engenharia | [`docs/`](docs/README.md) e o documento LaTeX em [`docs/latex/`](docs/latex/README.md) |
 | §10 Repositório remoto | Este repositório, tag `entrega-final-n2` |
-| §13 Apresentação | [roteiro](docs/roteiro-apresentacao.md), [slides](docs/apresentacao/slides.html) (PDF [claro](docs/apresentacao/slides-claro.pdf) e [escuro](docs/apresentacao/slides-escuro.pdf)) |
+| §13 Apresentação | [slides](docs/apresentacao/slides.html) (PDF [claro](docs/apresentacao/slides-claro.pdf) e [escuro](docs/apresentacao/slides-escuro.pdf)) |
 
 ---
 

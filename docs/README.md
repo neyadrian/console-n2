@@ -17,7 +17,6 @@ Documentação de engenharia do console de administração de serviços (Projeto
 | [servico-exclusivo-pki.md](servico-exclusivo-pki.md) | Registro do serviço exclusivo (autoridade certificadora) e experimento | 8.4, 8.5 |
 | [adr/](adr/) | Registros de decisão arquitetural | 9.3 |
 | [guia-servicos.md](guia-servicos.md) | Guia de todos os serviços do painel, com um exemplo passo a passo e a verificação de cada um | 9.5 |
-| [roteiro-apresentacao.md](roteiro-apresentacao.md) | Roteiro cronometrado da apresentação, plano B e perguntas prováveis com respostas | 13 |
 | [apresentacao/slides.html](apresentacao/slides.html) | Os 4 slides (evolução, tecnologia, redes, resultados), tema claro e escuro; PDFs em `slides-claro.pdf` e `slides-escuro.pdf` | 13 |
 | [apresentacao/prompt-slides.md](apresentacao/prompt-slides.md) | Prompt usado para gerar os slides em outra ferramenta | 13 |
 | [latex/](latex/README.md) | Toda a documentação em um documento único (LaTeX + PDF compilado) | 9 |

@@ -131,4 +131,4 @@ Regras finais:
 - **Gamma / Canva:** cole o prompt e, se ela gerar mais de 4 slides, peça "una em 4 slides conforme o roteiro".
 - **Claude ou ChatGPT:** peça "gere como arquivo .pptx" ou "gere em HTML com reveal.js" e confira os números contra este arquivo.
 - O diagrama do slide 3 costuma sair errado nas ferramentas automáticas. Se sair, copie a topologia de `docs/infraestrutura.md` (seção "Topologia e fluxos") ou use a figura do documento LaTeX (`docs/latex/`), que tem o diagrama desenhado.
-- Ensaie com o cronômetro: os slides 1 a 3 somam ~1 min 40 s no roteiro (`docs/roteiro-apresentacao.md`).
+- Ensaie com o cronômetro: os slides 1 a 3 somam ~1 min 40 s.
